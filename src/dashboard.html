@@ -28,17 +28,17 @@
   </section>
 
   <section class="card mt">
-    <header><h2>Đơn đang ở khâu nào</h2><small>Tính theo khâu đầu tiên chưa xong · bấm để xem</small></header>
+    <header><h2>Lệnh đang ở công đoạn nào</h2><small>Tính theo công đoạn đầu tiên chưa xong · bấm để xem</small></header>
     <div class="pipeline" id="pipe"></div>
   </section>
 
   <section class="grid g-2 mt" style="align-items:start">
     <div class="card">
-      <header><h2>Đơn trễ hoặc có nguy cơ trễ</h2><small id="riskCount"></small></header>
+      <header><h2>Lệnh trễ hoặc có nguy cơ trễ</h2><small id="riskCount"></small></header>
       <ul class="risk-list" id="risk"></ul>
     </div>
     <div class="card">
-      <header><h2>Hôm qua các khâu đạt bao nhiêu</h2><small>Làm được / kế hoạch</small></header>
+      <header><h2>Hôm qua các công đoạn đạt bao nhiêu</h2><small>Làm được / kế hoạch</small></header>
       <div id="depts" style="padding:4px 0 10px;border-top:1px solid var(--rule)"></div>
     </div>
   </section>
@@ -54,7 +54,7 @@
 <script>
   const me = APP.user();
   const u = APP.shell({ title: "Hôm nay của xưởng", allow: (u) => u.role !== "dept",
-    actions: `<a class="btn ghost" href="orders.html">${APP.icon("orders")}<span>Toàn cảnh đơn hàng</span></a>` + (me && APP.can.editOrder(me) ? `<a class="btn thread" href="order-new.html">${APP.icon("plus")}<span>Tạo đơn</span></a>` : "") });
+    actions: `<a class="btn ghost" href="orders.html">${APP.icon("orders")}<span>Toàn cảnh đơn hàng</span></a>` + (me && APP.can.editOrder(me) ? `<a class="btn thread" href="order-new.html">${APP.icon("plus")}<span>Tạo lệnh</span></a>` : "") });
   if (u) {
     const { ORDERS, DEPTS, TODAY, DAY, same } = DB;
     const active = ORDERS.filter((o) => ["running", "risk", "late"].includes(o.status));
@@ -65,32 +65,32 @@
     const notEntered = DEPTS.map((d) => ({ d, n: ORDERS.filter((o) => APP.needsEntry(o, d.id)).length })).filter((x) => x.n);
 
     const T = [];
-    if (risk.length) T.push(["red", risk.length, "đơn trễ hoặc có nguy cơ trễ", "Xem đơn nào và đang kẹt ở khâu nào", "orders.html?status=" + (risk.some((o) => o.status === "late") ? "late" : "risk")]);
-    if (APP.can.confirm(u) && waitConfirm.length) T.push(["brass", waitConfirm.length, "đơn chờ anh/chị chốt kế hoạch", "Các khâu đã ước tính xong", "plan.html?id=" + waitConfirm[0].id]);
-    if (waitEst.length) T.push(["brass", waitEst.length, "đơn đang chờ các khâu ước tính", u.role === "marketing" ? "Xưởng chưa báo được ngày xong" : "Nhắc các khâu ghi số ngày", "orders.html?status=estimating"]);
-    if (APP.can.confirm(u) && notEntered.length) T.push(["brass", notEntered.length, "khâu chưa nhập đủ sản lượng hôm nay", notEntered.map((x) => `${x.d.code} còn ${x.n} đơn`).join(" · "), "departments.html?k=" + notEntered[0].d.id]);
-    if (soon.length) T.push(["ok", soon.length, "đơn phải giao trong 7 ngày tới", soon.slice(0, 3).map((o) => o.customer).join(", ") + (soon.length > 3 ? "…" : ""), "orders.html?status=running"]);
+    if (risk.length) T.push(["red", risk.length, "lệnh trễ hoặc có nguy cơ trễ", "Xem lệnh nào và đang kẹt ở công đoạn nào", "orders.html?status=" + (risk.some((o) => o.status === "late") ? "late" : "risk")]);
+    if (APP.can.confirm(u) && waitConfirm.length) T.push(["brass", waitConfirm.length, "lệnh chờ anh/chị chốt kế hoạch", "Các công đoạn đã ước tính xong", "plan.html?id=" + waitConfirm[0].id]);
+    if (waitEst.length) T.push(["brass", waitEst.length, "lệnh đang chờ các công đoạn ước tính", u.role === "marketing" ? "Xưởng chưa báo được ngày xong" : "Nhắc các công đoạn ghi số ngày", "orders.html?status=estimating"]);
+    if (APP.can.confirm(u) && notEntered.length) T.push(["brass", notEntered.length, "công đoạn chưa nhập đủ sản lượng hôm nay", notEntered.map((x) => `${x.d.code} còn ${x.n} lệnh`).join(" · "), "departments.html?k=" + notEntered[0].d.id]);
+    if (soon.length) T.push(["ok", soon.length, "lệnh phải giao trong 7 ngày tới", soon.slice(0, 3).map((o) => o.customer).join(", ") + (soon.length > 3 ? "…" : ""), "orders.html?status=running"]);
     todo.innerHTML = T.length ? T.map(([c, n, t, s, h]) => `<li><a href="${h}"><span class="n ${c}">${n}</span><span><b>${t}</b><small>${APP.esc(s)}</small></span><span class="go">${APP.icon("arrow")}</span></a></li>`).join("")
-      : `<li class="empty">Không có việc gì đang chờ. Mọi đơn đang chạy đúng kế hoạch.</li>`;
+      : `<li class="empty">Không có việc gì đang chờ. Mọi lệnh đang chạy đúng kế hoạch.</li>`;
 
     kpis.innerHTML = [
-      ["Đơn đang sản xuất", active.length, `${waitEst.length + waitConfirm.length} đơn đang lập kế hoạch`, "teal"],
+      ["Lệnh đang sản xuất", active.length, `${waitEst.length + waitConfirm.length} lệnh đang lập kế hoạch`, "teal"],
       ["Nguy cơ trễ", ORDERS.filter((o) => o.status === "risk").length, "Dự báo không kịp hạn", "amber", true],
       ["Đã trễ hạn", ORDERS.filter((o) => o.status === "late").length, "Quá hạn mà chưa xong", "red", true],
-      ["Đã hoàn thành", ORDERS.filter((o) => o.status === "done").length, "Đơn xong tất cả các khâu", "green"],
+      ["Đã hoàn thành", ORDERS.filter((o) => o.status === "done").length, "Lệnh xong tất cả các công đoạn", "green"],
     ].map(([l, v, s, c, a]) => `<div class="card kpi ${a && v ? "alert" : ""}"><small><span class="dot" style="color:var(--${c})"></span>${l}</small><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
 
     if (innerWidth > 860) pipe.style.gridTemplateColumns = `repeat(${DEPTS.length}, minmax(110px, 1fr))`;
     pipe.innerHTML = DEPTS.map((d) => {
       const n = active.filter((o) => o.curDept === d.id).length;
-      return `<a class="stage ${n ? "" : "zero"}" href="orders.html?k=${d.id}" style="text-decoration:none"><div class="btnc"><i style="background:${d.color}"></i>${d.code}</div><b>${APP.esc(d.name)}</b><span class="cnt">${n}</span><small>đơn</small></a>`;
+      return `<a class="stage ${n ? "" : "zero"}" href="orders.html?k=${d.id}" style="text-decoration:none"><div class="btnc"><i style="background:${d.color}"></i>${d.code}</div><b>${APP.esc(d.name)}</b><span class="cnt">${n}</span><small>lệnh</small></a>`;
     }).join("");
 
-    riskCount.textContent = risk.length + " đơn";
+    riskCount.textContent = risk.length + " lệnh";
     document.getElementById("risk").innerHTML = risk.length ? risk.slice(0, 6).map((o) => `
       <li>
         <a href="order.html?id=${o.id}" style="text-decoration:none"><span class="id">${APP.esc(APP.title(o))}${o.quyCach ? " · " + APP.esc(o.quyCach) : ""}</span> ${APP.badge(o.status)}<span class="sub" style="display:block;color:var(--ink-3);font-size:13px;margin-top:2px">${APP.esc(o.customer)} · ${APP.where(o)}</span></a>
-        <span class="days ${o.daysLeft < 0 ? "neg" : ""}">${o.daysLeft < 0 ? "Trễ " + -o.daysLeft : "Còn " + o.daysLeft} ngày<br><small style="color:var(--ink-3);font-weight:400">hạn ${APP.date(o.due)}</small></span></li>`).join("") : `<li class="empty">Không có đơn nào trễ.</li>`;
+        <span class="days ${o.daysLeft < 0 ? "neg" : ""}">${o.daysLeft < 0 ? "Trễ " + -o.daysLeft : "Còn " + o.daysLeft} ngày<br><small style="color:var(--ink-3);font-weight:400">hạn ${APP.date(o.due)}</small></span></li>`).join("") : `<li class="empty">Không có lệnh nào trễ.</li>`;
 
     const yest = new Date(TODAY - DAY);
     depts.innerHTML = DEPTS.map((d) => {
@@ -99,7 +99,7 @@
       const pc = p ? Math.round((a / p) * 100) : null;
       return `<a class="dept-row" href="departments.html?k=${d.id}" style="text-decoration:none"><span class="code" style="background:${d.color}">${d.code}</span>
         <div><b style="font-size:14px">${APP.esc(d.name)}</b><div class="bar" style="margin-top:6px"><b style="width:${Math.min(pc || 0, 100)}%;background:${pc >= 100 ? "var(--green)" : pc >= 90 ? "var(--amber)" : "var(--red)"}"></b></div>
-        <small style="color:var(--ink-3);font-size:12.5px">${p ? APP.fmt(a) + " / " + APP.fmt(p) : "Hôm qua không có việc"}</small></div>
+        <small style="color:var(--ink-3);font-size:13px">${p ? APP.fmt(a) + " / " + APP.fmt(p) : "Hôm qua không có việc"}</small></div>
         <span class="pct ${APP.pctCls(pc)}" style="text-align:center">${pc == null ? "—" : pc + "%"}</span></a>`;
     }).join("");
 

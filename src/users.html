@@ -22,21 +22,21 @@
 <div id="app">
   <section class="card">
     <header><h2>Tài khoản</h2><small>Mật khẩu demo: admin123 / 123456</small></header>
-    <div class="tbl-wrap"><table class="stack"><thead><tr><th>Người dùng</th><th>Tên đăng nhập</th><th>Vai trò</th><th>Khâu</th><th>Trạng thái</th></tr></thead><tbody id="ulist"></tbody></table></div>
+    <div class="tbl-wrap"><table class="stack"><thead><tr><th>Người dùng</th><th>Tên đăng nhập</th><th>Vai trò</th><th>Công đoạn</th><th>Trạng thái</th></tr></thead><tbody id="ulist"></tbody></table></div>
   </section>
 
   <section class="card mt">
-    <header><h2>Quyền xem khâu khác</h2><small>Mỗi khâu chỉ nhập số của khâu mình · bật để cho xem thêm khâu khác</small></header>
+    <header><h2>Quyền xem công đoạn khác</h2><small>Mỗi công đoạn chỉ nhập số của công đoạn mình · bật để cho xem thêm công đoạn khác</small></header>
     <div class="tbl-wrap"><table class="matrix"><thead id="vmh"></thead><tbody id="vm"></tbody></table></div>
   </section>
 
   <section class="card mt">
     <header><h2>Ma trận vai trò</h2><small>Theo đặc tả</small></header>
-    <div class="tbl-wrap"><table class="stack"><thead><tr><th>Vai trò</th><th>Tạo, sửa đơn</th><th>Ước tính</th><th>Chốt kế hoạch</th><th>Nhập sản lượng</th><th>Xem</th></tr></thead><tbody>
-      <tr><td class="head" data-l="Vai trò"><b>Marketing</b></td><td data-l="Tạo, sửa đơn" class="yes">Có</td><td data-l="Ước tính" class="no">Không</td><td data-l="Chốt" class="no">Không</td><td data-l="Nhập" class="no">Không</td><td data-l="Xem">Đơn và tiến độ</td></tr>
-      <tr><td class="head" data-l="Vai trò"><b>Khâu sản xuất</b></td><td data-l="Tạo, sửa đơn" class="no">Không</td><td data-l="Ước tính">Khâu mình</td><td data-l="Chốt" class="no">Không</td><td data-l="Nhập">Khâu mình</td><td data-l="Xem">Khâu mình + được cấp</td></tr>
-      <tr><td class="head" data-l="Vai trò"><b>Quản lý sản xuất</b></td><td data-l="Tạo, sửa đơn" class="no">Không</td><td data-l="Ước tính">Điều chỉnh mọi khâu</td><td data-l="Chốt" class="yes">Có</td><td data-l="Nhập">Sửa khi có lý do</td><td data-l="Xem">Tất cả</td></tr>
-      <tr><td class="head" data-l="Vai trò"><b>Quản trị viên</b></td><td data-l="Tạo, sửa đơn" class="yes">Có</td><td data-l="Ước tính" class="yes">Có</td><td data-l="Chốt" class="yes">Có</td><td data-l="Nhập" class="yes">Có</td><td data-l="Xem">Tất cả, quản lý tài khoản</td></tr>
+    <div class="tbl-wrap"><table class="stack"><thead><tr><th>Vai trò</th><th>Tạo, sửa lệnh</th><th>Ước tính</th><th>Chốt kế hoạch</th><th>Nhập sản lượng</th><th>Xem</th></tr></thead><tbody>
+      <tr><td class="head" data-l="Vai trò"><b>Marketing</b></td><td data-l="Tạo, sửa lệnh" class="yes">Có</td><td data-l="Ước tính" class="no">Không</td><td data-l="Chốt" class="no">Không</td><td data-l="Nhập" class="no">Không</td><td data-l="Xem">Lệnh và tiến độ</td></tr>
+      <tr><td class="head" data-l="Vai trò"><b>Công đoạn sản xuất</b></td><td data-l="Tạo, sửa lệnh" class="no">Không</td><td data-l="Ước tính">Công đoạn mình</td><td data-l="Chốt" class="no">Không</td><td data-l="Nhập">Công đoạn mình</td><td data-l="Xem">Công đoạn mình + được cấp</td></tr>
+      <tr><td class="head" data-l="Vai trò"><b>Quản lý sản xuất</b></td><td data-l="Tạo, sửa lệnh" class="no">Không</td><td data-l="Ước tính">Điều chỉnh mọi công đoạn</td><td data-l="Chốt" class="yes">Có</td><td data-l="Nhập">Sửa khi có lý do</td><td data-l="Xem">Tất cả</td></tr>
+      <tr><td class="head" data-l="Vai trò"><b>Quản trị viên</b></td><td data-l="Tạo, sửa lệnh" class="yes">Có</td><td data-l="Ước tính" class="yes">Có</td><td data-l="Chốt" class="yes">Có</td><td data-l="Nhập" class="yes">Có</td><td data-l="Xem">Tất cả, quản lý tài khoản</td></tr>
     </tbody></table></div>
   </section>
 </div>
@@ -46,8 +46,8 @@
   const u = APP.shell({ title: "Tài khoản & phân quyền", allow: APP.can.users });
   if (u) {
     const { USERS, ROLES, DEPTS } = DB;
-    ulist.innerHTML = USERS.map((x) => `<tr><td class="head" data-l="Người dùng"><b>${APP.esc(x.name)}</b></td><td data-l="Tên đăng nhập" class="mono">${x.username}</td><td data-l="Vai trò">${ROLES[x.role]}</td><td data-l="Khâu">${x.dept ? DB.dept(x.dept).code + " · " + APP.esc(DB.dept(x.dept).name) : "—"}</td><td data-l="Trạng thái"><span class="badge t-green">Hoạt động</span></td></tr>`).join("");
-    vmh.innerHTML = `<tr><th>Khâu được xem →</th>${DEPTS.map((t) => `<th>${t.code}</th>`).join("")}</tr>`;
+    ulist.innerHTML = USERS.map((x) => `<tr><td class="head" data-l="Người dùng"><b>${APP.esc(x.name)}</b></td><td data-l="Tên đăng nhập" class="mono">${x.username}</td><td data-l="Vai trò">${ROLES[x.role]}</td><td data-l="Công đoạn">${x.dept ? DB.dept(x.dept).code + " · " + APP.esc(DB.dept(x.dept).name) : "—"}</td><td data-l="Trạng thái"><span class="badge t-green">Hoạt động</span></td></tr>`).join("");
+    vmh.innerHTML = `<tr><th>Công đoạn được xem →</th>${DEPTS.map((t) => `<th>${t.code}</th>`).join("")}</tr>`;
     vm.innerHTML = DEPTS.map((d) => {
       const acc = USERS.find((x) => x.dept === d.id);
       return `<tr><td><b>${d.code}</b> · ${APP.esc(d.name)}</td>${DEPTS.map((t) => `<td><label class="sw"><input type="checkbox" data-u="${acc ? acc.username : ""}" data-t="${t.id}" ${t.id === d.id ? "checked disabled" : acc && (acc.canView || []).includes(t.id) ? "checked" : ""} ${acc ? "" : "disabled"} aria-label="${d.code} xem ${t.code}"><span></span></label></td>`).join("")}</tr>`;

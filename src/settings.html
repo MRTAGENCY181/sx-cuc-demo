@@ -9,19 +9,19 @@
   .seg { display: inline-flex; background: var(--paper-2); border-radius: 999px; padding: 3px; gap: 2px; margin-bottom: 16px; }
   .seg button { border: 0; background: none; border-radius: 999px; padding: 0 16px; min-height: 36px; font: 500 14px var(--sans); color: var(--ink-2); cursor: pointer; }
   .seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--rule); }
-  .lead-txt { color: var(--ink-2); font-size: 14.5px; margin: 0 0 16px; max-width: 70ch; }
+  .lead-txt { color: var(--ink-2); font-size: 15px; margin: 0 0 16px; max-width: 70ch; }
 
-  /* khâu */
+  /* công đoạn */
   .krow { display: grid; grid-template-columns: 44px minmax(0, 1.4fr) minmax(0, 1.1fr) 170px 150px 44px; gap: 12px; align-items: center; padding: 12px 22px; border-top: 1px solid var(--rule-2); }
-  .krow.hd { border-top: 1px solid var(--rule); background: var(--card-2); font-size: 12.5px; color: var(--ink-3); font-weight: 500; padding-top: 9px; padding-bottom: 9px; }
+  .krow.hd { border-top: 1px solid var(--rule); background: var(--card-2); font-size: 13px; color: var(--ink-3); font-weight: 500; padding-top: 9px; padding-bottom: 9px; }
   .krow.off > *:not(.tg-wrap) { opacity: .5; }
-  .kcode { position: relative; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 500; font-size: 12.5px; cursor: pointer; overflow: hidden; }
+  .kcode { position: relative; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 500; font-size: 13px; cursor: pointer; overflow: hidden; }
   .kcode input { position: absolute; inset: 0; opacity: 0; cursor: pointer; min-height: 0; padding: 0; border: 0; }
   .krow input[type=text], .krow input[type=number] { width: 100%; min-width: 0; }
   .capw { position: relative; display: flex; }
   .capw input { padding-right: 62px; text-align: right; }
   .capw span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); font-size: 13px; pointer-events: none; }
-  .tg { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13.5px; color: var(--ink-2); user-select: none; min-height: 40px; }
+  .tg { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; color: var(--ink-2); user-select: none; min-height: 40px; }
   .tg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
   .tg i { width: 36px; height: 22px; border-radius: 999px; background: #3a4047; position: relative; transition: background .15s; flex: none; }
   .tg i::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
@@ -38,14 +38,14 @@
   .prow label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--ink-2); font-weight: 500; }
   .prow .flow { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .flow .lbl { font-size: 13px; color: var(--ink-3); margin-right: 4px; }
-  .step { display: inline-flex; align-items: center; gap: 2px; background: var(--paper); border: 1px solid var(--rule); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 13.5px; min-height: 36px; }
+  .step { display: inline-flex; align-items: center; gap: 2px; background: var(--paper); border: 1px solid var(--rule); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 14px; min-height: 36px; }
   .step .d { width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; flex: none; }
   .step b { font-weight: 500; margin-right: 4px; }
   .step button { border: 0; background: none; width: 28px; height: 28px; border-radius: 999px; cursor: pointer; color: var(--ink-3); display: grid; place-items: center; font-size: 15px; line-height: 1; }
   .step button:hover:not([disabled]) { background: var(--card); color: var(--ink); }
   .step button[disabled] { opacity: .25; cursor: default; }
   .flow .arr { color: #4a5057; }
-  .flow select { min-height: 36px; border-radius: 999px; padding: 0 12px; font-size: 13.5px; border-style: dashed; color: var(--ink-2); }
+  .flow select { min-height: 36px; border-radius: 999px; padding: 0 12px; font-size: 14px; border-style: dashed; color: var(--ink-2); }
   .used { grid-column: 1 / -1; font-size: 13px; color: var(--ink-3); margin-top: -4px; }
   .row-act { padding: 14px 22px 18px; border-top: 1px solid var(--rule-2); }
   .savebar { position: sticky; bottom: 0; z-index: 4; margin-top: 16px; display: flex; justify-content: flex-end; gap: 12px; align-items: center; padding: 12px 0; background: linear-gradient(rgba(21,23,26,0), var(--paper) 35%); }
@@ -61,19 +61,19 @@
 </head>
 <body>
 <div id="app">
-  <div class="seg" role="tablist"><button type="button" class="on" data-tab="k" role="tab">Các khâu sản xuất</button><button type="button" data-tab="p" role="tab">Dòng hàng và quy trình</button></div>
+  <div class="seg" role="tablist"><button type="button" class="on" data-tab="k" role="tab">Các công đoạn sản xuất</button><button type="button" data-tab="p" role="tab">Dòng hàng và quy trình</button></div>
 
   <section id="tabK">
-    <p class="lead-txt">Mỗi khâu là một phòng hoặc một tổ trong xưởng. Công suất mỗi ngày dùng để gợi ý số ngày khi khâu ước tính một đơn mới.</p>
+    <p class="lead-txt">Mỗi công đoạn là một phòng hoặc một tổ trong xưởng. Công suất mỗi ngày dùng để gợi ý số ngày khi công đoạn ước tính một lệnh mới.</p>
     <div class="card">
-      <div class="krow hd"><span>Màu</span><span>Tên khâu</span><span>Trưởng khâu</span><span>Công suất mỗi ngày</span><span>Trạng thái</span><span></span></div>
+      <div class="krow hd"><span>Màu</span><span>Tên công đoạn</span><span>Trưởng công đoạn</span><span>Công suất mỗi ngày</span><span>Trạng thái</span><span></span></div>
       <div id="klist"></div>
-      <div class="row-act"><button class="btn ghost" id="addD" type="button">+ Thêm khâu</button></div>
+      <div class="row-act"><button class="btn ghost" id="addD" type="button">+ Thêm công đoạn</button></div>
     </div>
   </section>
 
   <section id="tabP" hidden>
-    <p class="lead-txt">Mỗi dòng hàng có đơn vị tính và quy trình riêng: đi qua những khâu nào, theo thứ tự nào. Khi tạo đơn, chọn dòng hàng là đơn tự đi đúng các khâu đó. Đổi quy trình chỉ áp dụng cho đơn tạo sau.</p>
+    <p class="lead-txt">Mỗi dòng hàng có đơn vị tính và quy trình riêng: đi qua những công đoạn nào, theo thứ tự nào. Khi tạo lệnh, chọn dòng hàng là lệnh tự đi đúng các công đoạn đó. Đổi quy trình chỉ áp dụng cho lệnh tạo sau.</p>
     <div class="card">
       <div id="plist"></div>
       <div class="row-act"><button class="btn ghost" id="addP" type="button">+ Thêm dòng hàng</button></div>
@@ -112,11 +112,11 @@
         const lock = nP || nO;
         return `<div class="krow ${d.active ? "" : "off"}" data-j="${i}">
           <label class="kcode" style="background:${d.color}" title="Đổi màu">${d.code}<input type="color" data-k="color" value="${d.color}" aria-label="Màu ${d.code}"></label>
-          <input type="text" data-k="name" value="${esc(d.name)}" placeholder="VD: Ép phôi" aria-label="Tên khâu ${d.code}">
-          <input type="text" class="k-lead" data-k="lead" value="${esc(d.lead === "—" ? "" : d.lead)}" placeholder="Họ tên trưởng khâu" aria-label="Trưởng khâu ${d.code}">
+          <input type="text" data-k="name" value="${esc(d.name)}" placeholder="VD: Ép phôi" aria-label="Tên công đoạn ${d.code}">
+          <input type="text" class="k-lead" data-k="lead" value="${esc(d.lead === "—" ? "" : d.lead)}" placeholder="Họ tên trưởng công đoạn" aria-label="Trưởng công đoạn ${d.code}">
           <span class="capw k-cap"><input type="text" inputmode="numeric" data-k="cap" value="${d.cap != null ? APP.fmt(d.cap) : ""}" placeholder="—" aria-label="Công suất mỗi ngày ${d.code}"><span>/ ngày</span></span>
           <span class="tg-wrap"><label class="tg"><input type="checkbox" data-k="active" ${d.active ? "checked" : ""}><i></i><span>${d.active ? "Đang dùng" : "Tạm ngừng"}</span></label></span>
-          <button class="del" type="button" data-del="${i}" ${lock ? `disabled title="${nP ? nP + " dòng hàng đang dùng khâu này" : nO + " đơn đang chạy qua khâu này"}"` : `title="Xoá khâu"`} aria-label="Xoá khâu ${d.code}">${APP.icon("x") || "×"}</button>
+          <button class="del" type="button" data-del="${i}" ${lock ? `disabled title="${nP ? nP + " dòng hàng đang dùng công đoạn này" : nO + " lệnh đang chạy qua công đoạn này"}"` : `title="Xoá công đoạn"`} aria-label="Xoá công đoạn ${d.code}">${APP.icon("x") || "×"}</button>
         </div>`;
       }).join("");
     }
@@ -128,14 +128,14 @@
         return `<div class="prow" data-i="${i}">
           <label>Dòng hàng<input type="text" data-p="name" value="${esc(p.name)}" placeholder="VD: Cúc nhựa"></label>
           <label class="p-unit">Đơn vị tính<input type="text" data-p="unit" value="${esc(p.unit)}" list="units"></label>
-          <button class="del" type="button" data-delp="${i}" ${n ? `disabled title="Đã có ${n} đơn dùng dòng hàng này"` : `title="Xoá dòng hàng"`} aria-label="Xoá dòng hàng">${APP.icon("x") || "×"}</button>
+          <button class="del" type="button" data-delp="${i}" ${n ? `disabled title="Đã có ${n} lệnh dùng dòng hàng này"` : `title="Xoá dòng hàng"`} aria-label="Xoá dòng hàng">${APP.icon("x") || "×"}</button>
           <div class="flow"><span class="lbl">Quy trình</span>
-            ${p.route.map((id, k) => { const d = dep(id) || { code: "?", name: "Khâu đã xoá", color: "#999" }; return `${k ? `<span class="arr">→</span>` : ""}<span class="step"><span class="d" style="background:${d.color}"></span><b>${d.code}</b>${esc(d.name || "Chưa đặt tên")}
-              <button type="button" data-mv="-1" data-k="${k}" ${k === 0 ? "disabled" : ""} aria-label="Đưa ${d.code} lên trước" title="Làm trước">‹</button><button type="button" data-mv="1" data-k="${k}" ${k === p.route.length - 1 ? "disabled" : ""} aria-label="Đưa ${d.code} ra sau" title="Làm sau">›</button><button type="button" data-rm="${k}" aria-label="Bỏ ${d.code}" title="Bỏ khâu này">×</button></span>`; }).join("")}
-            ${addable.length ? `<select data-add aria-label="Thêm khâu vào quy trình"><option value="">+ Thêm khâu</option>${addable.map((d) => `<option value="${d.id}">${d.code} · ${esc(d.name)}</option>`).join("")}</select>` : ""}
-            ${p.route.length ? "" : `<span style="color:var(--red);font-size:13px">Chưa có khâu nào</span>`}
+            ${p.route.map((id, k) => { const d = dep(id) || { code: "?", name: "Công đoạn đã xoá", color: "#999" }; return `${k ? `<span class="arr">→</span>` : ""}<span class="step"><span class="d" style="background:${d.color}"></span><b>${d.code}</b>${esc(d.name || "Chưa đặt tên")}
+              <button type="button" data-mv="-1" data-k="${k}" ${k === 0 ? "disabled" : ""} aria-label="Đưa ${d.code} lên trước" title="Làm trước">‹</button><button type="button" data-mv="1" data-k="${k}" ${k === p.route.length - 1 ? "disabled" : ""} aria-label="Đưa ${d.code} ra sau" title="Làm sau">›</button><button type="button" data-rm="${k}" aria-label="Bỏ ${d.code}" title="Bỏ công đoạn này">×</button></span>`; }).join("")}
+            ${addable.length ? `<select data-add aria-label="Thêm công đoạn vào quy trình"><option value="">+ Thêm công đoạn</option>${addable.map((d) => `<option value="${d.id}">${d.code} · ${esc(d.name)}</option>`).join("")}</select>` : ""}
+            ${p.route.length ? "" : `<span style="color:var(--red);font-size:13px">Chưa có công đoạn nào</span>`}
           </div>
-          ${n ? `<div class="used">${n} đơn đã tạo giữ nguyên quy trình cũ</div>` : ""}
+          ${n ? `<div class="used">${n} lệnh đã tạo giữ nguyên quy trình cũ</div>` : ""}
         </div>`;
       }).join("");
     }
@@ -181,17 +181,17 @@
     };
     undo.onclick = () => { load(); changed = false; save.disabled = true; undo.hidden = true; dirty.textContent = ""; renderK(); renderP(); };
     save.onclick = () => {
-      const bad = depts.find((d) => !d.name.trim()) ? "Khâu nào cũng cần có tên."
+      const bad = depts.find((d) => !d.name.trim()) ? "Công đoạn nào cũng cần có tên."
         : prods.find((p) => !p.name.trim()) ? "Dòng hàng nào cũng cần có tên."
         : prods.find((p) => !p.unit.trim()) ? "Dòng hàng nào cũng cần đơn vị tính."
-        : prods.find((p) => !p.route.length) ? `Dòng hàng "${prods.find((p) => !p.route.length).name || "mới"}" chưa có khâu nào.` : "";
+        : prods.find((p) => !p.route.length) ? `Dòng hàng "${prods.find((p) => !p.route.length).name || "mới"}" chưa có công đoạn nào.` : "";
       if (bad) return APP.toast(bad, "bad");
       depts.forEach((d) => { d.name = d.name.trim(); d.lead = d.lead.trim() || "—"; });
       prods.forEach((p) => { p.name = p.name.trim(); p.unit = p.unit.trim(); p.route = p.route.filter((id) => dep(id)); });
       depts.forEach((d) => { if (!DB.USERS.some((x) => x.dept === d.id)) DB.USERS.push({ username: "phong" + d.id, password: "123456", name: d.lead, role: "dept", dept: d.id, canView: [] }); });
       DB.DEPTS.splice(0, DB.DEPTS.length, ...depts);
       DB.PRODUCTS.splice(0, DB.PRODUCTS.length, ...prods);
-      DB.log({ who: u.name, order: "—", dept: null, field: "Cài đặt xưởng", from: "—", to: `${depts.length} khâu, ${prods.length} dòng hàng`, reason: "Cập nhật khâu, dòng hàng" });
+      DB.log({ who: u.name, order: "—", dept: null, field: "Cài đặt xưởng", from: "—", to: `${depts.length} công đoạn, ${prods.length} dòng hàng`, reason: "Cập nhật công đoạn, dòng hàng" });
       DB.save();
       changed = false; save.disabled = true; undo.hidden = true; dirty.textContent = "";
       APP.toast("Đã lưu cài đặt", "ok");

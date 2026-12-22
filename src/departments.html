@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Theo khâu · Sổ Tiến Độ</title>
+<title>Theo công đoạn · Sổ Tiến Độ</title>
 <link rel="stylesheet" href="assets/app.css">
 <style>
   .dtabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
   .dtab { flex: none; display: flex; align-items: center; gap: 10px; border: 1px solid var(--rule); background: var(--card); border-radius: 999px; padding: 6px 16px 6px 6px; cursor: pointer; font: 500 14px var(--sans); color: var(--ink); min-height: 44px; }
-  .dtab .code { width: 28px; height: 28px; border-radius: 999px; display: grid; place-items: center; color: #fff; font-weight: 500; font-size: 11.5px; }
+  .dtab .code { width: 28px; height: 28px; border-radius: 999px; display: grid; place-items: center; color: #fff; font-weight: 500; font-size: 12px; }
   .dtab.on { border-color: var(--ink); background: var(--ink); color: #15171a; }
   .dtab[disabled] { opacity: .45; cursor: not-allowed; }
 </style>
@@ -30,7 +30,7 @@
     function render() {
       tabs.innerHTML = DEPTS.map((d) => {
         const ok = APP.can.viewDept(u, d.id);
-        return `<button role="tab" class="dtab ${cur === d.id ? "on" : ""}" data-id="${d.id}" ${ok ? "" : "disabled title='Quản trị viên chưa cấp quyền xem khâu này'"}><span class="code" style="background:${d.color}">${d.code}</span>${APP.esc(d.name)}</button>`;
+        return `<button role="tab" class="dtab ${cur === d.id ? "on" : ""}" data-id="${d.id}" ${ok ? "" : "disabled title='Quản trị viên chưa cấp quyền xem công đoạn này'"}><span class="code" style="background:${d.color}">${d.code}</span>${APP.esc(d.name)}</button>`;
       }).join("");
       const d = DB.dept(cur);
       const list = ORDERS.filter((o) => {
@@ -46,25 +46,25 @@
       const canInput = APP.can.input(u) && (u.role !== "dept" || u.dept === cur);
       view.innerHTML = `
         <section class="grid g-4 mt">
-          <div class="card kpi"><small>Đơn đang làm ở khâu này</small><div class="v">${list.length}</div><div class="s">Trưởng khâu: ${APP.esc(d.lead)}</div></div>
-          <div class="card kpi ${entered < list.length ? "alert" : ""}"><small>Đã nhập hôm nay</small><div class="v">${entered}/${list.length}</div><div class="s">${entered < list.length ? `Còn ${list.length - entered} đơn chưa nhập` : "Đã nhập đủ"}</div></div>
+          <div class="card kpi"><small>Lệnh đang làm ở công đoạn này</small><div class="v">${list.length}</div><div class="s">Trưởng công đoạn: ${APP.esc(d.lead)}</div></div>
+          <div class="card kpi ${entered < list.length ? "alert" : ""}"><small>Đã nhập hôm nay</small><div class="v">${entered}/${list.length}</div><div class="s">${entered < list.length ? `Còn ${list.length - entered} lệnh chưa nhập` : "Đã nhập đủ"}</div></div>
           <div class="card kpi ${ypc != null && ypc < 90 ? "alert" : ""}"><small>Đạt kế hoạch hôm qua</small><div class="v">${ypc == null ? "—" : ypc + "%"}</div><div class="s">${APP.fmt(ya)} / ${APP.fmt(yp)}</div></div>
-          <div class="card kpi ${behind ? "alert" : ""}"><small>Đơn đang chậm</small><div class="v">${behind}</div><div class="s">Làm dưới 90% kế hoạch</div></div>
+          <div class="card kpi ${behind ? "alert" : ""}"><small>Lệnh đang chậm</small><div class="v">${behind}</div><div class="s">Làm dưới 90% kế hoạch</div></div>
         </section>
         <section class="card mt">
-          <header><h2>${d.code} · ${APP.esc(d.name)}</h2>${canInput ? `<a class="btn ghost" href="input.html?k=${cur}">${APP.icon("input")}<span>Nhập sản lượng</span></a>` : `<small>Các đơn đang chạy ở khâu này</small>`}</header>
-          <div class="tbl-wrap"><table class="stack"><thead><tr><th>Đơn</th><th class="n">Khâu trước giao</th><th class="n">Đã làm</th><th class="n">Hôm nay</th><th class="n">Còn lại</th><th class="n">Đạt kế hoạch</th><th>Hạn</th></tr></thead><tbody>
+          <header><h2>${d.code} · ${APP.esc(d.name)}</h2>${canInput ? `<a class="btn ghost" href="input.html?k=${cur}">${APP.icon("input")}<span>Nhập sản lượng</span></a>` : `<small>Các lệnh đang chạy ở công đoạn này</small>`}</header>
+          <div class="tbl-wrap"><table class="stack"><thead><tr><th>Lệnh</th><th class="n">Công đoạn trước giao</th><th class="n">Đã làm</th><th class="n">Hôm nay</th><th class="n">Còn lại</th><th class="n">Đạt kế hoạch</th><th>Hạn</th></tr></thead><tbody>
           ${list.map((o) => {
             const i = o.route.indexOf(cur);
             const recv = i === 0 ? o.qty : o.done[i - 1];
             const t = (o.daily[cur] || []).find((x) => same(x.date, TODAY));
-            return `<tr class="link" data-id="${o.id}"><td class="head" data-l="Đơn"><a class="id" href="order.html?id=${o.id}">${APP.esc(APP.title(o))}</a><span class="sub">${APP.esc(o.customer)} · ${APP.esc(o.item)}</span></td>
-              <td class="n" data-l="Khâu trước giao">${APP.fmt(recv)}</td><td class="n" data-l="Đã làm">${APP.fmt(o.done[i])}</td>
+            return `<tr class="link" data-id="${o.id}"><td class="head" data-l="Lệnh"><a class="id" href="order.html?id=${o.id}">${APP.esc(APP.title(o))}</a><span class="sub">${APP.esc(o.customer)} · ${APP.esc(o.item)}</span></td>
+              <td class="n" data-l="Công đoạn trước giao">${APP.fmt(recv)}</td><td class="n" data-l="Đã làm">${APP.fmt(o.done[i])}</td>
               <td class="n" data-l="Hôm nay">${t ? APP.fmt(t.actual) : `<span class="badge t-brass">Chưa nhập</span>`}</td>
               <td class="n" data-l="Còn lại">${APP.qtyU(o.qty - o.done[i], o.unit)}</td>
               <td class="n" data-l="Đạt kế hoạch"><span class="pct ${APP.pctCls(o.pct[i])}">${o.pct[i] == null ? "—" : o.pct[i] + "%"}</span></td>
               <td data-l="Hạn">${APP.badge(o.status)} <span class="mono" style="font-size:13px">${APP.date(o.due)}</span></td></tr>`;
-          }).join("") || `<tr><td colspan="7" class="empty">Không có đơn đang chạy ở khâu này.</td></tr>`}
+          }).join("") || `<tr><td colspan="7" class="empty">Không có lệnh đang chạy ở công đoạn này.</td></tr>`}
           </tbody></table></div>
         </section>`;
     }

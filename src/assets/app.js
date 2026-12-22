@@ -148,7 +148,7 @@
 
   const badge = (st) => `<span class="badge t-${DB.STATUS[st].tone}">${DB.STATUS[st].label}</span>`;
 
-  // Chấm tiến độ: mỗi chấm là một khâu trong quy trình của đơn
+  // Chấm tiến độ: mỗi chấm là một công đoạn trong quy trình của lệnh
   function holes(o) {
     return `<span class="holes" title="${o.route.map((id, i) => DB.dept(id).code + " " + Math.round(Math.min(o.done[i] / o.qty, 1) * 100) + "%").join(" · ")}">${o.route.map((id, i) => {
       const v = o.done[i] / o.qty;
@@ -157,15 +157,15 @@
     }).join("")}</span>`;
   }
 
-  // Câu một dòng: đơn đang ở đâu — để Marketing đọc là hiểu
+  // Câu một dòng: lệnh đang ở đâu — để Marketing đọc là hiểu
   function where(o) {
-    if (o.status === "done") return "Đã xong tất cả các khâu";
-    if (o.preState === "new" || o.preState === "estimating") return "Đang chờ các khâu ước tính số ngày";
+    if (o.status === "done") return "Đã xong tất cả các công đoạn";
+    if (o.preState === "new" || o.preState === "estimating") return "Đang chờ các công đoạn ước tính số ngày";
     if (o.preState === "confirming") return "Đang chờ quản lý chốt kế hoạch";
     return `Đang ở ${DB.dept(o.curDept).name} · cả lệnh ${o.overall}%`;
   }
 
-  // Đơn cần phòng này nhập sản lượng hôm nay (đã nhận hàng, chưa làm xong, hôm nay chưa nhập)
+  // Lệnh cần phòng này nhập sản lượng hôm nay (đã nhận hàng, chưa làm xong, hôm nay chưa nhập)
   function needsEntry(o, deptId) {
     const i = o.route.indexOf(deptId);
     if (i < 0 || o.preState || o.status === "done") return false;

@@ -6,40 +6,41 @@
 <title>Toàn cảnh đơn hàng · Sổ Tiến Độ</title>
 <link rel="stylesheet" href="assets/app.css">
 <style>
-  .lead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: -4px 0 16px; color: var(--ink-2); font-size: 14.5px; }
-  .lead .pill { background: var(--green-soft); color: var(--green); border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 500; }
-  .lead a { color: var(--thread); text-decoration: none; font-size: 13.5px; font-weight: 500; }
-  .lead a:hover { text-decoration: underline; }
+  .crumbs small .pill { display: inline-block; margin-left: 8px; }
+  .pill { background: var(--green-soft); color: var(--green); border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 500; }
 
   .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
-  .kc { text-align: left; background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); padding: 14px 18px 16px; cursor: pointer; color: var(--ink-2); font: 500 13.5px var(--sans); transition: border-color .12s, background .12s; }
+  .kc:focus-visible { outline: 2px solid var(--thread); outline-offset: 2px; }
+  .kc { text-align: left; background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); padding: 12px 16px; cursor: pointer; color: var(--ink-2); font: 500 13px var(--sans); transition: border-color .12s, background .12s; }
   .kc:hover { border-color: #454b52; }
   .kc.on { border-color: var(--ink); background: var(--card-2); }
-  .kc b { display: block; font-size: 30px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; margin-top: 8px; color: var(--ink); }
+  .kc b { display: block; font-size: 26px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.15; margin-top: 4px; color: var(--ink); }
   .kc.k-running b { color: var(--teal); } .kc.k-risk b { color: var(--amber); } .kc.k-late b { color: var(--red); } .kc.k-done b { color: var(--green); }
-  .kc.zero b { color: #4a5057; }
+  .kc.zero b { color: #5d646c; }
 
-  .bar-f { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 14px 18px; }
+  .bar-f { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; padding: 12px 16px; }
   .bar-f input[type=search] { flex: 1; min-width: 220px; }
   .bar-f select { min-width: 150px; }
-  .ck { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink-2); cursor: pointer; min-height: 40px; user-select: none; }
+  .ck { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-2); cursor: pointer; min-height: 40px; user-select: none; }
   .ck input { width: 16px; height: 16px; min-height: 0; padding: 0; accent-color: var(--thread); }
   .bar-f .btn { margin-left: auto; min-height: 36px; font-size: 13px; padding: 0 14px; }
   .xf { display: inline-flex; align-items: center; gap: 6px; background: var(--thread-soft); color: var(--thread); border: 0; border-radius: 999px; padding: 0 6px 0 12px; min-height: 32px; font: 500 13px var(--sans); cursor: pointer; }
   .xf .ic { width: 15px; height: 15px; }
 
-  .board-wrap { overflow-x: auto; border-top: 1px solid var(--rule); }
+  .board-wrap { overflow: auto; border-top: 1px solid var(--rule); }
+  /* bảng cuộn trong khung cao bằng màn hình để dòng tiêu đề cột luôn đứng yên */
+  @media (min-width: 861px) { .board-wrap { max-height: calc(100vh - 112px); } }
   table.board { border-collapse: separate; border-spacing: 0; min-width: 1040px; width: 100%; }
-  .board th { position: sticky; top: 0; z-index: 2; background: var(--card-2); border-top: 0; padding: 10px 10px; font-size: 12.5px; color: var(--ink-3); }
+  .board th { position: sticky; top: 0; z-index: 2; background: var(--card-2); border-top: 0; padding: 8px 10px; font-size: 12px; color: var(--ink-3); }
   .board th.k { min-width: 92px; }
-  .board td { padding: 13px 10px; border-bottom: 1px solid var(--rule-2); vertical-align: middle; background: var(--card); }
+  .board td { padding: 10px 10px; border-bottom: 1px solid var(--rule-2); vertical-align: middle; background: var(--card); }
   .board .c-don { position: sticky; left: 0; z-index: 1; min-width: 236px; max-width: 260px; padding-left: 18px; border-right: 1px solid var(--rule-2); }
   .board th.c-don { z-index: 3; background: var(--card-2); }
-  .board .ma { font-weight: 600; font-size: 15px; color: var(--ink); text-decoration: none; }
+  .board .ma { font-weight: 600; font-size: 14px; color: var(--ink); text-decoration: none; }
   .board .ma:hover { color: var(--thread); }
-  .tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 5px; background: var(--paper-2); color: var(--ink-2); font-size: 11.5px; font-weight: 600; line-height: 19px; vertical-align: 2px; }
-  .board .ct { display: block; font-size: 12px; color: var(--ink-3); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .board .at { display: block; font-size: 12.5px; color: var(--green); margin-top: 2px; }
+  .tag { display: inline-block; margin-left: 8px; padding: 0 6px; border-radius: 4px; background: var(--paper-2); color: var(--ink-2); font-size: 12px; font-weight: 600; line-height: 20px; vertical-align: 1px; }
+  .board .ct { display: block; font-size: 12px; color: var(--ink-3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .board .at { display: block; font-size: 13px; color: var(--green); margin-top: 0; }
   .board .at.risk { color: var(--amber); } .board .at.late { color: var(--red); } .board .at.wait { color: var(--ink-3); }
   .board .it { display: block; font-size: 12px; color: var(--ink-3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .board .sl, .board .hg, .board .eta { white-space: nowrap; font-weight: 500; }
@@ -50,31 +51,36 @@
   .cell .ctop { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }
   .cell .ctop b { font-weight: 600; white-space: nowrap; }
   .cell .ctop span { color: var(--ink-3); font-size: 12px; }
-  .cell .bar { margin-top: 8px; height: 4px; background: #2f3439; }
+  .cell .bar { margin-top: 8px; height: 4px; background: #31363c; }
   td.cell.ok .ctop b { color: var(--green); }
   td.cell.ok .bar > b { background: var(--green); }
   td.cell.late .ctop b { color: var(--red); }
   td.cell.late .bar > b { background: var(--red); }
   td.cell.zero .ctop b, td.cell.zero .ctop span { color: var(--ink-3); font-weight: 400; }
-  td.cell.na { color: #4a5057; text-align: center; font-size: 12.5px; }
-  td.cell.wait { color: var(--ink-3); font-size: 12.5px; }
-  .board tr.grp td { background: var(--paper); padding: 10px 20px; font-size: 12.5px; color: var(--ink-3); border-bottom: 1px solid var(--rule-2); position: sticky; left: 0; }
-  .board tr.grp b { color: var(--ink); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; margin-right: 6px; font-size: 12.5px; }
+  td.cell.na { color: #7a8088; text-align: center; font-size: 13px; }
+  td.cell.wait { color: var(--ink-3); font-size: 13px; }
+  .board tr.grp td { background: var(--paper); padding: 8px 18px; font-size: 13px; color: var(--ink-3); border-bottom: 1px solid var(--rule-2); position: sticky; left: 0; }
+  .board tr.grp b { color: var(--ink); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; margin-right: 6px; font-size: 13px; }
   .board tr.row { cursor: pointer; }
   .board tr.row:hover td { background: var(--card-2); }
-  .st-pill { display: inline-block; padding: 3px 10px; border-radius: 6px; font-size: 12.5px; font-weight: 500; white-space: nowrap; }
-  .legend { display: flex; gap: 16px; flex-wrap: wrap; padding: 12px 20px; font-size: 12.5px; color: var(--ink-3); border-top: 1px solid var(--rule-2); }
+  .m-st { display: none; }
+  .st-pill { display: inline-block; padding: 2px 10px; border-radius: 6px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; padding: 12px 20px; font-size: 13px; color: var(--ink-3); border-top: 1px solid var(--rule-2); }
   .legend span::before { content: ""; display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; }
   .legend .l1::before { background: var(--green); } .legend .l2::before { background: var(--thread); } .legend .l3::before { background: var(--red); }
-  body .page { max-width: none; padding-left: 28px; padding-right: 28px; }
-  @media (max-width: 860px) { body .page { padding-left: 14px; padding-right: 14px; } }
-  @media (max-width: 1180px) { .kpis { grid-template-columns: repeat(5, minmax(120px, 1fr)); overflow-x: auto; } }
-  @media (max-width: 860px) {
-    .kpis { display: flex; overflow-x: auto; gap: 8px; margin: 0 -14px 14px; padding: 0 14px; scrollbar-width: none; }
-    .kc { flex: 0 0 118px; padding: 12px 14px; }
-    .kc b { font-size: 26px; }
+  body .page { max-width: none; }
+    @media (max-width: 860px) {
+    .crumbs small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kpis { gap: 6px; margin-bottom: 12px; }
+    .kc { padding: 8px 8px 10px; font-size: 12px; line-height: 1.25; min-height: 64px; display: flex; flex-direction: column; justify-content: space-between; }
+    .kc b { font-size: 22px; }
     .bar-f { padding: 12px 14px; }
-    .bar-f .btn { margin-left: 0; }
+    .bar-f .btn { display: none; }
+    .bar-f { gap: 8px 12px; }
+    .bar-f input[type=search] { flex: 1 1 100%; min-width: 0; }
+    .bar-f select { flex: 1 1 0; min-width: 0; }
+    .ck { font-size: 13px; }
+    .m-st { display: block; margin-top: 6px; }
     .board .c-don { min-width: 200px; max-width: 210px; padding-left: 14px; }
     .board tr.grp td { padding-left: 14px; }
   }
@@ -82,7 +88,6 @@
 </head>
 <body>
 <div id="app">
-  <div class="lead"><span>Lệnh đang ở công đoạn nào, đã xong bao nhiêu, có kịp hạn giao không</span><span class="pill" id="month"></span><a id="today" href="dashboard.html">Hôm nay của xưởng →</a></div>
   <div class="kpis" id="kpis"></div>
   <section class="card">
     <div class="bar-f">
@@ -107,11 +112,11 @@
     const { ORDERS, DEPTS, STATUS, TODAY, DAY } = DB;
     const esc = APP.esc;
     const cols = DEPTS.filter((d) => d.active !== false || ORDERS.some((o) => o.route.includes(d.id)));
-    if (u.role === "dept") document.getElementById("today").hidden = true;
 
     // sản lượng công đoạn cuối (xuất hàng) trong tháng này
     const shipped = ORDERS.reduce((s, o) => s + (o.daily[o.route[o.route.length - 1]] || []).filter((x) => x.date.getMonth() === TODAY.getMonth() && x.date.getFullYear() === TODAY.getFullYear()).reduce((a, x) => a + x.actual, 0), 0);
-    month.textContent = "Xuất tháng này: " + APP.short(shipped);
+    // dòng nhỏ trên tiêu đề: màn này trả lời câu gì + sản lượng xuất tháng
+    document.querySelector(".crumbs small").innerHTML = `Lệnh đang ở công đoạn nào, đã xong bao nhiêu, có kịp hạn giao không <span class="pill">Xuất tháng này: ${APP.short(shipped)}</span>`;
 
     [...new Set(ORDERS.map((o) => o.customer))].sort((a, b) => a.localeCompare(b, "vi")).forEach((c) => cu.insertAdjacentHTML("beforeend", `<option>${esc(c)}</option>`));
 
@@ -173,13 +178,12 @@
       const over = o.eta && !done && o.eta > o.due;
       const atCls = o.preState ? "wait" : o.status === "late" ? "late" : o.status === "risk" ? "risk" : "";
       return `<tr class="row" data-id="${o.id}">
-        <td class="c-don"><a class="ma" href="order.html?id=${o.id}">${esc(APP.title(o))}</a>${o.quyCach ? `<span class="tag">${esc(o.quyCach)}</span>` : ""}
+        <td class="c-don"><a class="ma" href="order.html?id=${o.id}" title="${esc(o.item)}">${esc(APP.title(o))}</a>${o.quyCach ? `<span class="tag">${esc(o.quyCach)}</span>` : ""}
           <span class="ct">${esc(code(o))}</span>
-          <span class="at ${atCls}">${APP.where(o)}</span>
-          <span class="it">${esc(o.item)}</span></td>
+          <span class="at ${atCls}">${APP.where(o)}</span><span class="m-st">${pill(o.status)}</span></td>
         <td class="sl">${APP.short(o.qty)}<small>${esc(o.unit)}</small></td>
         <td class="hg">${APP.date(o.due)}<small class="${hgCls}">${hgTxt}</small></td>
-        <td class="eta ${over ? "over" : ""}">${o.eta ? APP.date(o.eta) : "—"}<small>${o.preState ? "chờ kế hoạch" : done ? "đã xong" : over ? "sau hạn " + Math.round((o.eta - o.due) / DAY) + " ngày" : "theo tốc độ hiện tại"}</small></td>
+        <td class="eta ${over ? "over" : ""}">${o.eta ? APP.date(o.eta) : "—"}<small>${o.preState ? "chờ kế hoạch" : done ? "đã xong" : over ? "sau hạn " + Math.round((o.eta - o.due) / DAY) + " ngày" : (o.due - o.eta) / DAY >= 1 ? "trước hạn " + Math.round((o.due - o.eta) / DAY) + " ngày" : "đúng hạn"}</small></td>
         ${cols.map((d) => cell(o, d)).join("")}
         <td>${pill(o.status)}</td>
       </tr>`;

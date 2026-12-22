@@ -30,10 +30,10 @@
   .entry input.big { flex: 1; width: 100%; font: 500 22px var(--sans); letter-spacing: -0.01em; text-align: right; min-height: 54px; padding-right: 52px; border-radius: 10px; }
   .entry .unit { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); font-size: 13px; pointer-events: none; }
   .entry .btn { min-width: 84px; min-height: 54px; }
-  .entry .live { display: flex; justify-content: space-between; margin-top: 12px; font-size: 13.5px; color: var(--ink-2); align-items: center; }
-  .entry .warn { color: var(--red); font-size: 13.5px; margin-top: 6px; min-height: 18px; }
+  .entry .live { display: flex; justify-content: space-between; margin-top: 12px; font-size: 14px; color: var(--ink-2); align-items: center; }
+  .entry .warn { color: var(--red); font-size: 14px; margin-top: 6px; min-height: 18px; }
   .entry .who { color: var(--green); font-size: 13px; margin-top: 2px; }
-  .stamp { color: var(--green); background: var(--green-soft); font-weight: 500; font-size: 12.5px; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
+  .stamp { color: var(--green); background: var(--green-soft); font-weight: 500; font-size: 13px; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
   .quick { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
   .quick button { border: 1px solid var(--rule); background: var(--card); border-radius: 999px; padding: 0 14px; font: 500 13px var(--sans); cursor: pointer; min-height: 36px; color: var(--ink-2); }
   .quick button:hover { border-color: var(--ink); }
@@ -57,7 +57,7 @@
     .entry input.big { min-height: 46px; font-size: 20px; }
     .entry .btn { min-height: 46px; min-width: 76px; }
     .quick { margin-top: 8px; }
-    .quick button { min-height: 32px; font-size: 12.5px; padding: 0 12px; }
+    .quick button { min-height: 32px; font-size: 13px; padding: 0 12px; }
     .entry .live { margin-top: 8px; font-size: 13px; }
     .entry .warn:empty { display: none; }
     .slip.saved .quick { display: none; }
@@ -73,7 +73,7 @@
 <body>
 <div id="app">
   <div class="bar-top">
-    <label class="f" id="deptWrap">Khâu của anh/chị<select id="dept"></select></label>
+    <label class="f" id="deptWrap">Công đoạn của anh/chị<select id="dept"></select></label>
     <label class="f">Ngày nhập<input type="date" id="day"></label>
   </div>
   <div class="summary" id="sum"></div>
@@ -118,7 +118,7 @@
       const late = o.daysLeft < 0;
       return `<article class="slip ${row ? "saved" : ""}" data-id="${o.id}" data-max="${max}" data-plan="${plan}" data-old="${row ? row.actual : ""}">
         <div class="hd"><div><b>${APP.esc(APP.title(o))}${o.quyCach ? " · " + APP.esc(o.quyCach) : ""}</b><span class="item">${APP.esc(o.item)}</span><small>${APP.esc(o.customer)} · hạn ${APP.date(o.due)}${late ? " (đã trễ)" : ""}</small></div>${row ? `<span class="stamp">✓ Đã nhập</span>` : APP.badge(o.status)}</div>
-        <div class="facts"><div><small>Khâu trước đã giao</small><b>${APP.fmt(recv)}</b></div><div><small>Mình đã làm trước đó</small><b>${APP.fmt(doneBefore)}</b></div><div><small>Kế hoạch mỗi ngày</small><b>${APP.fmt(plan)}</b></div></div>
+        <div class="facts"><div><small>Công đoạn trước đã giao</small><b>${APP.fmt(recv)}</b></div><div><small>Mình đã làm trước đó</small><b>${APP.fmt(doneBefore)}</b></div><div><small>Kế hoạch mỗi ngày</small><b>${APP.fmt(plan)}</b></div></div>
         <div class="entry">
           <label>Làm xong trong ngày
             <span class="row"><span class="inwrap"><input class="big" type="text" inputmode="numeric" autocomplete="off" value="${row ? APP.fmt(row.actual) : ""}" placeholder="0" aria-label="Sản lượng ${o.id}"><span class="unit">${APP.esc(o.unit)}</span></span><button class="btn" data-save type="button">Lưu</button></span>
@@ -137,8 +137,8 @@
       const todo = list.filter((x) => !x.row), done = list.filter((x) => x.row);
       const isToday = same(dd, TODAY);
       document.getElementById("sum").innerHTML = list.length
-        ? `<div class="grow">${todo.length ? `<b>${todo.length}</b> đơn ${isToday ? "hôm nay" : "ngày " + APP.date(dd)} chưa nhập` : `<b style="color:var(--green)">Đã nhập đủ</b> ${list.length} đơn`} · ${dep.code} ${APP.esc(dep.name)}</div><span style="color:var(--ink-3);font-size:13px">Gõ số rồi bấm Lưu hoặc phím Enter</span>`
-        : `<div class="grow">Khâu ${dep.code} không có đơn nào cần nhập ngày ${APP.date(dd)}.</div>`;
+        ? `<div class="grow">${todo.length ? `<b>${todo.length}</b> lệnh ${isToday ? "hôm nay" : "ngày " + APP.date(dd)} chưa nhập` : `<b style="color:var(--green)">Đã nhập đủ</b> ${list.length} lệnh`} · ${dep.code} ${APP.esc(dep.name)}</div><span style="color:var(--ink-3);font-size:13px">Gõ số rồi bấm Lưu hoặc phím Enter</span>`
+        : `<div class="grow">Công đoạn ${dep.code} không có lệnh nào cần nhập ngày ${APP.date(dd)}.</div>`;
       slips.innerHTML = (todo.length ? (done.length ? `<div class="group-h">Chưa nhập</div>` : "") + todo.map(card).join("") : "")
         + (done.length ? `<div class="group-h">${APP.icon("check")} Đã nhập, bấm vào ô để sửa</div>` + done.map(card).join("") : "");
       slips.querySelectorAll(".slip").forEach(update);
@@ -151,7 +151,7 @@
       if (v === null) return { v, err: "" };
       if (Number.isNaN(v)) return { v, err: "Chỉ nhập số nguyên, không có chữ hay dấu phẩy." };
       if (v < 0) return { v, err: "Không nhập số âm. Muốn bớt số đã nhập thì sửa lại con số đúng." };
-      if (v > max) return { v, err: `Vượt số khâu trước đã giao. Tối đa ${APP.fmt(max)}.` };
+      if (v > max) return { v, err: `Vượt số công đoạn trước đã giao. Tối đa ${APP.fmt(max)}.` };
       return { v, err: "" };
     }
     function update(c) {
@@ -164,7 +164,7 @@
     function isDirty(c) { const v = num(c.querySelector("input.big").value); return v !== null && String(v) !== c.dataset.old; }
     function dirty() {
       const n = [...slips.querySelectorAll(".slip")].filter(isDirty).length;
-      savebar.hidden = !n; dirtyTxt.textContent = n + " đơn chưa lưu";
+      savebar.hidden = !n; dirtyTxt.textContent = n + " lệnh chưa lưu";
     }
 
     function saveCard(c, quiet) {
@@ -213,7 +213,7 @@
         else { bad++; update(c); }
       });
       if (!bad) render(); else dirty();
-      APP.toast(bad ? `Đã lưu ${ok} đơn · ${bad} đơn có lỗi, xem dòng đỏ` : `Đã lưu ${ok} đơn`, bad ? "bad" : "ok");
+      APP.toast(bad ? `Đã lưu ${ok} lệnh · ${bad} lệnh có lỗi, xem dòng đỏ` : `Đã lưu ${ok} lệnh`, bad ? "bad" : "ok");
     };
     sel.onchange = render; dayEl.onchange = () => { if (dayEl.value > APP.iso(TODAY)) dayEl.value = APP.iso(TODAY); render(); };
     render();

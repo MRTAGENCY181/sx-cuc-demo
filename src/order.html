@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chi tiết đơn · Sổ Tiến Độ</title>
+<title>Chi tiết lệnh · Sổ Tiến Độ</title>
 <link rel="stylesheet" href="assets/app.css">
 <style>
   .head-card { display: grid; grid-template-columns: 1fr auto; gap: 20px; padding: 22px 24px; }
@@ -20,8 +20,8 @@
   .flowbar .c { width: 36px; height: 36px; margin: 0 auto 8px; border-radius: 50%; display: grid; place-items: center; font-weight: 500; font-size: 12px; background: var(--card); border: 2px solid var(--rule); position: relative; z-index: 1; color: var(--ink-3); }
   .flowbar .st.done .c { background: var(--green); border-color: var(--green); color: #fff; }
   .flowbar .st.cur .c { border-color: var(--thread); color: var(--thread); box-shadow: 0 0 0 4px var(--thread-soft); }
-  .flowbar b { display: block; font-size: 13.5px; font-weight: 500; }
-  .flowbar small { color: var(--ink-3); font-size: 12.5px; }
+  .flowbar b { display: block; font-size: 14px; font-weight: 500; }
+  .flowbar small { color: var(--ink-3); font-size: 13px; }
   .matrix td, .matrix th { text-align: right; padding: 9px 12px; font-size: 13px; }
   .matrix th:first-child, .matrix td:first-child { text-align: left; font-family: var(--sans); position: sticky; left: 0; background: var(--card); }
   @media (max-width: 600px) { .head-card { grid-template-columns: 1fr; } .ring { width: 90px; height: 90px; } }
@@ -73,20 +73,20 @@
 
     if (o.preState) {
       html += `<section class="card mt"><header><h2>Kế hoạch</h2><small>${DB.STATUS[o.status].label}</small></header>
-        <div class="tbl-wrap"><table class="stack"><thead><tr><th>Khâu</th><th class="n">Khâu ước tính</th><th>Tình trạng</th></tr></thead><tbody>
-        ${o.plan.map((p) => { const d = DB.dept(p.dept); return `<tr><td class="head" data-l="Khâu"><b>${d.code}</b> · ${APP.esc(d.name)}<span class="sub">${APP.esc(d.lead)}</span></td><td class="n" data-l="Khâu ước tính">${p.estimate == null ? "—" : p.estimate + " ngày"}</td><td data-l="Tình trạng">${p.estimate == null ? `<span class="badge t-brass">Chưa ước tính</span>` : `<span class="badge t-green">Đã ước tính</span>`}</td></tr>`; }).join("")}
+        <div class="tbl-wrap"><table class="stack"><thead><tr><th>Công đoạn</th><th class="n">Công đoạn ước tính</th><th>Tình trạng</th></tr></thead><tbody>
+        ${o.plan.map((p) => { const d = DB.dept(p.dept); return `<tr><td class="head" data-l="Công đoạn"><b>${d.code}</b> · ${APP.esc(d.name)}<span class="sub">${APP.esc(d.lead)}</span></td><td class="n" data-l="Công đoạn ước tính">${p.estimate == null ? "—" : p.estimate + " ngày"}</td><td data-l="Tình trạng">${p.estimate == null ? `<span class="badge t-brass">Chưa ước tính</span>` : `<span class="badge t-green">Đã ước tính</span>`}</td></tr>`; }).join("")}
         </tbody></table></div></section>`;
     } else {
-      html += `<section class="card mt"><header><h2>Tiến độ từng khâu</h2><small>Khâu sau chỉ nhập tối đa bằng số khâu trước đã giao</small></header>
-      <div class="tbl-wrap"><table class="stack"><thead><tr><th>Khâu</th><th class="n">Số ngày KH</th><th class="n">Mỗi ngày cần</th><th class="n">Khâu trước giao</th><th class="n">Đã làm</th><th style="min-width:160px">Tiến độ</th><th class="n">Đạt kế hoạch</th></tr></thead><tbody>
+      html += `<section class="card mt"><header><h2>Tiến độ từng công đoạn</h2><small>Công đoạn sau chỉ nhập tối đa bằng số công đoạn trước đã giao</small></header>
+      <div class="tbl-wrap"><table class="stack"><thead><tr><th>Công đoạn</th><th class="n">Số ngày KH</th><th class="n">Mỗi ngày cần</th><th class="n">Công đoạn trước giao</th><th class="n">Đã làm</th><th style="min-width:160px">Tiến độ</th><th class="n">Đạt kế hoạch</th></tr></thead><tbody>
       ${o.route.map((id, i) => {
         const d = DB.dept(id);
         const recv = i === 0 ? o.qty : o.done[i - 1];
         const p = o.plan[i], pc = o.pct[i];
-        return `<tr><td class="head" data-l="Khâu"><b>${d.code}</b> · ${APP.esc(d.name)}<span class="sub">${APP.esc(d.lead)}</span></td>
-          <td class="n" data-l="Số ngày KH">${p.days}<span class="sub">khâu ước ${p.estimate}</span></td>
+        return `<tr><td class="head" data-l="Công đoạn"><b>${d.code}</b> · ${APP.esc(d.name)}<span class="sub">${APP.esc(d.lead)}</span></td>
+          <td class="n" data-l="Số ngày KH">${p.days}<span class="sub">công đoạn ước ${p.estimate}</span></td>
           <td class="n" data-l="Mỗi ngày cần">${APP.fmt(p.perDay)}</td>
-          <td class="n" data-l="Khâu trước giao">${APP.fmt(recv)}</td>
+          <td class="n" data-l="Công đoạn trước giao">${APP.fmt(recv)}</td>
           <td class="n" data-l="Đã làm">${APP.fmt(o.done[i])}</td>
           <td data-l="Tiến độ"><div class="bar" style="width:100%;min-width:120px"><b style="width:${Math.min(o.done[i] / o.qty, 1) * 100}%;background:${d.color}"></b></div></td>
           <td class="n" data-l="Đạt kế hoạch"><span class="pct ${APP.pctCls(pc)}">${pc == null ? "—" : pc + "%"}</span></td></tr>`;
@@ -94,13 +94,13 @@
 
       const dates = [...new Set(o.route.flatMap((id) => (o.daily[id] || []).map((x) => x.date.getTime())))].sort((a, b) => a - b).slice(-10);
       html += `<section class="card mt"><header><h2>Kế hoạch và thực tế theo ngày</h2><small>10 ngày gần nhất · số làm được / % so kế hoạch</small></header>
-        ${dates.length ? `<div class="tbl-wrap"><table class="matrix"><thead><tr><th>Khâu</th>${dates.map((t) => `<th>${APP.date(new Date(t))}</th>`).join("")}</tr></thead><tbody>
+        ${dates.length ? `<div class="tbl-wrap"><table class="matrix"><thead><tr><th>Công đoạn</th>${dates.map((t) => `<th>${APP.date(new Date(t))}</th>`).join("")}</tr></thead><tbody>
         ${o.route.map((id) => `<tr><td><b>${DB.dept(id).code}</b></td>${dates.map((t) => {
           const r = (o.daily[id] || []).find((x) => x.date.getTime() === t);
           if (!r) return `<td style="color:var(--rule)">·</td>`;
           const pc = r.plan ? Math.round((r.actual / r.plan) * 100) : null;
-          return `<td title="Kế hoạch ${APP.fmt(r.plan)} · nhập bởi ${APP.esc(r.by)}">${APP.fmt(r.actual)}<br><span class="pct ${APP.pctCls(pc)}" style="font-size:11px;padding:0 4px">${pc == null ? "—" : pc + "%"}</span></td>`;
-        }).join("")}</tr>`).join("")}</tbody></table></div>` : `<div class="empty">Chưa có khâu nào nhập sản lượng.</div>`}</section>`;
+          return `<td title="Kế hoạch ${APP.fmt(r.plan)} · nhập bởi ${APP.esc(r.by)}">${APP.fmt(r.actual)}<br><span class="pct ${APP.pctCls(pc)}" style="font-size:12px;padding:0 4px">${pc == null ? "—" : pc + "%"}</span></td>`;
+        }).join("")}</tr>`).join("")}</tbody></table></div>` : `<div class="empty">Chưa có công đoạn nào nhập sản lượng.</div>`}</section>`;
     }
     document.getElementById("body").outerHTML = html;
   }
