@@ -4,7 +4,7 @@
 (function () {
   const TODAY = new Date(2026, 11, 22); // 22/12/2026 — ngày cố định của bản demo
   const DAY = 86400000;
-  const KEY = "sx_db_v2";
+  const KEY = "sx_db_v3";
   const d = (off) => new Date(TODAY.getTime() + off * DAY);
   const sum = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
   const same = (a, b) => a.toDateString() === b.toDateString();
@@ -18,16 +18,16 @@
     };
   }
 
-  const COLORS = ["#B5452B", "#C78A2C", "#4F7A5A", "#3D6A8C", "#5B4E7A", "#7A5B3D", "#2F6670", "#8C3D63"];
+  const COLORS = ["#2B59FF", "#0E9F6E", "#D97706", "#7C3AED", "#DB2777", "#0891B2", "#65A30D", "#475569"];
 
   const SEED_DEPTS = [
-    { id: 1, code: "K1", name: "Tạo phôi", lead: "Trần Văn Hùng" },
-    { id: 2, code: "K2", name: "Định hình", lead: "Lê Thị Mai" },
-    { id: 3, code: "K3", name: "Khắc laser", lead: "Phạm Quốc Bảo" },
-    { id: 4, code: "K4", name: "Mạ, nhuộm màu", lead: "Nguyễn Thu Hà" },
-    { id: 5, code: "K5", name: "Mài bóng", lead: "Đỗ Minh Khang" },
-    { id: 6, code: "K6", name: "Kiểm hàng, đóng gói", lead: "Bùi Thị Lan" },
-  ].map((x, i) => ({ ...x, color: COLORS[i] }));
+    { id: 1, code: "K1", name: "Tạo phôi", lead: "Trần Văn Hùng", cap: 120000 },
+    { id: 2, code: "K2", name: "Định hình", lead: "Lê Thị Mai", cap: 100000 },
+    { id: 3, code: "K3", name: "Khắc laser", lead: "Phạm Quốc Bảo", cap: 40000 },
+    { id: 4, code: "K4", name: "Mạ, nhuộm màu", lead: "Nguyễn Thu Hà", cap: 90000 },
+    { id: 5, code: "K5", name: "Mài bóng", lead: "Đỗ Minh Khang", cap: 110000 },
+    { id: 6, code: "K6", name: "Kiểm hàng, đóng gói", lead: "Bùi Thị Lan", cap: 150000 },
+  ].map((x, i) => ({ ...x, color: COLORS[i], active: true }));
 
   // Dòng hàng: tên, đơn vị tính, quy trình (các khâu theo thứ tự)
   const SEED_PRODUCTS = [
@@ -143,7 +143,7 @@
   const DATE_KEYS = ["created", "due", "start", "date", "at"];
   function revive(k, v) { return DATE_KEYS.includes(k) && typeof v === "string" ? new Date(v) : v; }
   function load() {
-    try { const s = localStorage.getItem(KEY); if (s) { const x = JSON.parse(s, revive); if (x && x.v === 2) return x; } } catch (e) {}
+    try { const s = localStorage.getItem(KEY); if (s) { const x = JSON.parse(s, revive); if (x && x.v === 3) return x; } } catch (e) {}
     return null;
   }
   const state = load() || seed();
@@ -191,7 +191,7 @@
 
   DB.save = function () {
     const strip = (o) => { const { done, finished, stage, curDept, status, daysLeft, pct, planEnd, ...rest } = o; return rest; };
-    localStorage.setItem(KEY, JSON.stringify({ v: 2, depts: DB.DEPTS, products: DB.PRODUCTS, orders: DB.ORDERS.map(strip), audit: DB.AUDIT, users: DB.USERS }));
+    localStorage.setItem(KEY, JSON.stringify({ v: 3, depts: DB.DEPTS, products: DB.PRODUCTS, orders: DB.ORDERS.map(strip), audit: DB.AUDIT, users: DB.USERS }));
   };
   DB.reset = function () { localStorage.removeItem(KEY); };
   DB.log = function (entry) { DB.AUDIT.unshift({ at: new Date(), ...entry }); };

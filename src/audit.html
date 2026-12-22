@@ -7,12 +7,12 @@
 <link rel="stylesheet" href="assets/app.css">
 <style>
   .log { list-style: none; margin: 0; padding: 8px 20px 20px; position: relative; }
-  .log::before { content: ""; position: absolute; left: 33px; top: 20px; bottom: 30px; border-left: 2px dashed var(--thread); opacity: .5; }
+  .log::before { content: ""; position: absolute; left: 31px; top: 24px; bottom: 30px; border-left: 1px solid var(--rule); }
   .log li { display: grid; grid-template-columns: 28px 1fr; gap: 14px; padding: 14px 0; }
-  .log .knot { width: 28px; height: 28px; border-radius: 50%; background: var(--card); border: 2px solid var(--ink); position: relative; z-index: 1; }
-  .log .knot::after { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: var(--thread); }
-  .log .when { font: 12.5px var(--mono); color: var(--ink-3); }
-  .diff { display: inline-flex; gap: 8px; align-items: center; font: 600 13px var(--mono); margin: 6px 0; flex-wrap: wrap; }
+  .log .knot { width: 24px; height: 24px; margin: 2px; border-radius: 50%; background: var(--card); border: 1px solid var(--rule); position: relative; z-index: 1; }
+  .log .knot::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--thread); }
+  .log .when { font-size: 13px; color: var(--ink-3); }
+  .diff { display: inline-flex; gap: 8px; align-items: center; font-weight: 500; font-size: 13.5px; margin: 6px 0; flex-wrap: wrap; }
   .diff s { color: var(--red); background: var(--red-soft); padding: 1px 6px; border-radius: 4px; }
   .diff ins { text-decoration: none; color: var(--green); background: var(--green-soft); padding: 1px 6px; border-radius: 4px; }
   .why { font-size: 13.5px; color: var(--ink-2); }

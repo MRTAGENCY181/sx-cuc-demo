@@ -59,6 +59,7 @@
     reset: '<path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.4M3 4v4h4"/>',
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     check: '<path d="M5 12l5 5L20 7"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>',
   };
   const icon = (n, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
 
@@ -75,7 +76,7 @@
     { href: "logos.html", label: "Mẫu logo", tab: "Logo", ic: "logo", show: (u) => u.role === "admin" },
   ];
 
-  const MARK = `<svg viewBox="0 0 40 40" class="mark" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="3"/><path d="M9 26 L16 15 L24 22 L31 12" fill="none" stroke="var(--thread)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 2.4"/><circle cx="9" cy="26" r="2.6" fill="currentColor"/><circle cx="16" cy="15" r="2.6" fill="currentColor"/><circle cx="24" cy="22" r="2.6" fill="currentColor"/><circle cx="31" cy="12" r="2.6" fill="currentColor"/></svg>`;
+  const MARK = `<svg viewBox="0 0 32 32" class="mark" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#101214"/><path d="M8 20.5h4.5l3-9h3.5l2.5 5H24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="8" cy="20.5" r="2.2" fill="#fff"/><circle cx="15.5" cy="11.5" r="2.2" fill="#fff"/><circle cx="24" cy="16.5" r="2.6" fill="#2B59FF"/></svg>`;
   const BRAND = "Sổ Tiến Độ";
 
   function pendingFor(u) {
@@ -107,11 +108,11 @@
     const content = root.innerHTML;
     root.innerHTML = `
       <aside class="side" id="side">
-        <a class="brand" href="${home(u)}">${MARK}<span><b>${BRAND}</b><small>Quản lý đơn qua từng khâu</small></span></a>
+        <a class="brand" href="${home(u)}">${MARK}<span><b>${BRAND}</b><small>Tiến độ sản xuất</small></span></a>
         <nav class="nav">${navHtml}</nav>
         <button class="reset" id="reset" type="button">${icon("reset")}<span>Làm lại dữ liệu mẫu</span></button>
         <div class="me">
-          <div class="avatar">${esc(u.name.split(" ").pop()[0])}</div>
+          <div class="avatar">${esc(u.name.split(" ").pop()[0].toUpperCase())}</div>
           <div><b>${esc(u.name)}</b><small>${DB.ROLES[u.role]}${esc(deptLabel)}</small></div>
           <button class="icon-btn" id="logout" aria-label="Đăng xuất" title="Đăng xuất">${icon("out")}</button>
         </div>

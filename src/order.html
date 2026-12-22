@@ -7,22 +7,22 @@
 <link rel="stylesheet" href="assets/app.css">
 <style>
   .head-card { display: grid; grid-template-columns: 1fr auto; gap: 20px; padding: 22px 24px; }
-  .head-card h2 { font-size: 24px; }
+  .head-card h2 { font-size: 28px; letter-spacing: -0.025em; }
   .meta { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 12px; color: var(--ink-2); font-size: 14px; }
   .meta b { color: var(--ink); display: block; font-size: 15px; }
   .ring { width: 116px; height: 116px; }
-  .say { margin-top: 14px; font-size: 15px; padding: 10px 14px; border-radius: 8px; background: var(--paper-2); }
+  .say { margin-top: 16px; font-size: 15px; padding: 12px 16px; border-radius: 10px; background: var(--paper); }
   .flowbar { display: flex; gap: 0; overflow-x: auto; padding: 18px 20px 14px; }
   .flowbar .st { flex: 1; min-width: 110px; text-align: center; position: relative; }
-  .flowbar .st::before { content: ""; position: absolute; top: 19px; left: -50%; right: 50%; border-top: 2px dashed var(--rule); z-index: 0; }
+  .flowbar .st::before { content: ""; position: absolute; top: 17px; left: -50%; right: 50%; border-top: 2px solid var(--rule); z-index: 0; }
   .flowbar .st:first-child::before { display: none; }
-  .flowbar .st.done::before, .flowbar .st.cur::before { border-top-color: var(--thread); }
-  .flowbar .c { width: 40px; height: 40px; margin: 0 auto 8px; border-radius: 50%; display: grid; place-items: center; font: 600 12px var(--mono); background: var(--card); border: 2px solid var(--rule); position: relative; z-index: 1; color: var(--ink-3); }
-  .flowbar .st.done .c { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .flowbar .st.done::before, .flowbar .st.cur::before { border-top-color: var(--green); }
+  .flowbar .c { width: 36px; height: 36px; margin: 0 auto 8px; border-radius: 50%; display: grid; place-items: center; font-weight: 500; font-size: 12px; background: var(--card); border: 2px solid var(--rule); position: relative; z-index: 1; color: var(--ink-3); }
+  .flowbar .st.done .c { background: var(--green); border-color: var(--green); color: #fff; }
   .flowbar .st.cur .c { border-color: var(--thread); color: var(--thread); box-shadow: 0 0 0 4px var(--thread-soft); }
-  .flowbar b { display: block; font-size: 13px; }
-  .flowbar small { color: var(--ink-3); font-size: 12px; font-family: var(--mono); }
-  .matrix td, .matrix th { text-align: right; padding: 8px 10px; font-family: var(--mono); font-size: 13px; }
+  .flowbar b { display: block; font-size: 13.5px; font-weight: 500; }
+  .flowbar small { color: var(--ink-3); font-size: 12.5px; }
+  .matrix td, .matrix th { text-align: right; padding: 9px 12px; font-size: 13px; }
   .matrix th:first-child, .matrix td:first-child { text-align: left; font-family: var(--sans); position: sticky; left: 0; background: var(--card); }
   @media (max-width: 600px) { .head-card { grid-template-columns: 1fr; } .ring { width: 90px; height: 90px; } }
 </style>
@@ -45,7 +45,7 @@
     if (o.status === "done") tone = "background:var(--green-soft);color:var(--green)";
     const forecast = o.status === "running" ? " Dự báo kịp hạn giao." : o.status === "risk" ? " Theo tốc độ 3 ngày gần nhất, có nguy cơ không kịp hạn." : o.status === "late" ? ` Đã quá hạn ${-o.daysLeft} ngày.` : "";
     let html = `
-    <section class="card stitch head-card">
+    <section class="card head-card">
       <div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${APP.badge(o.status)} <span class="mono" style="color:var(--ink-3);font-size:13px">${o.id}</span></div>
         <h2 style="margin-top:8px">${APP.esc(o.customer)}</h2>
@@ -60,8 +60,8 @@
       </div>
       <svg class="ring" viewBox="0 0 110 110" role="img" aria-label="Đã xong ${pct}%">
         <circle cx="55" cy="55" r="46" fill="none" stroke="var(--rule-2)" stroke-width="9"/>
-        <circle cx="55" cy="55" r="46" fill="none" stroke="var(--ink)" stroke-width="9" stroke-dasharray="${(C * pct) / 100} ${C}" transform="rotate(-90 55 55)" stroke-linecap="round"/>
-        <text x="55" y="56" text-anchor="middle" font-family="Lora" font-size="24" font-weight="600" fill="var(--ink)">${pct}%</text>
+        <circle cx="55" cy="55" r="46" fill="none" stroke="var(--thread)" stroke-width="9" stroke-dasharray="${(C * pct) / 100} ${C}" transform="rotate(-90 55 55)" stroke-linecap="round"/>
+        <text x="55" y="56" text-anchor="middle" font-family="Be Vietnam Pro" font-size="24" font-weight="500" fill="var(--ink)">${pct}%</text>
         <text x="55" y="74" text-anchor="middle" font-size="10" fill="var(--ink-3)">đã xong</text>
       </svg>
     </section>

@@ -7,10 +7,14 @@
 <link rel="stylesheet" href="assets/app.css">
 <style>
   .todo { list-style: none; margin: 0; padding: 0; }
-  .todo li a { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--rule-2); text-decoration: none; }
+  .todo { border-top: 1px solid var(--rule); }
+  .todo li a { display: grid; grid-template-columns: 44px 1fr auto; gap: 14px; align-items: center; padding: 13px 22px; border-bottom: 1px solid var(--rule-2); text-decoration: none; }
+  .todo li a b { font-weight: 500; }
   .todo li:last-child a { border-bottom: 0; }
-  .todo li a:hover { background: #f4eee2; }
-  .todo .n { font: 600 22px var(--serif); text-align: center; border-radius: 8px; padding: 4px 0; }
+  .todo li a:hover { background: #fafbfc; }
+  .todo li a:hover .go { color: var(--thread); transform: translateX(2px); }
+  .todo .go { transition: transform .12s; }
+  .todo .n { font-size: 20px; font-weight: 500; text-align: center; border-radius: 10px; padding: 6px 0; }
   .todo .n.red { background: var(--red-soft); color: var(--red); } .todo .n.brass { background: var(--brass-soft); color: #7c5719; } .todo .n.ok { background: var(--green-soft); color: var(--green); }
   .todo small { display: block; color: var(--ink-3); font-size: 13px; }
   .todo .go { color: var(--ink-3); }
@@ -25,24 +29,24 @@
 
   <section class="card mt">
     <header><h2>Đơn đang chờ khâu nào</h2><small>Số đơn mà khâu đó đang chậm nhất · bấm để xem</small></header>
-    <div class="body"><div class="pipeline" id="pipe"></div></div>
+    <div class="pipeline" id="pipe"></div>
   </section>
 
   <section class="grid g-2 mt" style="align-items:start">
-    <div class="card stitch">
+    <div class="card">
       <header><h2>Đơn trễ hoặc có nguy cơ trễ</h2><small id="riskCount"></small></header>
       <ul class="risk-list" id="risk"></ul>
     </div>
     <div class="card">
       <header><h2>Hôm qua các khâu đạt bao nhiêu</h2><small>Làm được / kế hoạch</small></header>
-      <div id="depts" style="padding:8px 0"></div>
+      <div id="depts" style="padding:4px 0 10px;border-top:1px solid var(--rule)"></div>
     </div>
   </section>
 
   <section class="card mt">
-    <header><h2>Toàn xưởng đạt kế hoạch theo ngày</h2><small>14 ngày gần nhất · vạch đỏ là 100%</small></header>
+    <header><h2>Toàn xưởng đạt kế hoạch theo ngày</h2><small>14 ngày gần nhất · vạch xanh là 100%</small></header>
     <div class="body"><svg class="spark" id="chart" style="height:auto" viewBox="0 0 700 160" role="img" aria-label="Phần trăm đạt kế hoạch toàn xưởng theo ngày"></svg>
-      <div id="chartAxis" style="display:flex;justify-content:space-between;font:12px var(--mono);color:var(--ink-3);margin-top:6px"></div></div>
+      <div id="chartAxis" style="display:flex;justify-content:space-between;font-size:12px;color:var(--ink-3);margin-top:8px"></div></div>
   </section>
 </div>
 <script src="assets/data.js"></script>
@@ -76,17 +80,17 @@
       ["Đã hoàn thành", ORDERS.filter((o) => o.status === "done").length, "Đơn xong tất cả các khâu", "green"],
     ].map(([l, v, s, c, a]) => `<div class="card kpi ${a && v ? "alert" : ""}"><small><span class="dot" style="color:var(--${c})"></span>${l}</small><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
 
-    pipe.style.gridTemplateColumns = `repeat(${DEPTS.length}, minmax(72px, 1fr))`;
+    if (innerWidth > 860) pipe.style.gridTemplateColumns = `repeat(${DEPTS.length}, minmax(110px, 1fr))`;
     pipe.innerHTML = DEPTS.map((d) => {
       const n = active.filter((o) => o.curDept === d.id).length;
-      return `<a class="stage" href="orders.html?k=${d.id}" style="text-decoration:none"><div class="btnc">${d.code}</div><b>${APP.esc(d.name)}</b><span class="cnt">${n}</span><small>đơn</small></a>`;
+      return `<a class="stage ${n ? "" : "zero"}" href="orders.html?k=${d.id}" style="text-decoration:none"><div class="btnc"><i style="background:${d.color}"></i>${d.code}</div><b>${APP.esc(d.name)}</b><span class="cnt">${n}</span><small>đơn</small></a>`;
     }).join("");
 
     riskCount.textContent = risk.length + " đơn";
     document.getElementById("risk").innerHTML = risk.length ? risk.slice(0, 6).map((o) => `
-      <li><span>${APP.holes(o)}</span>
-        <a href="order.html?id=${o.id}" style="text-decoration:none"><span class="id">${o.id}</span> ${APP.badge(o.status)}<span class="sub" style="display:block;color:var(--ink-3);font-size:13px">${APP.esc(o.customer)} · chậm ở ${DB.dept(o.curDept).code} ${APP.esc(DB.dept(o.curDept).name)}</span></a>
-        <span class="days ${o.daysLeft < 0 ? "neg" : ""}">${o.daysLeft < 0 ? "trễ " + -o.daysLeft : "còn " + o.daysLeft} ngày<br><small style="color:var(--ink-3);font-weight:400">${APP.date(o.due)}</small></span></li>`).join("") : `<li class="empty">Không có đơn nào trễ.</li>`;
+      <li>
+        <a href="order.html?id=${o.id}" style="text-decoration:none"><span class="id">${o.id}</span> ${APP.badge(o.status)}<span class="sub" style="display:block;color:var(--ink-3);font-size:13px;margin-top:2px">${APP.esc(o.customer)} · chậm ở ${DB.dept(o.curDept).code} ${APP.esc(DB.dept(o.curDept).name)}</span></a>
+        <span class="days ${o.daysLeft < 0 ? "neg" : ""}">${o.daysLeft < 0 ? "Trễ " + -o.daysLeft : "Còn " + o.daysLeft} ngày<br><small style="color:var(--ink-3);font-weight:400">hạn ${APP.date(o.due)}</small></span></li>`).join("") : `<li class="empty">Không có đơn nào trễ.</li>`;
 
     const yest = new Date(TODAY - DAY);
     depts.innerHTML = DEPTS.map((d) => {
@@ -95,7 +99,7 @@
       const pc = p ? Math.round((a / p) * 100) : null;
       return `<a class="dept-row" href="departments.html?k=${d.id}" style="text-decoration:none"><span class="code" style="background:${d.color}">${d.code}</span>
         <div><b style="font-size:14px">${APP.esc(d.name)}</b><div class="bar" style="margin-top:6px"><b style="width:${Math.min(pc || 0, 100)}%;background:${pc >= 100 ? "var(--green)" : pc >= 90 ? "var(--amber)" : "var(--red)"}"></b></div>
-        <small style="color:var(--ink-3);font-family:var(--mono);font-size:12px">${p ? APP.fmt(a) + " / " + APP.fmt(p) : "Hôm qua không có việc"}</small></div>
+        <small style="color:var(--ink-3);font-size:12.5px">${p ? APP.fmt(a) + " / " + APP.fmt(p) : "Hôm qua không có việc"}</small></div>
         <span class="pct ${APP.pctCls(pc)}" style="text-align:center">${pc == null ? "—" : pc + "%"}</span></a>`;
     }).join("");
 
@@ -107,8 +111,8 @@
       return p ? Math.round((a / p) * 100) : null;
     });
     const max = 130, W = 700, H = 160, bw = W / 14, y = (v) => H - (v / max) * H;
-    chart.innerHTML = `<line x1="0" x2="${W}" y1="${y(100)}" y2="${y(100)}" stroke="var(--thread)" stroke-width="2" stroke-dasharray="6 4"/>` +
-      pcs.map((v, i) => v == null ? "" : `<rect x="${i * bw + bw * 0.22}" y="${y(v)}" width="${bw * 0.56}" height="${H - y(v)}" rx="3" fill="${v >= 100 ? "var(--green)" : v >= 90 ? "var(--amber)" : "var(--ink)"}"><title>${APP.date(days[i])}: đạt ${v}% kế hoạch</title></rect><text x="${i * bw + bw / 2}" y="${Math.max(12, y(v) - 5)}" text-anchor="middle" font-size="11" font-family="JetBrains Mono" fill="var(--ink-2)">${v}%</text>`).join("");
+    chart.innerHTML = `<line x1="0" x2="${W}" y1="${y(100)}" y2="${y(100)}" stroke="var(--thread)" stroke-width="1.5"/>` +
+      pcs.map((v, i) => v == null ? "" : `<rect x="${i * bw + bw * 0.22}" y="${y(v)}" width="${bw * 0.56}" height="${H - y(v)}" rx="3" fill="${v >= 100 ? "var(--green)" : v >= 90 ? "#f2b968" : "#c9ccd2"}"><title>${APP.date(days[i])}: đạt ${v}% kế hoạch</title></rect><text x="${i * bw + bw / 2}" y="${Math.max(12, y(v) - 5)}" text-anchor="middle" font-size="11" font-family="Be Vietnam Pro" fill="var(--ink-3)">${v}%</text>`).join("");
     chartAxis.innerHTML = days.filter((_, i) => i % 2 === 0).map((x) => `<span>${APP.date(x)}</span>`).join("");
   }
 </script>

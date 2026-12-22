@@ -8,16 +8,16 @@
 <style>
   .pick { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; }
   .pick a { flex: none; text-decoration: none; border: 1px solid var(--rule); background: var(--card); border-radius: var(--r); padding: 12px 14px; min-width: 220px; position: relative; }
-  .pick a.on { border: 1.5px solid var(--ink); box-shadow: inset 0 -3px 0 var(--thread); }
-  .pick b { font-family: var(--mono); font-size: 13px; }
+  .pick a.on { border-color: var(--thread); box-shadow: 0 0 0 3px rgba(43,89,255,.12); }
+  .pick b { font-weight: 500; font-size: 13.5px; }
   .pick small { display: block; color: var(--ink-3); font-size: 12.5px; }
   .pick .me-flag { display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--thread); }
-  .est input { width: 84px; text-align: right; font-family: var(--mono); min-height: 42px; }
+  .est input { width: 84px; text-align: right; min-height: 40px; }
   .est input.need { border-color: var(--thread); background: var(--thread-soft); }
   .gantt { position: relative; height: 18px; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 30 - 1px), var(--rule-2) calc(100% / 30 - 1px) calc(100% / 30)); border-radius: 4px; min-width: 200px; }
   .gantt b { position: absolute; top: 3px; bottom: 3px; border-radius: 3px; }
-  .gantt .due { position: absolute; top: -4px; bottom: -4px; border-left: 2px dashed var(--thread); }
-  .lock { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 16px 20px; border-top: 1px dashed var(--rule); }
+  .gantt .due { position: absolute; top: -4px; bottom: -4px; border-left: 2px solid var(--red); }
+  .lock { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 16px 22px; border-top: 1px solid var(--rule); }
   .route { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); }
   .route i { color: var(--ink-3); font-style: normal; }
   td .unitday { color: var(--ink-3); font-size: 12px; margin-left: 4px; }
@@ -61,7 +61,7 @@
           const days = daysOf(r);
           const per = days ? Math.ceil(cur.qty / days / 100) * 100 : null;
           return `<tr>
-            <td class="head" data-l="Khâu"><b>${d.code}</b> · ${APP.esc(d.name)}<span class="sub">${APP.esc(d.lead)}</span></td>
+            <td class="head" data-l="Khâu"><b>${d.code}</b> · ${APP.esc(d.name)}<span class="sub">${APP.esc(d.lead)}${d.cap ? ` · gợi ý ${Math.ceil(cur.qty / d.cap)} ngày` : ""}</span></td>
             <td class="n est" data-l="Khâu ước tính (ngày)">${canEst ? `<input type="number" min="1" max="120" inputmode="numeric" class="${r.estimate == null ? "need" : ""}" data-i="${i}" data-k="estimate" value="${r.estimate ?? ""}" aria-label="Số ngày ${d.code} ước tính">` : r.estimate == null ? `<span class="badge t-brass">Chưa ước tính</span>` : r.estimate + " ngày"}</td>
             <td class="n est" data-l="Quản lý chốt (ngày)">${isMgr && editable ? `<input type="number" min="1" max="120" inputmode="numeric" data-i="${i}" data-k="days" value="${r.days ?? ""}" placeholder="${r.estimate ?? ""}" aria-label="Số ngày chốt ${d.code}">` : (r.days ?? "—")}</td>
             <td class="n est" data-l="Bắt đầu sau (ngày)">${isMgr && editable ? `<input type="number" min="0" max="120" inputmode="numeric" data-i="${i}" data-k="lag" value="${r.lag}" aria-label="${d.code} bắt đầu sau bao nhiêu ngày">` : r.lag}</td>
@@ -77,10 +77,10 @@
           <div class="body" style="padding-bottom:4px">
             <div class="route"><b>Quy trình ${APP.esc(DB.product(cur.line).name)}:</b> ${route}</div>
             <p class="note" style="margin:12px 0 0">${editable
-              ? (u.role === "dept" ? `Anh/chị ghi số ngày khâu mình cần để làm hết ${APP.qtyU(cur.qty, cur.unit)}, rồi bấm <b>Lưu ước tính</b>. Quản lý sẽ xem và chốt.` : `Các khâu ghi số ngày cần làm. Quản lý chỉnh số ngày và ngày bắt đầu (khâu sau gối đầu khâu trước), xem thanh lịch không vượt nét đỏ hạn giao rồi bấm <b>Chốt kế hoạch</b>.`)
+              ? (u.role === "dept" ? `Anh/chị ghi số ngày khâu mình cần để làm hết ${APP.qtyU(cur.qty, cur.unit)}, rồi bấm <b>Lưu ước tính</b>. Quản lý sẽ xem và chốt.` : `Các khâu ghi số ngày cần làm. Quản lý chỉnh số ngày và ngày bắt đầu (khâu sau gối đầu khâu trước), xem thanh lịch không vượt vạch đỏ hạn giao rồi bấm <b>Chốt kế hoạch</b>.`)
               : `Kế hoạch đơn này đã chốt${cur.lockedBy ? " bởi " + APP.esc(cur.lockedBy) : ""}. Muốn đổi, quản lý sửa ở đây sẽ được ghi vào lịch sử.`}</p>
           </div>
-          <div class="tbl-wrap"><table class="stack"><thead><tr><th>Khâu</th><th class="n">Khâu ước tính (ngày)</th><th class="n">Quản lý chốt (ngày)</th><th class="n">Bắt đầu sau (ngày)</th><th class="n">Mỗi ngày cần làm</th><th>Lịch · nét đứt đỏ là hạn giao</th></tr></thead><tbody>${body}</tbody></table></div>
+          <div class="tbl-wrap"><table class="stack"><thead><tr><th>Khâu</th><th class="n">Khâu ước tính (ngày)</th><th class="n">Quản lý chốt (ngày)</th><th class="n">Bắt đầu sau (ngày)</th><th class="n">Mỗi ngày cần làm</th><th>Lịch · vạch đỏ là hạn giao</th></tr></thead><tbody>${body}</tbody></table></div>
           <div class="lock">
             <div>${missing ? `<span class="badge t-brass">Còn ${missing} khâu chưa ước tính</span>` : over ? `<span class="badge t-red">Dự kiến xong ngày thứ ${end}, trễ ${end - daysLeft} ngày so với hạn</span>` : `<span class="badge t-green">Kịp hạn · xong ngày thứ ${end}, dư ${daysLeft - end} ngày</span>`}</div>
             ${editable ? `<div style="display:flex;gap:8px;flex-wrap:wrap">

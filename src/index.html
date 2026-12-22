@@ -6,42 +6,49 @@
 <title>Đăng nhập · Sổ Tiến Độ</title>
 <link rel="stylesheet" href="assets/app.css">
 <style>
-  body { display: grid; grid-template-columns: 1.1fr 1fr; min-height: 100vh; }
-  .hero { background: var(--ink); color: #ece5d6; padding: 48px 56px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; }
-  .hero .brand { display: flex; gap: 12px; align-items: center; }
-  .hero .brand svg { width: 44px; color: #ece5d6; }
-  .hero .brand b { font: 600 22px var(--serif); }
-  .hero > * { position: relative; z-index: 1; }
-  .hero h2 { font-size: clamp(30px, 3.2vw, 44px); line-height: 1.15; max-width: 15ch; margin: 40px 0 18px; }
-  .hero h2 em { font-style: italic; color: #f0b9a8; }
-  .hero p { color: #b3ad9f; max-width: 42ch; margin: 0; }
-  .hero > .big { position: absolute; z-index: 0; right: -150px; bottom: -150px; width: 420px; opacity: .16; }
-  .flow { display: flex; gap: 0; align-items: center; margin-top: 36px; flex-wrap: wrap; row-gap: 8px; }
-  .flow-note { color: #b3ad9f; font-size: 13px; margin-top: 12px; }
-  .flow span { font: 600 12px var(--mono); border: 1.5px solid #ece5d6; border-radius: 50%; width: 42px; height: 42px; display: grid; place-items: center; }
-  .flow i { width: 28px; border-top: 2px dashed var(--thread); }
+  body { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); min-height: 100vh; background: var(--card); }
+  .hero { background: #101214; color: #f2f3f5; padding: 44px 56px; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; }
+  .hero .brand { display: flex; gap: 10px; align-items: center; }
+  .hero .brand svg { width: 34px; height: 34px; }
+  .hero .brand svg rect { fill: #fff; }
+  .hero .brand svg circle:not(:last-child) { fill: #101214; }
+  .hero .brand svg path { stroke: #101214; }
+  .hero .brand b { font-size: 17px; font-weight: 500; }
+  .hero h2 { font-size: clamp(34px, 3.6vw, 52px); font-weight: 400; line-height: 1.05; letter-spacing: -0.035em; max-width: 13ch; margin: 0 0 20px; }
+  .hero h2 span { color: #8ea8ff; }
+  .hero p { color: #a3a8b0; max-width: 44ch; margin: 0; font-size: 17px; line-height: 1.5; }
+  .board { margin-top: 36px; border-top: 1px solid #2a2e33; max-width: 520px; }
+  .board div { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 12px 0; border-bottom: 1px solid #2a2e33; font-size: 14px; align-items: center; }
+  .board b { font-weight: 500; }
+  .board small { color: #8a8e95; display: block; font-size: 12.5px; }
+  .board .segs { display: flex; gap: 3px; width: 140px; }
+  .board .segs i { flex: 1; height: 6px; border-radius: 999px; background: #2a2e33; overflow: hidden; position: relative; }
+  .board .segs i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p); background: #f2f3f5; }
+  .board .segs i.f::after { background: #3ddc97; }
+  .demo-tag { color: #6f747c; font-size: 13px; }
   .form-side { display: grid; place-items: center; padding: 40px 24px; }
-  form { width: min(400px, 100%); }
-  form h1 { font-size: 30px; margin-bottom: 6px; }
-  form > p { color: var(--ink-2); margin: 0 0 26px; }
+  form { width: min(380px, 100%); }
+  form h1 { font-size: 30px; letter-spacing: -0.025em; margin-bottom: 6px; }
+  form > p { color: var(--ink-2); margin: 0 0 28px; }
   .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; font-weight: 500; font-size: 14px; }
+  .field input { min-height: 46px; }
   .err { color: var(--red); font-size: 13.5px; min-height: 20px; margin: -4px 0 8px; }
   .btn.full { width: 100%; min-height: 48px; font-size: 15px; }
-  .demo { margin-top: 28px; border-top: 1px dashed var(--rule); padding-top: 18px; }
-  .demo h3 { font: 600 13px var(--sans); color: var(--ink-3); margin-bottom: 10px; }
+  .demo { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--rule); }
+  .demo h3 { font-size: 13px; font-weight: 500; color: var(--ink-3); margin-bottom: 10px; }
   .demo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .demo button { text-align: left; border: 1px solid var(--rule); background: var(--card); border-radius: 8px; padding: 10px 12px; cursor: pointer; font: 13px var(--sans); color: var(--ink); min-height: 44px; }
+  .demo button { text-align: left; border: 1px solid var(--rule); background: var(--card); border-radius: 10px; padding: 10px 12px; cursor: pointer; font: 13px var(--sans); color: var(--ink); min-height: 48px; transition: border-color .12s; }
   .demo button:hover { border-color: var(--ink); }
-  .demo button b { display: block; font-size: 13.5px; }
-  .demo button small { color: var(--ink-3); font-family: var(--mono); font-size: 11.5px; }
-  .demo button.admin { grid-column: 1 / -1; border: 1.5px dashed var(--thread); background: var(--thread-soft); }
-  @media (max-width: 860px) {
+  .demo button b { display: block; font-size: 13.5px; font-weight: 500; }
+  .demo button small { color: var(--ink-3); font-size: 12px; }
+  .demo button.admin { grid-column: 1 / -1; }
+  @media (max-width: 900px) {
     body { grid-template-columns: 1fr; }
-    .hero { padding: 28px 22px 32px; }
-    .hero h2 { margin: 24px 0 10px; font-size: 28px; }
-    .hero > .big { width: 220px; right: -80px; bottom: -80px; opacity: .14; }
-    .flow { margin-top: 20px; }
-    .hero .demo-tag { margin-top: 18px; }
+    .hero { padding: 24px 20px 28px; gap: 24px; }
+    .hero h2 { font-size: 32px; margin-bottom: 12px; }
+    .hero p { font-size: 15.5px; }
+    .board { margin-top: 22px; }
+    .board div:nth-child(n+3) { display: none; }
   }
 </style>
 </head>
@@ -49,17 +56,15 @@
   <section class="hero">
     <div class="brand"><span id="mk"></span><b>Sổ Tiến Độ</b></div>
     <div>
-      <h2>Mỗi đơn hàng đi qua <em>từng khâu</em>, nhìn là biết đang ở đâu.</h2>
+      <h2>Mỗi đơn hàng, <span>từng khâu</span>, mỗi ngày.</h2>
       <p>Marketing tạo đơn, các khâu lập kế hoạch và nhập sản lượng cuối ngày. Quản lý biết ngay khâu nào đang chậm, đơn nào có nguy cơ trễ hạn.</p>
-      <div class="flow" aria-hidden="true"><span>K1</span><i></i><span>K2</span><i></i><span>K3</span><i></i><span>…</span></div>
-      <div class="flow-note">Mỗi dòng hàng một quy trình riêng: cúc nhựa, cúc kim loại, khuy bấm, khoá, nhãn…</div>
+      <div class="board" aria-hidden="true">
+        <div><span><b>Cúc nhựa 4 lỗ 18L</b><small>1.200.000 cái · hạn 31/12</small></span><span class="segs"><i class="f" style="--p:100%"></i><i style="--p:77%"></i><i style="--p:75%"></i><i style="--p:47%"></i></span></div>
+        <div><span><b>Khuy bấm jean 17mm</b><small>300.000 bộ · hạn 25/12</small></span><span class="segs"><i class="f" style="--p:100%"></i><i class="f" style="--p:100%"></i><i class="f" style="--p:100%"></i><i style="--p:85%"></i></span></div>
+        <div><span><b>Nhãn cao su in logo</b><small>120.000 cái · hạn 11/01</small></span><span class="segs"><i style="--p:32%"></i><i style="--p:18%"></i><i style="--p:14%"></i></span></div>
+      </div>
     </div>
-    <small class="demo-tag" style="color:#8f897c">Bản demo · dữ liệu mẫu, thao tác lưu trên máy này</small>
-    <svg class="big" viewBox="0 0 200 200" aria-hidden="true">
-      <circle cx="100" cy="100" r="92" fill="none" stroke="#ece5d6" stroke-width="5"/>
-      <path d="M40 140 L80 70 L120 120 L160 55" fill="none" stroke="#ece5d6" stroke-width="4" stroke-dasharray="8 6"/>
-      <circle cx="40" cy="140" r="11" fill="#ece5d6"/><circle cx="80" cy="70" r="11" fill="#ece5d6"/><circle cx="120" cy="120" r="11" fill="#ece5d6"/><circle cx="160" cy="55" r="11" fill="#ece5d6"/>
-    </svg>
+    <small class="demo-tag">Bản demo · dữ liệu mẫu, thao tác lưu trên máy này</small>
   </section>
 
   <main class="form-side">
@@ -72,7 +77,7 @@
       <button class="btn thread full" type="submit">Vào sổ tiến độ</button>
 
       <div class="demo">
-        <h3>Xem thử theo vai, bấm một lần là vào</h3>
+        <h3>Xem thử theo vai · bấm một lần là vào</h3>
         <div class="demo-grid" id="demo"></div>
       </div>
     </form>
