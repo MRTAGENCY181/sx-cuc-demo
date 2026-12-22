@@ -33,7 +33,7 @@
     const v = (x) => (typeof x === "number" ? APP.fmt(x) : APP.esc(x));
     log.innerHTML = DB.AUDIT.map((a) => `<li><span class="knot"></span><div>
       <div class="when">${APP.dateY(a.at)} · ${APP.time(a.at)}</div>
-      <div><b>${APP.esc(a.who)}</b> · <b>${APP.esc(a.field)}</b>${a.order !== "—" && DB.order(a.order) ? ` của <a class="id" href="order.html?id=${a.order}">${a.order}</a>` : ""}${a.dept ? ` · ${DB.dept(a.dept).code}` : ""}</div>
+      <div><b>${APP.esc(a.who)}</b> · <b>${APP.esc(a.field)}</b>${a.order !== "—" && DB.order(a.order) ? ` của <a class="id" href="order.html?id=${a.order}">${APP.esc(APP.title(DB.order(a.order)))}</a>` : ""}${a.dept ? ` · ${DB.dept(a.dept).code}` : ""}</div>
       <div class="diff"><s>${v(a.from)}</s> → <ins>${v(a.to)}</ins></div>
       <div class="why">Lý do: ${APP.esc(a.reason)}</div></div></li>`).join("");
   }

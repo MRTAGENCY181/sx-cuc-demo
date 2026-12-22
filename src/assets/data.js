@@ -4,7 +4,7 @@
 (function () {
   const TODAY = new Date(2026, 11, 22); // 22/12/2026 — ngày cố định của bản demo
   const DAY = 86400000;
-  const KEY = "sx_db_v3";
+  const KEY = "sx_db_v4";
   const d = (off) => new Date(TODAY.getTime() + off * DAY);
   const sum = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
   const same = (a, b) => a.toDateString() === b.toDateString();
@@ -20,23 +20,22 @@
 
   const COLORS = ["#2B59FF", "#0E9F6E", "#D97706", "#7C3AED", "#DB2777", "#0891B2", "#65A30D", "#475569"];
 
+  // 5 khâu theo cách xưởng đang theo dõi: tạo phôi → định hình → lựa → laser → giao hàng
   const SEED_DEPTS = [
-    { id: 1, code: "K1", name: "Tạo phôi", lead: "Trần Văn Hùng", cap: 120000 },
-    { id: 2, code: "K2", name: "Định hình", lead: "Lê Thị Mai", cap: 100000 },
-    { id: 3, code: "K3", name: "Khắc laser", lead: "Phạm Quốc Bảo", cap: 40000 },
-    { id: 4, code: "K4", name: "Mạ, nhuộm màu", lead: "Nguyễn Thu Hà", cap: 90000 },
-    { id: 5, code: "K5", name: "Mài bóng", lead: "Đỗ Minh Khang", cap: 110000 },
-    { id: 6, code: "K6", name: "Kiểm hàng, đóng gói", lead: "Bùi Thị Lan", cap: 150000 },
+    { id: 1, code: "K1", name: "Tạo phôi", lead: "Trần Văn Hùng", cap: 150000 },
+    { id: 2, code: "K2", name: "Định hình", lead: "Lê Thị Mai", cap: 120000 },
+    { id: 3, code: "K3", name: "Lựa hàng", lead: "Phạm Quốc Bảo", cap: 180000 },
+    { id: 4, code: "K4", name: "Laser", lead: "Nguyễn Thu Hà", cap: 60000 },
+    { id: 5, code: "K5", name: "Giao hàng", lead: "Đỗ Minh Khang", cap: 300000 },
   ].map((x, i) => ({ ...x, color: COLORS[i], active: true }));
 
-  // Dòng hàng: tên, đơn vị tính, quy trình (các khâu theo thứ tự)
+  // Dòng hàng: tên, đơn vị tính, quy trình (các khâu theo thứ tự). Hàng không khắc thì bỏ qua Laser.
   const SEED_PRODUCTS = [
-    { id: "P1", name: "Cúc nhựa", unit: "cái", route: [1, 2, 5, 6] },
-    { id: "P2", name: "Cúc khắc logo", unit: "cái", route: [1, 2, 3, 5, 6] },
-    { id: "P3", name: "Cúc kim loại", unit: "cái", route: [1, 2, 4, 5, 6] },
-    { id: "P4", name: "Khuy bấm, đinh tán", unit: "bộ", route: [1, 2, 4, 6] },
-    { id: "P5", name: "Khoá, móc kim loại", unit: "cái", route: [1, 2, 4, 6] },
-    { id: "P6", name: "Nhãn cao su in logo", unit: "cái", route: [1, 3, 6] },
+    { id: "P1", name: "Cúc nhựa trơn", unit: "con", route: [1, 2, 3, 5] },
+    { id: "P2", name: "Cúc khắc laser", unit: "con", route: [1, 2, 3, 4, 5] },
+    { id: "P3", name: "Cúc kim loại", unit: "con", route: [1, 2, 3, 5] },
+    { id: "P4", name: "Khuy bấm, đinh tán", unit: "bộ", route: [1, 2, 3, 5] },
+    { id: "P5", name: "Nhãn cao su in logo", unit: "cái", route: [1, 4, 3, 5] },
   ];
 
   const STATUS = {
@@ -45,41 +44,42 @@
     confirming: { label: "Chờ chốt", tone: "brass" },
     running: { label: "Đang sản xuất", tone: "teal" },
     risk: { label: "Có nguy cơ trễ", tone: "amber" },
-    late: { label: "Trễ hạn", tone: "red" },
+    late: { label: "Đã trễ hạn", tone: "red" },
     done: { label: "Hoàn thành", tone: "green" },
   };
 
   const ROLES = { admin: "Quản trị viên", manager: "Quản lý sản xuất", marketing: "Marketing", dept: "Phòng sản xuất" };
 
   const SEED_ORDERS = [
-    // khách, dòng hàng, tên hàng / quy cách, màu, số lượng, bắt đầu (ngày so với hôm nay), hạn, trạng thái chờ, tốc độ
-    ["Công ty May Phương Nam", "P1", "Cúc nhựa 4 lỗ 18L", "Trắng ngà", 1200000, -16, 9, null, 0.7],
-    ["Thời trang Hạ Long", "P3", "Cúc kim loại 20L", "Đồng cổ", 600000, -12, 4, null],
-    ["Garment Tân Bình", "P1", "Cúc polyester 4 lỗ 20L", "Xanh navy", 900000, -20, -1, null, 0.62],
-    ["Công ty Jean Miền Tây", "P4", "Khuy bấm jean 17mm", "Bạc", 300000, -14, 3, null],
-    ["Công ty Đồng Phục Sao Mai", "P2", "Cúc 4 lỗ khắc logo 20L", "Xanh rêu", 300000, -24, -6, null, 0.8],
-    ["Thời trang Lụa Hà Đông", "P1", "Cúc bọc vải 16L", "Đỏ đô", 200000, -7, 15, null],
-    ["Garment Bình Dương 3", "P1", "Cúc nhựa 4 lỗ 16L", "Trắng", 1500000, -11, 10, null, 0.72],
-    ["Túi xách Vĩnh Phát", "P5", "Khoá móc túi 25mm", "Vàng mờ", 80000, -27, -4, null, 0.5],
-    ["May Mặc Hòa Bình", "P6", "Nhãn cao su in logo 4cm", "Đen", 120000, -3, 20, null],
-    ["Xưởng Vest Hàng Đào", "P2", "Cúc sừng khắc chữ 24L", "Nâu đậm", 250000, -30, -9, null, 1.5],
-    ["Xưởng Sơ mi An Phú", "P3", "Cúc kim loại chân 18L", "Bạc", 450000, -9, 12, null],
-    ["Thời trang Trẻ Gen Z", "P1", "Cúc nhựa trong 18L", "Trong suốt", 800000, 0, 24, "confirming"],
-    ["Đồng phục Học đường Minh Anh", "P2", "Cúc khắc tên trường 20L", "Trắng", 650000, 0, 28, "estimating"],
-    ["Balo Bắc Ninh", "P5", "Móc khoá balo 30mm", "Đen mờ", 150000, 0, 31, "new"],
+    // khách, dòng hàng, mã đơn, quy cách, tên hàng, số lượng, bắt đầu (ngày so với hôm nay), hạn, trạng thái chờ, tốc độ
+    ["Phương Nam", "P2", "PNEPS-024V", "BK 18L", "Cúc nhựa khắc logo 18L, đen", 30000, -12, -5, null, 0.55],
+    ["Phương Nam", "P2", "PNEPS-024V", "WT 18L", "Cúc nhựa khắc logo 18L, trắng", 30000, -12, -5, null, 0.55],
+    ["Sao Mai Garment", "P2", "SMLPS-052V", "IV 16L", "Cúc khắc logo 16L, ngà", 800000, -14, -4, null, 0.6],
+    ["Sao Mai Garment", "P2", "SMLPS-052V", "WT 16L", "Cúc khắc logo 16L, trắng", 600000, -14, -4, null, 0.45],
+    ["Sao Mai Garment", "P1", "SMLPS-015V", "BK 20L", "Cúc nhựa 4 lỗ 20L, đen", 900000, -10, 6, null, 0.85],
+    ["Sao Mai Garment", "P1", "SMLPS-015V", "NV 20L", "Cúc nhựa 4 lỗ 20L, xanh navy", 700000, -10, 6, null],
+    ["Hạ Long Fashion", "P3", "HLMTL-008", "AB 20L", "Cúc kim loại 20L, đồng cổ", 300000, -12, 4, null],
+    ["Hạ Long Fashion", "P4", "HLSNP-011", "SV 17mm", "Khuy bấm jean 17mm, bạc", 250000, -9, 3, null],
+    ["Tân Bình Jeans", "P1", "TBEPS-031V", "BK 24L", "Cúc nhựa 2 lỗ 24L, đen", 1200000, -16, 9, null, 0.75],
+    ["Tân Bình Jeans", "P5", "TBLBL-004", "BK 4cm", "Nhãn cao su in logo 4cm", 120000, -3, 20, null],
+    ["Minh Anh Uniform", "P1", "MAEPS-002V", "WT 18L", "Cúc nhựa 4 lỗ 18L, trắng", 400000, -30, -9, null, 1.5],
+    ["Minh Anh Uniform", "P2", "MAEPS-003V", "WT 20L", "Cúc khắc tên trường 20L", 650000, 0, 28, "estimating"],
+    ["Gen Z Studio", "P1", "GZEPS-001V", "CL 18L", "Cúc nhựa trong 18L", 800000, 0, 24, "confirming"],
+    ["Gen Z Studio", "P4", "GZSNP-002", "BK 15mm", "Khuy bấm 15mm, đen mờ", 150000, 0, 31, "new"],
   ];
 
   const pad = (n, w) => String(n).padStart(w, "0");
   const makeId = (created, seq) => `DH-${pad(created.getFullYear() % 100, 2)}${pad(created.getMonth() + 1, 2)}-${pad(seq, 3)}`;
 
   function buildOrder(row, idx, depts, products) {
-    const [customer, line, item, color, qty, startOff, dueOff, preState, slow = 1] = row;
+    const [customer, line, ma, quyCach, item, qty, startOff, dueOff, preState, slow = 1] = row;
+    const color = quyCach;
     const r = rng(idx * 977 + 13);
     const prod = products.find((p) => p.id === line);
     const route = prod.route.slice();
     const created = d(startOff - 3);
     const totalSpan = Math.max(dueOff - startOff, 8);
-    const order = { id: makeId(created, idx + 1), seq: idx + 1, customer, line, item, color, qty, unit: prod.unit, route,
+    const order = { id: makeId(created, idx + 1), seq: idx + 1, customer, line, ma, quyCach, chiThi: `${created.getFullYear()}${pad(created.getMonth() + 1, 2)}${pad(created.getDate(), 2)}${pad((idx % 9) + 1, 2)}`, item, color, qty, unit: prod.unit, route,
       created, due: d(dueOff), start: d(startOff), plan: [], daily: {}, note: "", preState, lockedBy: null };
 
     route.forEach((dep, i) => {
@@ -119,6 +119,9 @@
     const depts = SEED_DEPTS.map((x) => ({ ...x }));
     const products = SEED_PRODUCTS.map((x) => ({ ...x, route: x.route.slice() }));
     const orders = SEED_ORDERS.map((row, i) => buildOrder(row, i, depts, products));
+    // cùng mã đơn thì chung một số chỉ thị
+    const ct = {};
+    orders.forEach((o) => { if (!ct[o.ma]) { const c = o.created; ct[o.ma] = `${c.getFullYear()}${pad(c.getMonth() + 1, 2)}${pad(c.getDate(), 2)}${pad(Object.keys(ct).length + 1, 2)}`; } o.chiThi = ct[o.ma]; });
     const A = (y, m, dd, h, mi, who, order, dept, field, from, to, reason) => ({ at: new Date(y, m, dd, h, mi), who, order, dept, field, from, to, reason });
     const o = (i) => orders[i].id;
     const audit = [
@@ -143,7 +146,7 @@
   const DATE_KEYS = ["created", "due", "start", "date", "at"];
   function revive(k, v) { return DATE_KEYS.includes(k) && typeof v === "string" ? new Date(v) : v; }
   function load() {
-    try { const s = localStorage.getItem(KEY); if (s) { const x = JSON.parse(s, revive); if (x && x.v === 3) return x; } } catch (e) {}
+    try { const s = localStorage.getItem(KEY); if (s) { const x = JSON.parse(s, revive); if (x && x.v === 4) return x; } } catch (e) {}
     return null;
   }
   const state = load() || seed();
@@ -183,15 +186,16 @@
     });
     // ngày dự kiến xong theo kế hoạch đã chốt
     const planEnd = o.preState ? null : new Date(o.start.getTime() + Math.max(...o.plan.map((p) => (p.lag || 0) + (p.days || 0))) * DAY);
-    return { done, finished, stage, curDept: o.route[stage - 1], status, daysLeft, pct, planEnd };
+    const overall = Math.round(done.reduce((a, v) => a + Math.min(v / o.qty, 1), 0) / n * 100);
+    return { done, finished, stage, curDept: o.route[stage - 1], status, daysLeft, pct, planEnd, overall };
   }
   DB.metrics = metrics;
   DB.refresh = (o) => Object.assign(o, metrics(o));
   DB.ORDERS.forEach(DB.refresh);
 
   DB.save = function () {
-    const strip = (o) => { const { done, finished, stage, curDept, status, daysLeft, pct, planEnd, ...rest } = o; return rest; };
-    localStorage.setItem(KEY, JSON.stringify({ v: 3, depts: DB.DEPTS, products: DB.PRODUCTS, orders: DB.ORDERS.map(strip), audit: DB.AUDIT, users: DB.USERS }));
+    const strip = (o) => { const { done, finished, stage, curDept, status, daysLeft, pct, planEnd, overall, ...rest } = o; return rest; };
+    localStorage.setItem(KEY, JSON.stringify({ v: 4, depts: DB.DEPTS, products: DB.PRODUCTS, orders: DB.ORDERS.map(strip), audit: DB.AUDIT, users: DB.USERS }));
   };
   DB.reset = function () { localStorage.removeItem(KEY); };
   DB.log = function (entry) { DB.AUDIT.unshift({ at: new Date(), ...entry }); };

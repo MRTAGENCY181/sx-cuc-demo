@@ -30,8 +30,10 @@
       <div class="body form">
         <label class="wide">Khách hàng *<input name="customer" required placeholder="Tên công ty / xưởng" list="custs"><datalist id="custs"></datalist><span class="msg"></span></label>
         <label>Dòng hàng *<select name="line" required id="line"></select><span class="hint">Quyết định đơn đi qua những khâu nào</span><span class="msg"></span></label>
-        <label>Tên hàng, quy cách *<input name="item" required placeholder="VD: Cúc nhựa 4 lỗ 18L"><span class="msg"></span></label>
-        <label>Màu<input name="color" placeholder="VD: Trắng ngà"></label>
+        <label>Mã đơn *<input name="ma" required placeholder="VD: SMLPS-052V" autocomplete="off" style="text-transform:uppercase"><span class="msg"></span></label>
+        <label>Quy cách (màu, cỡ)<input name="quyCach" placeholder="VD: WT 16L"></label>
+        <label>Số chỉ thị<input name="chiThi" id="chiThi" inputmode="numeric"><span class="hint">Tự đề xuất, sửa được</span></label>
+        <label>Tên hàng *<input name="item" required placeholder="VD: Cúc nhựa khắc logo 16L, trắng"><span class="msg"></span></label>
         <label>Số lượng *<span class="inunit"><input name="qty" required inputmode="numeric" placeholder="VD: 1.000.000" autocomplete="off"><span id="unit">cái</span></span><span class="msg"></span></label>
         <label>Hạn giao khách *<input name="due" type="date" required><span class="hint" id="dueHint"></span><span class="msg"></span></label>
         <label class="wide">Ghi chú cho xưởng<textarea name="note" rows="3" placeholder="Yêu cầu khắc logo, đóng gói theo túi 1.000 cái…"></textarea></label>
@@ -66,6 +68,11 @@
         : `<li style="grid-template-columns:1fr;color:var(--ink-3)">Chọn dòng hàng để xem các khâu.</li>`;
     }
     line.onchange = preview; preview();
+    // số chỉ thị đề xuất: năm tháng ngày + số thứ tự trong ngày; trùng mã đơn thì dùng lại số cũ
+    const today = APP.iso(DB.TODAY).replace(/-/g, "");
+    const nextCt = () => today + String(DB.ORDERS.filter((o) => (o.chiThi || "").startsWith(today)).map((o) => o.chiThi).filter((v, i, a) => a.indexOf(v) === i).length + 1).padStart(2, "0");
+    f.chiThi.value = nextCt();
+    f.ma.addEventListener("change", () => { const same = DB.ORDERS.find((o) => (o.ma || "").toUpperCase() === f.ma.value.trim().toUpperCase()); if (same) { f.chiThi.value = same.chiThi; f.customer.value ||= same.customer; } });
     f.qty.addEventListener("blur", () => { const v = num(f.qty.value); if (!Number.isNaN(v)) f.qty.value = APP.fmt(v); });
     f.due.addEventListener("change", () => {
       const n = Math.round((new Date(f.due.value) - DB.TODAY) / DB.DAY);
@@ -86,13 +93,13 @@
       if (!ok) return;
       const p = DB.product(line.value), { id, seq } = DB.nextId();
       const [y, m, d] = f.due.value.split("-").map(Number);
-      const o = { id, seq, customer: f.customer.value.trim(), line: p.id, item: f.item.value.trim(), color: f.color.value.trim() || "—", qty: num(f.qty.value), unit: p.unit,
+      const o = { id, seq, customer: f.customer.value.trim(), line: p.id, ma: f.ma.value.trim().toUpperCase(), quyCach: f.quyCach.value.trim(), chiThi: f.chiThi.value.trim(), item: f.item.value.trim(), color: f.quyCach.value.trim() || "—", qty: num(f.qty.value), unit: p.unit,
         route: p.route.slice(), created: new Date(DB.TODAY), due: new Date(y, m - 1, d), start: new Date(DB.TODAY),
         plan: p.route.map((dep, i) => ({ dept: dep, estimate: null, days: null, lag: i * 2, perDay: 0 })), daily: {}, note: f.note.value.trim(), preState: "estimating", createdBy: u.name };
       DB.ORDERS.push(o); DB.refresh(o);
       DB.log({ who: u.name, order: id, dept: null, field: "Tạo đơn", from: "—", to: APP.qtyU(o.qty, o.unit), reason: o.customer });
       DB.save();
-      APP.toast(`Đã tạo đơn ${id} · đã gửi ${p.route.length} khâu ước tính`, "ok");
+      APP.toast(`Đã tạo đơn ${o.ma} · đã gửi ${p.route.length} khâu ước tính`, "ok");
       setTimeout(() => (location.href = "order.html?id=" + id), 900);
     };
   }

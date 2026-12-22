@@ -28,7 +28,7 @@
   </section>
 
   <section class="card mt">
-    <header><h2>Đơn đang chờ khâu nào</h2><small>Số đơn mà khâu đó đang chậm nhất · bấm để xem</small></header>
+    <header><h2>Đơn đang ở khâu nào</h2><small>Tính theo khâu đầu tiên chưa xong · bấm để xem</small></header>
     <div class="pipeline" id="pipe"></div>
   </section>
 
@@ -54,7 +54,7 @@
 <script>
   const me = APP.user();
   const u = APP.shell({ title: "Tổng quan sản xuất", allow: (u) => u.role !== "dept",
-    actions: `<a class="btn ghost" href="orders.html">${APP.icon("orders")}<span>Tất cả đơn</span></a>` + (me && APP.can.editOrder(me) ? `<a class="btn thread" href="order-new.html">${APP.icon("plus")}<span>Tạo đơn</span></a>` : "") });
+    actions: `<a class="btn ghost" href="orders.html">${APP.icon("orders")}<span>Bảng tiến độ</span></a>` + (me && APP.can.editOrder(me) ? `<a class="btn thread" href="order-new.html">${APP.icon("plus")}<span>Tạo đơn</span></a>` : "") });
   if (u) {
     const { ORDERS, DEPTS, TODAY, DAY, same } = DB;
     const active = ORDERS.filter((o) => ["running", "risk", "late"].includes(o.status));
@@ -89,7 +89,7 @@
     riskCount.textContent = risk.length + " đơn";
     document.getElementById("risk").innerHTML = risk.length ? risk.slice(0, 6).map((o) => `
       <li>
-        <a href="order.html?id=${o.id}" style="text-decoration:none"><span class="id">${o.id}</span> ${APP.badge(o.status)}<span class="sub" style="display:block;color:var(--ink-3);font-size:13px;margin-top:2px">${APP.esc(o.customer)} · chậm ở ${DB.dept(o.curDept).code} ${APP.esc(DB.dept(o.curDept).name)}</span></a>
+        <a href="order.html?id=${o.id}" style="text-decoration:none"><span class="id">${APP.esc(APP.title(o))}${o.quyCach ? " · " + APP.esc(o.quyCach) : ""}</span> ${APP.badge(o.status)}<span class="sub" style="display:block;color:var(--ink-3);font-size:13px;margin-top:2px">${APP.esc(o.customer)} · ${APP.where(o)}</span></a>
         <span class="days ${o.daysLeft < 0 ? "neg" : ""}">${o.daysLeft < 0 ? "Trễ " + -o.daysLeft : "Còn " + o.daysLeft} ngày<br><small style="color:var(--ink-3);font-weight:400">hạn ${APP.date(o.due)}</small></span></li>`).join("") : `<li class="empty">Không có đơn nào trễ.</li>`;
 
     const yest = new Date(TODAY - DAY);

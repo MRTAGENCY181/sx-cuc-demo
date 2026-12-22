@@ -44,7 +44,7 @@
     if (!cur) {
       sheet.outerHTML = `<section class="card"><div class="empty">${APP.icon("check")}<br>Không có đơn nào đang chờ lập kế hoạch.<br><a class="btn ghost" style="margin-top:14px" href="orders.html">Xem danh sách đơn</a></div></section>`;
     } else {
-      pick.innerHTML = queue.map((o) => `<a href="plan.html?id=${o.id}" class="${o === cur ? "on" : ""}"><b>${o.id}</b> ${APP.badge(o.status)}<small>${APP.esc(o.customer)}</small><small>${APP.qtyU(o.qty, o.unit)} · hạn ${APP.date(o.due)}</small>${waitingMe(o) ? `<span class="me-flag">● Đang chờ anh/chị</span>` : ""}</a>`).join("");
+      pick.innerHTML = queue.map((o) => `<a href="plan.html?id=${o.id}" class="${o === cur ? "on" : ""}"><b>${APP.esc(APP.title(o))}</b> ${APP.badge(o.status)}<small>${APP.esc(o.customer)}</small><small>${APP.qtyU(o.qty, o.unit)} · hạn ${APP.date(o.due)}</small>${waitingMe(o) ? `<span class="me-flag">● Đang chờ anh/chị</span>` : ""}</a>`).join("");
 
       const editable = !!cur.preState;
       const rows = cur.plan.map((p, i) => ({ dept: p.dept, estimate: p.estimate ?? null, days: p.days ?? null, lag: p.lag ?? i * 2 }));
@@ -73,7 +73,7 @@
         const over = end > daysLeft;
         const route = cur.route.map((id) => DB.dept(id).code + " " + APP.esc(DB.dept(id).name)).join(` <i>→</i> `);
         sheet.innerHTML = `
-          <header><h2>${cur.id} · ${APP.esc(cur.item)}</h2><small>${APP.esc(cur.customer)} · ${APP.qtyU(cur.qty, cur.unit)} · còn ${daysLeft} ngày đến hạn</small></header>
+          <header><h2>${APP.esc(APP.title(cur))}${cur.quyCach ? " · " + APP.esc(cur.quyCach) : ""}</h2><small>${APP.esc(cur.customer)} · ${APP.qtyU(cur.qty, cur.unit)} · còn ${daysLeft} ngày đến hạn</small></header>
           <div class="body" style="padding-bottom:4px">
             <div class="route"><b>Quy trình ${APP.esc(DB.product(cur.line).name)}:</b> ${route}</div>
             <p class="note" style="margin:12px 0 0">${editable

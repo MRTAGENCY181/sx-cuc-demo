@@ -5,6 +5,9 @@
 
   const fmt = (n) => (n == null ? "—" : Number(n).toLocaleString("vi-VN"));
   const qtyU = (n, unit) => `${fmt(n)} ${unit || ""}`.trim();
+  // số gọn cho ô bảng: 30 k, 1,2 tr
+  const short = (n) => (n == null ? "—" : n >= 1e6 ? (Math.round(n / 1e5) / 10).toLocaleString("vi-VN") + " tr" : n >= 1000 ? Math.round(n / 1000).toLocaleString("vi-VN") + " k" : String(n));
+  const title = (o) => o.ma || o.id;
   const p2 = (n) => String(n).padStart(2, "0");
   const date = (x) => `${p2(x.getDate())}/${p2(x.getMonth() + 1)}`;
   const dateY = (x) => `${date(x)}/${x.getFullYear()}`;
@@ -67,7 +70,7 @@
   const NAV = [
     { href: "dashboard.html", label: "Tổng quan", tab: "Tổng quan", ic: "dash", show: (u) => u.role !== "dept" },
     { href: "input.html", label: "Nhập sản lượng", tab: "Nhập", ic: "input", show: (u) => can.input(u), first: (u) => u.role === "dept" },
-    { href: "orders.html", label: "Đơn hàng", tab: "Đơn hàng", ic: "orders", show: () => true },
+    { href: "orders.html", label: "Bảng tiến độ", tab: "Tiến độ", ic: "orders", show: () => true },
     { href: "plan.html", label: "Lập kế hoạch", tab: "Kế hoạch", ic: "plan", show: (u) => can.estimate(u) },
     { href: "departments.html", label: "Theo khâu", tab: "Khâu", ic: "dept", show: () => true },
     { href: "audit.html", label: "Lịch sử sửa", tab: "Lịch sử", ic: "audit", show: (u) => can.audit(u) },
@@ -155,9 +158,7 @@
     if (o.status === "done") return "Đã xong tất cả các khâu";
     if (o.preState === "new" || o.preState === "estimating") return "Đang chờ các khâu ước tính số ngày";
     if (o.preState === "confirming") return "Đang chờ quản lý chốt kế hoạch";
-    const d = DB.dept(o.curDept), i = o.stage - 1;
-    const started = o.done.filter((v) => v > 0).length;
-    return `Khâu chậm nhất: ${d.code} ${d.name}, xong ${Math.round((o.done[i] / o.qty) * 100)}%${started > i + 1 ? ` · các khâu sau đang làm gối đầu` : ""}`;
+    return `Đang ở ${DB.dept(o.curDept).name} · cả đơn hàng ${o.overall}%`;
   }
 
   // Đơn cần phòng này nhập sản lượng hôm nay (đã nhận hàng, chưa làm xong, hôm nay chưa nhập)
@@ -179,5 +180,5 @@
     clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2800);
   }
 
-  window.APP = { fmt, qtyU, date, dateY, time, esc, qs, iso, user, login, logout, home, can, icon, shell, badge, holes, where, needsEntry, pctCls, toast, MARK, BRAND };
+  window.APP = { fmt, qtyU, short, title, date, dateY, time, esc, qs, iso, user, login, logout, home, can, icon, shell, badge, holes, where, needsEntry, pctCls, toast, MARK, BRAND };
 })();

@@ -35,9 +35,9 @@
   const o = DB.order(APP.qs("id")) || DB.ORDERS[0];
   const me = APP.user();
   const canPlan = o && o.preState && me && APP.can.estimate(me) && (me.role !== "dept" || o.route.includes(me.dept));
-  const u = APP.shell({ title: o ? "Đơn " + o.id : "Không tìm thấy đơn", actions: `<a class="btn ghost" href="orders.html">← Danh sách</a>` + (canPlan ? `<a class="btn thread" href="plan.html?id=${o.id}">Lập kế hoạch</a>` : "") });
+  const u = APP.shell({ title: o ? "Đơn " + APP.title(o) : "Không tìm thấy đơn", actions: `<a class="btn ghost" href="orders.html">← Danh sách</a>` + (canPlan ? `<a class="btn thread" href="plan.html?id=${o.id}">Lập kế hoạch</a>` : "") });
   if (u && o) {
-    const pct = Math.round((o.finished / o.qty) * 100);
+    const pct = o.preState ? 0 : o.overall;
     const C = 2 * Math.PI * 46;
     const last = DB.dept(o.route[o.route.length - 1]);
     let tone = "";
@@ -47,10 +47,10 @@
     let html = `
     <section class="card head-card">
       <div>
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${APP.badge(o.status)} <span class="mono" style="color:var(--ink-3);font-size:13px">${o.id}</span></div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${APP.badge(o.status)} <span style="color:var(--ink-3);font-size:13px">${o.quyCach ? APP.esc(o.quyCach) + " · " : ""}Số chỉ thị ${APP.esc(o.chiThi || "—")}</span></div>
         <h2 style="margin-top:8px">${APP.esc(o.customer)}</h2>
         <div class="meta">
-          <span>Hàng<b>${APP.esc(o.item)}</b></span><span>Dòng hàng<b>${APP.esc(DB.product(o.line).name)}</b></span><span>Màu<b>${APP.esc(o.color)}</b></span>
+          <span>Hàng<b>${APP.esc(o.item)}</b></span><span>Dòng hàng<b>${APP.esc(DB.product(o.line).name)}</b></span>
           <span>Số lượng<b class="mono">${APP.qtyU(o.qty, o.unit)}</b></span>
           <span>Hạn giao<b class="mono">${APP.dateY(o.due)}</b></span>
           <span>Còn lại<b class="${o.daysLeft < 0 && o.status !== "done" ? "days neg" : ""}" style="text-align:left">${o.status === "done" ? "Đã xong" : o.daysLeft < 0 ? "Trễ " + -o.daysLeft + " ngày" : o.daysLeft + " ngày"}</b></span>
@@ -62,7 +62,7 @@
         <circle cx="55" cy="55" r="46" fill="none" stroke="var(--rule-2)" stroke-width="9"/>
         <circle cx="55" cy="55" r="46" fill="none" stroke="var(--thread)" stroke-width="9" stroke-dasharray="${(C * pct) / 100} ${C}" transform="rotate(-90 55 55)" stroke-linecap="round"/>
         <text x="55" y="56" text-anchor="middle" font-family="Be Vietnam Pro" font-size="24" font-weight="500" fill="var(--ink)">${pct}%</text>
-        <text x="55" y="74" text-anchor="middle" font-size="10" fill="var(--ink-3)">đã xong</text>
+        <text x="55" y="74" text-anchor="middle" font-size="10" fill="var(--ink-3)">cả đơn hàng</text>
       </svg>
     </section>
     <section class="card mt"><div class="flowbar">${o.route.map((id, i) => {

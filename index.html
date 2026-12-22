@@ -245,7 +245,7 @@ a.dept-row:hover { background: #fafbfc; }
 (function () {
   const TODAY = new Date(2026, 11, 22); // 22/12/2026 — ngày cố định của bản demo
   const DAY = 86400000;
-  const KEY = "sx_db_v3";
+  const KEY = "sx_db_v4";
   const d = (off) => new Date(TODAY.getTime() + off * DAY);
   const sum = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
   const same = (a, b) => a.toDateString() === b.toDateString();
@@ -261,23 +261,22 @@ a.dept-row:hover { background: #fafbfc; }
 
   const COLORS = ["#2B59FF", "#0E9F6E", "#D97706", "#7C3AED", "#DB2777", "#0891B2", "#65A30D", "#475569"];
 
+  // 5 khâu theo cách xưởng đang theo dõi: tạo phôi → định hình → lựa → laser → giao hàng
   const SEED_DEPTS = [
-    { id: 1, code: "K1", name: "Tạo phôi", lead: "Trần Văn Hùng", cap: 120000 },
-    { id: 2, code: "K2", name: "Định hình", lead: "Lê Thị Mai", cap: 100000 },
-    { id: 3, code: "K3", name: "Khắc laser", lead: "Phạm Quốc Bảo", cap: 40000 },
-    { id: 4, code: "K4", name: "Mạ, nhuộm màu", lead: "Nguyễn Thu Hà", cap: 90000 },
-    { id: 5, code: "K5", name: "Mài bóng", lead: "Đỗ Minh Khang", cap: 110000 },
-    { id: 6, code: "K6", name: "Kiểm hàng, đóng gói", lead: "Bùi Thị Lan", cap: 150000 },
+    { id: 1, code: "K1", name: "Tạo phôi", lead: "Trần Văn Hùng", cap: 150000 },
+    { id: 2, code: "K2", name: "Định hình", lead: "Lê Thị Mai", cap: 120000 },
+    { id: 3, code: "K3", name: "Lựa hàng", lead: "Phạm Quốc Bảo", cap: 180000 },
+    { id: 4, code: "K4", name: "Laser", lead: "Nguyễn Thu Hà", cap: 60000 },
+    { id: 5, code: "K5", name: "Giao hàng", lead: "Đỗ Minh Khang", cap: 300000 },
   ].map((x, i) => ({ ...x, color: COLORS[i], active: true }));
 
-  // Dòng hàng: tên, đơn vị tính, quy trình (các khâu theo thứ tự)
+  // Dòng hàng: tên, đơn vị tính, quy trình (các khâu theo thứ tự). Hàng không khắc thì bỏ qua Laser.
   const SEED_PRODUCTS = [
-    { id: "P1", name: "Cúc nhựa", unit: "cái", route: [1, 2, 5, 6] },
-    { id: "P2", name: "Cúc khắc logo", unit: "cái", route: [1, 2, 3, 5, 6] },
-    { id: "P3", name: "Cúc kim loại", unit: "cái", route: [1, 2, 4, 5, 6] },
-    { id: "P4", name: "Khuy bấm, đinh tán", unit: "bộ", route: [1, 2, 4, 6] },
-    { id: "P5", name: "Khoá, móc kim loại", unit: "cái", route: [1, 2, 4, 6] },
-    { id: "P6", name: "Nhãn cao su in logo", unit: "cái", route: [1, 3, 6] },
+    { id: "P1", name: "Cúc nhựa trơn", unit: "con", route: [1, 2, 3, 5] },
+    { id: "P2", name: "Cúc khắc laser", unit: "con", route: [1, 2, 3, 4, 5] },
+    { id: "P3", name: "Cúc kim loại", unit: "con", route: [1, 2, 3, 5] },
+    { id: "P4", name: "Khuy bấm, đinh tán", unit: "bộ", route: [1, 2, 3, 5] },
+    { id: "P5", name: "Nhãn cao su in logo", unit: "cái", route: [1, 4, 3, 5] },
   ];
 
   const STATUS = {
@@ -286,41 +285,42 @@ a.dept-row:hover { background: #fafbfc; }
     confirming: { label: "Chờ chốt", tone: "brass" },
     running: { label: "Đang sản xuất", tone: "teal" },
     risk: { label: "Có nguy cơ trễ", tone: "amber" },
-    late: { label: "Trễ hạn", tone: "red" },
+    late: { label: "Đã trễ hạn", tone: "red" },
     done: { label: "Hoàn thành", tone: "green" },
   };
 
   const ROLES = { admin: "Quản trị viên", manager: "Quản lý sản xuất", marketing: "Marketing", dept: "Phòng sản xuất" };
 
   const SEED_ORDERS = [
-    // khách, dòng hàng, tên hàng / quy cách, màu, số lượng, bắt đầu (ngày so với hôm nay), hạn, trạng thái chờ, tốc độ
-    ["Công ty May Phương Nam", "P1", "Cúc nhựa 4 lỗ 18L", "Trắng ngà", 1200000, -16, 9, null, 0.7],
-    ["Thời trang Hạ Long", "P3", "Cúc kim loại 20L", "Đồng cổ", 600000, -12, 4, null],
-    ["Garment Tân Bình", "P1", "Cúc polyester 4 lỗ 20L", "Xanh navy", 900000, -20, -1, null, 0.62],
-    ["Công ty Jean Miền Tây", "P4", "Khuy bấm jean 17mm", "Bạc", 300000, -14, 3, null],
-    ["Công ty Đồng Phục Sao Mai", "P2", "Cúc 4 lỗ khắc logo 20L", "Xanh rêu", 300000, -24, -6, null, 0.8],
-    ["Thời trang Lụa Hà Đông", "P1", "Cúc bọc vải 16L", "Đỏ đô", 200000, -7, 15, null],
-    ["Garment Bình Dương 3", "P1", "Cúc nhựa 4 lỗ 16L", "Trắng", 1500000, -11, 10, null, 0.72],
-    ["Túi xách Vĩnh Phát", "P5", "Khoá móc túi 25mm", "Vàng mờ", 80000, -27, -4, null, 0.5],
-    ["May Mặc Hòa Bình", "P6", "Nhãn cao su in logo 4cm", "Đen", 120000, -3, 20, null],
-    ["Xưởng Vest Hàng Đào", "P2", "Cúc sừng khắc chữ 24L", "Nâu đậm", 250000, -30, -9, null, 1.5],
-    ["Xưởng Sơ mi An Phú", "P3", "Cúc kim loại chân 18L", "Bạc", 450000, -9, 12, null],
-    ["Thời trang Trẻ Gen Z", "P1", "Cúc nhựa trong 18L", "Trong suốt", 800000, 0, 24, "confirming"],
-    ["Đồng phục Học đường Minh Anh", "P2", "Cúc khắc tên trường 20L", "Trắng", 650000, 0, 28, "estimating"],
-    ["Balo Bắc Ninh", "P5", "Móc khoá balo 30mm", "Đen mờ", 150000, 0, 31, "new"],
+    // khách, dòng hàng, mã đơn, quy cách, tên hàng, số lượng, bắt đầu (ngày so với hôm nay), hạn, trạng thái chờ, tốc độ
+    ["Phương Nam", "P2", "PNEPS-024V", "BK 18L", "Cúc nhựa khắc logo 18L, đen", 30000, -12, -5, null, 0.55],
+    ["Phương Nam", "P2", "PNEPS-024V", "WT 18L", "Cúc nhựa khắc logo 18L, trắng", 30000, -12, -5, null, 0.55],
+    ["Sao Mai Garment", "P2", "SMLPS-052V", "IV 16L", "Cúc khắc logo 16L, ngà", 800000, -14, -4, null, 0.6],
+    ["Sao Mai Garment", "P2", "SMLPS-052V", "WT 16L", "Cúc khắc logo 16L, trắng", 600000, -14, -4, null, 0.45],
+    ["Sao Mai Garment", "P1", "SMLPS-015V", "BK 20L", "Cúc nhựa 4 lỗ 20L, đen", 900000, -10, 6, null, 0.85],
+    ["Sao Mai Garment", "P1", "SMLPS-015V", "NV 20L", "Cúc nhựa 4 lỗ 20L, xanh navy", 700000, -10, 6, null],
+    ["Hạ Long Fashion", "P3", "HLMTL-008", "AB 20L", "Cúc kim loại 20L, đồng cổ", 300000, -12, 4, null],
+    ["Hạ Long Fashion", "P4", "HLSNP-011", "SV 17mm", "Khuy bấm jean 17mm, bạc", 250000, -9, 3, null],
+    ["Tân Bình Jeans", "P1", "TBEPS-031V", "BK 24L", "Cúc nhựa 2 lỗ 24L, đen", 1200000, -16, 9, null, 0.75],
+    ["Tân Bình Jeans", "P5", "TBLBL-004", "BK 4cm", "Nhãn cao su in logo 4cm", 120000, -3, 20, null],
+    ["Minh Anh Uniform", "P1", "MAEPS-002V", "WT 18L", "Cúc nhựa 4 lỗ 18L, trắng", 400000, -30, -9, null, 1.5],
+    ["Minh Anh Uniform", "P2", "MAEPS-003V", "WT 20L", "Cúc khắc tên trường 20L", 650000, 0, 28, "estimating"],
+    ["Gen Z Studio", "P1", "GZEPS-001V", "CL 18L", "Cúc nhựa trong 18L", 800000, 0, 24, "confirming"],
+    ["Gen Z Studio", "P4", "GZSNP-002", "BK 15mm", "Khuy bấm 15mm, đen mờ", 150000, 0, 31, "new"],
   ];
 
   const pad = (n, w) => String(n).padStart(w, "0");
   const makeId = (created, seq) => `DH-${pad(created.getFullYear() % 100, 2)}${pad(created.getMonth() + 1, 2)}-${pad(seq, 3)}`;
 
   function buildOrder(row, idx, depts, products) {
-    const [customer, line, item, color, qty, startOff, dueOff, preState, slow = 1] = row;
+    const [customer, line, ma, quyCach, item, qty, startOff, dueOff, preState, slow = 1] = row;
+    const color = quyCach;
     const r = rng(idx * 977 + 13);
     const prod = products.find((p) => p.id === line);
     const route = prod.route.slice();
     const created = d(startOff - 3);
     const totalSpan = Math.max(dueOff - startOff, 8);
-    const order = { id: makeId(created, idx + 1), seq: idx + 1, customer, line, item, color, qty, unit: prod.unit, route,
+    const order = { id: makeId(created, idx + 1), seq: idx + 1, customer, line, ma, quyCach, chiThi: `${created.getFullYear()}${pad(created.getMonth() + 1, 2)}${pad(created.getDate(), 2)}${pad((idx % 9) + 1, 2)}`, item, color, qty, unit: prod.unit, route,
       created, due: d(dueOff), start: d(startOff), plan: [], daily: {}, note: "", preState, lockedBy: null };
 
     route.forEach((dep, i) => {
@@ -360,6 +360,9 @@ a.dept-row:hover { background: #fafbfc; }
     const depts = SEED_DEPTS.map((x) => ({ ...x }));
     const products = SEED_PRODUCTS.map((x) => ({ ...x, route: x.route.slice() }));
     const orders = SEED_ORDERS.map((row, i) => buildOrder(row, i, depts, products));
+    // cùng mã đơn thì chung một số chỉ thị
+    const ct = {};
+    orders.forEach((o) => { if (!ct[o.ma]) { const c = o.created; ct[o.ma] = `${c.getFullYear()}${pad(c.getMonth() + 1, 2)}${pad(c.getDate(), 2)}${pad(Object.keys(ct).length + 1, 2)}`; } o.chiThi = ct[o.ma]; });
     const A = (y, m, dd, h, mi, who, order, dept, field, from, to, reason) => ({ at: new Date(y, m, dd, h, mi), who, order, dept, field, from, to, reason });
     const o = (i) => orders[i].id;
     const audit = [
@@ -384,7 +387,7 @@ a.dept-row:hover { background: #fafbfc; }
   const DATE_KEYS = ["created", "due", "start", "date", "at"];
   function revive(k, v) { return DATE_KEYS.includes(k) && typeof v === "string" ? new Date(v) : v; }
   function load() {
-    try { const s = localStorage.getItem(KEY); if (s) { const x = JSON.parse(s, revive); if (x && x.v === 3) return x; } } catch (e) {}
+    try { const s = localStorage.getItem(KEY); if (s) { const x = JSON.parse(s, revive); if (x && x.v === 4) return x; } } catch (e) {}
     return null;
   }
   const state = load() || seed();
@@ -424,15 +427,16 @@ a.dept-row:hover { background: #fafbfc; }
     });
     // ngày dự kiến xong theo kế hoạch đã chốt
     const planEnd = o.preState ? null : new Date(o.start.getTime() + Math.max(...o.plan.map((p) => (p.lag || 0) + (p.days || 0))) * DAY);
-    return { done, finished, stage, curDept: o.route[stage - 1], status, daysLeft, pct, planEnd };
+    const overall = Math.round(done.reduce((a, v) => a + Math.min(v / o.qty, 1), 0) / n * 100);
+    return { done, finished, stage, curDept: o.route[stage - 1], status, daysLeft, pct, planEnd, overall };
   }
   DB.metrics = metrics;
   DB.refresh = (o) => Object.assign(o, metrics(o));
   DB.ORDERS.forEach(DB.refresh);
 
   DB.save = function () {
-    const strip = (o) => { const { done, finished, stage, curDept, status, daysLeft, pct, planEnd, ...rest } = o; return rest; };
-    localStorage.setItem(KEY, JSON.stringify({ v: 3, depts: DB.DEPTS, products: DB.PRODUCTS, orders: DB.ORDERS.map(strip), audit: DB.AUDIT, users: DB.USERS }));
+    const strip = (o) => { const { done, finished, stage, curDept, status, daysLeft, pct, planEnd, overall, ...rest } = o; return rest; };
+    localStorage.setItem(KEY, JSON.stringify({ v: 4, depts: DB.DEPTS, products: DB.PRODUCTS, orders: DB.ORDERS.map(strip), audit: DB.AUDIT, users: DB.USERS }));
   };
   DB.reset = function () { localStorage.removeItem(KEY); };
   DB.log = function (entry) { DB.AUDIT.unshift({ at: new Date(), ...entry }); };
@@ -451,6 +455,9 @@ a.dept-row:hover { background: #fafbfc; }
 
   const fmt = (n) => (n == null ? "—" : Number(n).toLocaleString("vi-VN"));
   const qtyU = (n, unit) => `${fmt(n)} ${unit || ""}`.trim();
+  // số gọn cho ô bảng: 30 k, 1,2 tr
+  const short = (n) => (n == null ? "—" : n >= 1e6 ? (Math.round(n / 1e5) / 10).toLocaleString("vi-VN") + " tr" : n >= 1000 ? Math.round(n / 1000).toLocaleString("vi-VN") + " k" : String(n));
+  const title = (o) => o.ma || o.id;
   const p2 = (n) => String(n).padStart(2, "0");
   const date = (x) => `${p2(x.getDate())}/${p2(x.getMonth() + 1)}`;
   const dateY = (x) => `${date(x)}/${x.getFullYear()}`;
@@ -513,7 +520,7 @@ a.dept-row:hover { background: #fafbfc; }
   const NAV = [
     { href: "#dashboard", label: "Tổng quan", tab: "Tổng quan", ic: "dash", show: (u) => u.role !== "dept" },
     { href: "#input", label: "Nhập sản lượng", tab: "Nhập", ic: "input", show: (u) => can.input(u), first: (u) => u.role === "dept" },
-    { href: "#orders", label: "Đơn hàng", tab: "Đơn hàng", ic: "orders", show: () => true },
+    { href: "#orders", label: "Bảng tiến độ", tab: "Tiến độ", ic: "orders", show: () => true },
     { href: "#plan", label: "Lập kế hoạch", tab: "Kế hoạch", ic: "plan", show: (u) => can.estimate(u) },
     { href: "#departments", label: "Theo khâu", tab: "Khâu", ic: "dept", show: () => true },
     { href: "#audit", label: "Lịch sử sửa", tab: "Lịch sử", ic: "audit", show: (u) => can.audit(u) },
@@ -601,9 +608,7 @@ a.dept-row:hover { background: #fafbfc; }
     if (o.status === "done") return "Đã xong tất cả các khâu";
     if (o.preState === "new" || o.preState === "estimating") return "Đang chờ các khâu ước tính số ngày";
     if (o.preState === "confirming") return "Đang chờ quản lý chốt kế hoạch";
-    const d = DB.dept(o.curDept), i = o.stage - 1;
-    const started = o.done.filter((v) => v > 0).length;
-    return `Khâu chậm nhất: ${d.code} ${d.name}, xong ${Math.round((o.done[i] / o.qty) * 100)}%${started > i + 1 ? ` · các khâu sau đang làm gối đầu` : ""}`;
+    return `Đang ở ${DB.dept(o.curDept).name} · cả đơn hàng ${o.overall}%`;
   }
 
   // Đơn cần phòng này nhập sản lượng hôm nay (đã nhận hàng, chưa làm xong, hôm nay chưa nhập)
@@ -625,7 +630,7 @@ a.dept-row:hover { background: #fafbfc; }
     clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2800);
   }
 
-  window.APP = { fmt, qtyU, date, dateY, time, esc, qs, iso, user, login, logout, home, can, icon, shell, badge, holes, where, needsEntry, pctCls, toast, MARK, BRAND };
+  window.APP = { fmt, qtyU, short, title, date, dateY, time, esc, qs, iso, user, login, logout, home, can, icon, shell, badge, holes, where, needsEntry, pctCls, toast, MARK, BRAND };
 })();
 </script>
 <script>
@@ -635,15 +640,15 @@ const PAGES = {"audit":{t:"L\u1ecbch s\u1eed s\u1eeda \u00b7 S\u1ed5 Ti\u1ebfn \
     const v = (x) => (typeof x === "number" ? APP.fmt(x) : APP.esc(x));
     log.innerHTML = DB.AUDIT.map((a) => `<li><span class="knot"></span><div>
       <div class="when">${APP.dateY(a.at)} · ${APP.time(a.at)}</div>
-      <div><b>${APP.esc(a.who)}</b> · <b>${APP.esc(a.field)}</b>${a.order !== "—" && DB.order(a.order) ? ` của <a class="id" href="#order?id=${a.order}">${a.order}</a>` : ""}${a.dept ? ` · ${DB.dept(a.dept).code}` : ""}</div>
+      <div><b>${APP.esc(a.who)}</b> · <b>${APP.esc(a.field)}</b>${a.order !== "—" && DB.order(a.order) ? ` của <a class="id" href="#order?id=${a.order}">${APP.esc(APP.title(DB.order(a.order)))}</a>` : ""}${a.dept ? ` · ${DB.dept(a.dept).code}` : ""}</div>
       <div class="diff"><s>${v(a.from)}</s> → <ins>${v(a.to)}</ins></div>
       <div class="why">Lý do: ${APP.esc(a.reason)}</div></div></li>`).join("");
   }
 
-}},"dashboard":{t:"T\u1ed5ng quan \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .todo { list-style: none; margin: 0; padding: 0; }\n  .todo { border-top: 1px solid var(--rule); }\n  .todo li a { display: grid; grid-template-columns: 44px 1fr auto; gap: 14px; align-items: center; padding: 13px 22px; border-bottom: 1px solid var(--rule-2); text-decoration: none; }\n  .todo li a b { font-weight: 500; }\n  .todo li:last-child a { border-bottom: 0; }\n  .todo li a:hover { background: #fafbfc; }\n  .todo li a:hover .go { color: var(--thread); transform: translateX(2px); }\n  .todo .go { transition: transform .12s; }\n  .todo .n { font-size: 20px; font-weight: 500; text-align: center; border-radius: 10px; padding: 6px 0; }\n  .todo .n.red { background: var(--red-soft); color: var(--red); } .todo .n.brass { background: var(--brass-soft); color: #7c5719; } .todo .n.ok { background: var(--green-soft); color: var(--green); }\n  .todo small { display: block; color: var(--ink-3); font-size: 13px; }\n  .todo .go { color: var(--ink-3); }\n",html:"<div id=\"app\">\n  <section class=\"grid g-2\">\n    <div class=\"card\"><header><h2>Vi\u1ec7c c\u1ea7n x\u1eed l\u00fd</h2><small>B\u1ea5m v\u00e0o t\u1eebng d\u00f2ng \u0111\u1ec3 l\u00e0m</small></header><ul class=\"todo\" id=\"todo\"></ul></div>\n    <section class=\"grid\" id=\"kpis\" style=\"grid-template-columns:1fr 1fr;gap:12px\"></section>\n  </section>\n\n  <section class=\"card mt\">\n    <header><h2>\u0110\u01a1n \u0111ang ch\u1edd kh\u00e2u n\u00e0o</h2><small>S\u1ed1 \u0111\u01a1n m\u00e0 kh\u00e2u \u0111\u00f3 \u0111ang ch\u1eadm nh\u1ea5t \u00b7 b\u1ea5m \u0111\u1ec3 xem</small></header>\n    <div class=\"pipeline\" id=\"pipe\"></div>\n  </section>\n\n  <section class=\"grid g-2 mt\" style=\"align-items:start\">\n    <div class=\"card\">\n      <header><h2>\u0110\u01a1n tr\u1ec5 ho\u1eb7c c\u00f3 nguy c\u01a1 tr\u1ec5</h2><small id=\"riskCount\"></small></header>\n      <ul class=\"risk-list\" id=\"risk\"></ul>\n    </div>\n    <div class=\"card\">\n      <header><h2>H\u00f4m qua c\u00e1c kh\u00e2u \u0111\u1ea1t bao nhi\u00eau</h2><small>L\u00e0m \u0111\u01b0\u1ee3c / k\u1ebf ho\u1ea1ch</small></header>\n      <div id=\"depts\" style=\"padding:4px 0 10px;border-top:1px solid var(--rule)\"></div>\n    </div>\n  </section>\n\n  <section class=\"card mt\">\n    <header><h2>To\u00e0n x\u01b0\u1edfng \u0111\u1ea1t k\u1ebf ho\u1ea1ch theo ng\u00e0y</h2><small>14 ng\u00e0y g\u1ea7n nh\u1ea5t \u00b7 v\u1ea1ch xanh l\u00e0 100%</small></header>\n    <div class=\"body\"><svg class=\"spark\" id=\"chart\" style=\"height:auto\" viewBox=\"0 0 700 160\" role=\"img\" aria-label=\"Ph\u1ea7n tr\u0103m \u0111\u1ea1t k\u1ebf ho\u1ea1ch to\u00e0n x\u01b0\u1edfng theo ng\u00e0y\"></svg>\n      <div id=\"chartAxis\" style=\"display:flex;justify-content:space-between;font-size:12px;color:var(--ink-3);margin-top:8px\"></div></div>\n  </section>\n</div>",run:function(){
+}},"dashboard":{t:"T\u1ed5ng quan \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .todo { list-style: none; margin: 0; padding: 0; }\n  .todo { border-top: 1px solid var(--rule); }\n  .todo li a { display: grid; grid-template-columns: 44px 1fr auto; gap: 14px; align-items: center; padding: 13px 22px; border-bottom: 1px solid var(--rule-2); text-decoration: none; }\n  .todo li a b { font-weight: 500; }\n  .todo li:last-child a { border-bottom: 0; }\n  .todo li a:hover { background: #fafbfc; }\n  .todo li a:hover .go { color: var(--thread); transform: translateX(2px); }\n  .todo .go { transition: transform .12s; }\n  .todo .n { font-size: 20px; font-weight: 500; text-align: center; border-radius: 10px; padding: 6px 0; }\n  .todo .n.red { background: var(--red-soft); color: var(--red); } .todo .n.brass { background: var(--brass-soft); color: #7c5719; } .todo .n.ok { background: var(--green-soft); color: var(--green); }\n  .todo small { display: block; color: var(--ink-3); font-size: 13px; }\n  .todo .go { color: var(--ink-3); }\n",html:"<div id=\"app\">\n  <section class=\"grid g-2\">\n    <div class=\"card\"><header><h2>Vi\u1ec7c c\u1ea7n x\u1eed l\u00fd</h2><small>B\u1ea5m v\u00e0o t\u1eebng d\u00f2ng \u0111\u1ec3 l\u00e0m</small></header><ul class=\"todo\" id=\"todo\"></ul></div>\n    <section class=\"grid\" id=\"kpis\" style=\"grid-template-columns:1fr 1fr;gap:12px\"></section>\n  </section>\n\n  <section class=\"card mt\">\n    <header><h2>\u0110\u01a1n \u0111ang \u1edf kh\u00e2u n\u00e0o</h2><small>T\u00ednh theo kh\u00e2u \u0111\u1ea7u ti\u00ean ch\u01b0a xong \u00b7 b\u1ea5m \u0111\u1ec3 xem</small></header>\n    <div class=\"pipeline\" id=\"pipe\"></div>\n  </section>\n\n  <section class=\"grid g-2 mt\" style=\"align-items:start\">\n    <div class=\"card\">\n      <header><h2>\u0110\u01a1n tr\u1ec5 ho\u1eb7c c\u00f3 nguy c\u01a1 tr\u1ec5</h2><small id=\"riskCount\"></small></header>\n      <ul class=\"risk-list\" id=\"risk\"></ul>\n    </div>\n    <div class=\"card\">\n      <header><h2>H\u00f4m qua c\u00e1c kh\u00e2u \u0111\u1ea1t bao nhi\u00eau</h2><small>L\u00e0m \u0111\u01b0\u1ee3c / k\u1ebf ho\u1ea1ch</small></header>\n      <div id=\"depts\" style=\"padding:4px 0 10px;border-top:1px solid var(--rule)\"></div>\n    </div>\n  </section>\n\n  <section class=\"card mt\">\n    <header><h2>To\u00e0n x\u01b0\u1edfng \u0111\u1ea1t k\u1ebf ho\u1ea1ch theo ng\u00e0y</h2><small>14 ng\u00e0y g\u1ea7n nh\u1ea5t \u00b7 v\u1ea1ch xanh l\u00e0 100%</small></header>\n    <div class=\"body\"><svg class=\"spark\" id=\"chart\" style=\"height:auto\" viewBox=\"0 0 700 160\" role=\"img\" aria-label=\"Ph\u1ea7n tr\u0103m \u0111\u1ea1t k\u1ebf ho\u1ea1ch to\u00e0n x\u01b0\u1edfng theo ng\u00e0y\"></svg>\n      <div id=\"chartAxis\" style=\"display:flex;justify-content:space-between;font-size:12px;color:var(--ink-3);margin-top:8px\"></div></div>\n  </section>\n</div>",run:function(){
   const me = APP.user();
   const u = APP.shell({ title: "Tổng quan sản xuất", allow: (u) => u.role !== "dept",
-    actions: `<a class="btn ghost" href="#orders">${APP.icon("orders")}<span>Tất cả đơn</span></a>` + (me && APP.can.editOrder(me) ? `<a class="btn thread" href="#order-new">${APP.icon("plus")}<span>Tạo đơn</span></a>` : "") });
+    actions: `<a class="btn ghost" href="#orders">${APP.icon("orders")}<span>Bảng tiến độ</span></a>` + (me && APP.can.editOrder(me) ? `<a class="btn thread" href="#order-new">${APP.icon("plus")}<span>Tạo đơn</span></a>` : "") });
   if (u) {
     const { ORDERS, DEPTS, TODAY, DAY, same } = DB;
     const active = ORDERS.filter((o) => ["running", "risk", "late"].includes(o.status));
@@ -678,7 +683,7 @@ const PAGES = {"audit":{t:"L\u1ecbch s\u1eed s\u1eeda \u00b7 S\u1ed5 Ti\u1ebfn \
     riskCount.textContent = risk.length + " đơn";
     document.getElementById("risk").innerHTML = risk.length ? risk.slice(0, 6).map((o) => `
       <li>
-        <a href="#order?id=${o.id}" style="text-decoration:none"><span class="id">${o.id}</span> ${APP.badge(o.status)}<span class="sub" style="display:block;color:var(--ink-3);font-size:13px;margin-top:2px">${APP.esc(o.customer)} · chậm ở ${DB.dept(o.curDept).code} ${APP.esc(DB.dept(o.curDept).name)}</span></a>
+        <a href="#order?id=${o.id}" style="text-decoration:none"><span class="id">${APP.esc(APP.title(o))}${o.quyCach ? " · " + APP.esc(o.quyCach) : ""}</span> ${APP.badge(o.status)}<span class="sub" style="display:block;color:var(--ink-3);font-size:13px;margin-top:2px">${APP.esc(o.customer)} · ${APP.where(o)}</span></a>
         <span class="days ${o.daysLeft < 0 ? "neg" : ""}">${o.daysLeft < 0 ? "Trễ " + -o.daysLeft : "Còn " + o.daysLeft} ngày<br><small style="color:var(--ink-3);font-weight:400">hạn ${APP.date(o.due)}</small></span></li>`).join("") : `<li class="empty">Không có đơn nào trễ.</li>`;
 
     const yest = new Date(TODAY - DAY);
@@ -743,7 +748,7 @@ const PAGES = {"audit":{t:"L\u1ecbch s\u1eed s\u1eeda \u00b7 S\u1ed5 Ti\u1ebfn \
             const i = o.route.indexOf(cur);
             const recv = i === 0 ? o.qty : o.done[i - 1];
             const t = (o.daily[cur] || []).find((x) => same(x.date, TODAY));
-            return `<tr class="link" data-id="${o.id}"><td class="head" data-l="Đơn"><a class="id" href="#order?id=${o.id}">${o.id}</a><span class="sub">${APP.esc(o.customer)} · ${APP.esc(o.item)}</span></td>
+            return `<tr class="link" data-id="${o.id}"><td class="head" data-l="Đơn"><a class="id" href="#order?id=${o.id}">${APP.esc(APP.title(o))}</a><span class="sub">${APP.esc(o.customer)} · ${APP.esc(o.item)}</span></td>
               <td class="n" data-l="Khâu trước giao">${APP.fmt(recv)}</td><td class="n" data-l="Đã làm">${APP.fmt(o.done[i])}</td>
               <td class="n" data-l="Hôm nay">${t ? APP.fmt(t.actual) : `<span class="badge t-brass">Chưa nhập</span>`}</td>
               <td class="n" data-l="Còn lại">${APP.qtyU(o.qty - o.done[i], o.unit)}</td>
@@ -817,7 +822,7 @@ const PAGES = {"audit":{t:"L\u1ecbch s\u1eed s\u1eeda \u00b7 S\u1ed5 Ti\u1ebfn \
       const { o, recv, row, doneBefore, max, plan } = x;
       const late = o.daysLeft < 0;
       return `<article class="slip ${row ? "saved" : ""}" data-id="${o.id}" data-max="${max}" data-plan="${plan}" data-old="${row ? row.actual : ""}">
-        <div class="hd"><div><b>${o.id}</b><span class="item">${APP.esc(o.item)}</span><small>${APP.esc(o.customer)} · hạn ${APP.date(o.due)}${late ? " (đã trễ)" : ""}</small></div>${row ? `<span class="stamp">✓ Đã nhập</span>` : APP.badge(o.status)}</div>
+        <div class="hd"><div><b>${APP.esc(APP.title(o))}${o.quyCach ? " · " + APP.esc(o.quyCach) : ""}</b><span class="item">${APP.esc(o.item)}</span><small>${APP.esc(o.customer)} · hạn ${APP.date(o.due)}${late ? " (đã trễ)" : ""}</small></div>${row ? `<span class="stamp">✓ Đã nhập</span>` : APP.badge(o.status)}</div>
         <div class="facts"><div><small>Khâu trước đã giao</small><b>${APP.fmt(recv)}</b></div><div><small>Mình đã làm trước đó</small><b>${APP.fmt(doneBefore)}</b></div><div><small>Kế hoạch mỗi ngày</small><b>${APP.fmt(plan)}</b></div></div>
         <div class="entry">
           <label>Làm xong trong ngày
@@ -899,7 +904,7 @@ const PAGES = {"audit":{t:"L\u1ecbch s\u1eed s\u1eeda \u00b7 S\u1ed5 Ti\u1ebfn \
         if (saveCard(c)) {
           const o = DB.order(id);
           render();
-          APP.toast(`Đã lưu ${id}: ${APP.qtyU(num(inp.value), o.unit)} · ghi vào lịch sử`, "ok");
+          APP.toast(`Đã lưu ${APP.title(o)}: ${APP.qtyU(num(inp.value), o.unit)} · ghi vào lịch sử`, "ok");
           const next = slips.querySelector(".slip:not(.saved) input.big");
           if (next) next.focus({ preventScroll: false });
         }
@@ -978,7 +983,7 @@ document.querySelector(".toggle").onclick = (e) => {
   if (!dark) document.documentElement.style.removeProperty("--fg");
 };
 
-}},"order-new":{t:"T\u1ea1o \u0111\u01a1n \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }\n  .form .wide { grid-column: 1 / -1; }\n  .form label { display: flex; flex-direction: column; gap: 6px; font-weight: 500; font-size: 14px; }\n  .form .hint { font-weight: 400; color: var(--ink-3); font-size: 12.5px; }\n  .form .bad input, .form .bad select { border-color: var(--red); }\n  .form .msg { color: var(--red); font-size: 12.5px; font-weight: 400; }\n  .inunit { position: relative; display: flex; }\n  .inunit input { flex: 1; width: 100%; padding-right: 54px; }\n  .inunit span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); font-size: 13px; }\n  .steps { list-style: none; padding: 0; margin: 0; }\n  .steps li { display: grid; grid-template-columns: 40px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule-2); font-size: 14px; align-items: center; }\n  .steps .code { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; color: #fff; font: 600 12px var(--mono); }\n  .steps small { color: var(--ink-3); }\n  @media (max-width: 640px) { .form { grid-template-columns: 1fr; } }\n",html:"<div id=\"app\">\n  <div class=\"grid g-2\">\n    <form class=\"card\" id=\"f\" novalidate>\n      <header><h2>Th\u00f4ng tin \u0111\u01a1n</h2><small>\u00d4 c\u00f3 d\u1ea5u * l\u00e0 b\u1eaft bu\u1ed9c</small></header>\n      <div class=\"body form\">\n        <label class=\"wide\">Kh\u00e1ch h\u00e0ng *<input name=\"customer\" required placeholder=\"T\u00ean c\u00f4ng ty / x\u01b0\u1edfng\" list=\"custs\"><datalist id=\"custs\"></datalist><span class=\"msg\"></span></label>\n        <label>D\u00f2ng h\u00e0ng *<select name=\"line\" required id=\"line\"></select><span class=\"hint\">Quy\u1ebft \u0111\u1ecbnh \u0111\u01a1n \u0111i qua nh\u1eefng kh\u00e2u n\u00e0o</span><span class=\"msg\"></span></label>\n        <label>T\u00ean h\u00e0ng, quy c\u00e1ch *<input name=\"item\" required placeholder=\"VD: C\u00fac nh\u1ef1a 4 l\u1ed7 18L\"><span class=\"msg\"></span></label>\n        <label>M\u00e0u<input name=\"color\" placeholder=\"VD: Tr\u1eafng ng\u00e0\"></label>\n        <label>S\u1ed1 l\u01b0\u1ee3ng *<span class=\"inunit\"><input name=\"qty\" required inputmode=\"numeric\" placeholder=\"VD: 1.000.000\" autocomplete=\"off\"><span id=\"unit\">c\u00e1i</span></span><span class=\"msg\"></span></label>\n        <label>H\u1ea1n giao kh\u00e1ch *<input name=\"due\" type=\"date\" required><span class=\"hint\" id=\"dueHint\"></span><span class=\"msg\"></span></label>\n        <label class=\"wide\">Ghi ch\u00fa cho x\u01b0\u1edfng<textarea name=\"note\" rows=\"3\" placeholder=\"Y\u00eau c\u1ea7u kh\u1eafc logo, \u0111\u00f3ng g\u00f3i theo t\u00fai 1.000 c\u00e1i\u2026\"></textarea></label>\n        <div class=\"wide\" style=\"display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap\">\n          <a class=\"btn ghost\" href=\"#orders\">Hu\u1ef7</a>\n          <button class=\"btn thread\" type=\"submit\">T\u1ea1o \u0111\u01a1n, g\u1eedi c\u00e1c kh\u00e2u \u01b0\u1edbc t\u00ednh</button>\n        </div>\n      </div>\n    </form>\n    <aside class=\"card\">\n      <header><h2>\u0110\u01a1n n\u00e0y s\u1ebd \u0111i qua</h2><small id=\"nsteps\"></small></header>\n      <div class=\"body\"><ol class=\"steps\" id=\"steps\"></ol>\n        <p class=\"note\" style=\"margin-top:14px\">Sau khi t\u1ea1o, m\u1ed7i kh\u00e2u ghi s\u1ed1 ng\u00e0y c\u1ea7n l\u00e0m. Qu\u1ea3n l\u00fd ch\u1ed1t k\u1ebf ho\u1ea1ch, r\u1ed3i c\u00e1c kh\u00e2u nh\u1eadp s\u1ea3n l\u01b0\u1ee3ng cu\u1ed1i ng\u00e0y.</p></div>\n    </aside>\n  </div>\n</div>",run:function(){
+}},"order-new":{t:"T\u1ea1o \u0111\u01a1n \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }\n  .form .wide { grid-column: 1 / -1; }\n  .form label { display: flex; flex-direction: column; gap: 6px; font-weight: 500; font-size: 14px; }\n  .form .hint { font-weight: 400; color: var(--ink-3); font-size: 12.5px; }\n  .form .bad input, .form .bad select { border-color: var(--red); }\n  .form .msg { color: var(--red); font-size: 12.5px; font-weight: 400; }\n  .inunit { position: relative; display: flex; }\n  .inunit input { flex: 1; width: 100%; padding-right: 54px; }\n  .inunit span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); font-size: 13px; }\n  .steps { list-style: none; padding: 0; margin: 0; }\n  .steps li { display: grid; grid-template-columns: 40px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule-2); font-size: 14px; align-items: center; }\n  .steps .code { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; color: #fff; font: 600 12px var(--mono); }\n  .steps small { color: var(--ink-3); }\n  @media (max-width: 640px) { .form { grid-template-columns: 1fr; } }\n",html:"<div id=\"app\">\n  <div class=\"grid g-2\">\n    <form class=\"card\" id=\"f\" novalidate>\n      <header><h2>Th\u00f4ng tin \u0111\u01a1n</h2><small>\u00d4 c\u00f3 d\u1ea5u * l\u00e0 b\u1eaft bu\u1ed9c</small></header>\n      <div class=\"body form\">\n        <label class=\"wide\">Kh\u00e1ch h\u00e0ng *<input name=\"customer\" required placeholder=\"T\u00ean c\u00f4ng ty / x\u01b0\u1edfng\" list=\"custs\"><datalist id=\"custs\"></datalist><span class=\"msg\"></span></label>\n        <label>D\u00f2ng h\u00e0ng *<select name=\"line\" required id=\"line\"></select><span class=\"hint\">Quy\u1ebft \u0111\u1ecbnh \u0111\u01a1n \u0111i qua nh\u1eefng kh\u00e2u n\u00e0o</span><span class=\"msg\"></span></label>\n        <label>M\u00e3 \u0111\u01a1n *<input name=\"ma\" required placeholder=\"VD: SMLPS-052V\" autocomplete=\"off\" style=\"text-transform:uppercase\"><span class=\"msg\"></span></label>\n        <label>Quy c\u00e1ch (m\u00e0u, c\u1ee1)<input name=\"quyCach\" placeholder=\"VD: WT 16L\"></label>\n        <label>S\u1ed1 ch\u1ec9 th\u1ecb<input name=\"chiThi\" id=\"chiThi\" inputmode=\"numeric\"><span class=\"hint\">T\u1ef1 \u0111\u1ec1 xu\u1ea5t, s\u1eeda \u0111\u01b0\u1ee3c</span></label>\n        <label>T\u00ean h\u00e0ng *<input name=\"item\" required placeholder=\"VD: C\u00fac nh\u1ef1a kh\u1eafc logo 16L, tr\u1eafng\"><span class=\"msg\"></span></label>\n        <label>S\u1ed1 l\u01b0\u1ee3ng *<span class=\"inunit\"><input name=\"qty\" required inputmode=\"numeric\" placeholder=\"VD: 1.000.000\" autocomplete=\"off\"><span id=\"unit\">c\u00e1i</span></span><span class=\"msg\"></span></label>\n        <label>H\u1ea1n giao kh\u00e1ch *<input name=\"due\" type=\"date\" required><span class=\"hint\" id=\"dueHint\"></span><span class=\"msg\"></span></label>\n        <label class=\"wide\">Ghi ch\u00fa cho x\u01b0\u1edfng<textarea name=\"note\" rows=\"3\" placeholder=\"Y\u00eau c\u1ea7u kh\u1eafc logo, \u0111\u00f3ng g\u00f3i theo t\u00fai 1.000 c\u00e1i\u2026\"></textarea></label>\n        <div class=\"wide\" style=\"display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap\">\n          <a class=\"btn ghost\" href=\"#orders\">Hu\u1ef7</a>\n          <button class=\"btn thread\" type=\"submit\">T\u1ea1o \u0111\u01a1n, g\u1eedi c\u00e1c kh\u00e2u \u01b0\u1edbc t\u00ednh</button>\n        </div>\n      </div>\n    </form>\n    <aside class=\"card\">\n      <header><h2>\u0110\u01a1n n\u00e0y s\u1ebd \u0111i qua</h2><small id=\"nsteps\"></small></header>\n      <div class=\"body\"><ol class=\"steps\" id=\"steps\"></ol>\n        <p class=\"note\" style=\"margin-top:14px\">Sau khi t\u1ea1o, m\u1ed7i kh\u00e2u ghi s\u1ed1 ng\u00e0y c\u1ea7n l\u00e0m. Qu\u1ea3n l\u00fd ch\u1ed1t k\u1ebf ho\u1ea1ch, r\u1ed3i c\u00e1c kh\u00e2u nh\u1eadp s\u1ea3n l\u01b0\u1ee3ng cu\u1ed1i ng\u00e0y.</p></div>\n    </aside>\n  </div>\n</div>",run:function(){
   const u = APP.shell({ title: "Tạo đơn hàng", allow: APP.can.editOrder });
   if (u) {
     const f = document.getElementById("f"), line = document.getElementById("line");
@@ -994,6 +999,11 @@ document.querySelector(".toggle").onclick = (e) => {
         : `<li style="grid-template-columns:1fr;color:var(--ink-3)">Chọn dòng hàng để xem các khâu.</li>`;
     }
     line.onchange = preview; preview();
+    // số chỉ thị đề xuất: năm tháng ngày + số thứ tự trong ngày; trùng mã đơn thì dùng lại số cũ
+    const today = APP.iso(DB.TODAY).replace(/-/g, "");
+    const nextCt = () => today + String(DB.ORDERS.filter((o) => (o.chiThi || "").startsWith(today)).map((o) => o.chiThi).filter((v, i, a) => a.indexOf(v) === i).length + 1).padStart(2, "0");
+    f.chiThi.value = nextCt();
+    f.ma.addEventListener("change", () => { const same = DB.ORDERS.find((o) => (o.ma || "").toUpperCase() === f.ma.value.trim().toUpperCase()); if (same) { f.chiThi.value = same.chiThi; f.customer.value ||= same.customer; } });
     f.qty.addEventListener("blur", () => { const v = num(f.qty.value); if (!Number.isNaN(v)) f.qty.value = APP.fmt(v); });
     f.due.addEventListener("change", () => {
       const n = Math.round((new Date(f.due.value) - DB.TODAY) / DB.DAY);
@@ -1014,13 +1024,13 @@ document.querySelector(".toggle").onclick = (e) => {
       if (!ok) return;
       const p = DB.product(line.value), { id, seq } = DB.nextId();
       const [y, m, d] = f.due.value.split("-").map(Number);
-      const o = { id, seq, customer: f.customer.value.trim(), line: p.id, item: f.item.value.trim(), color: f.color.value.trim() || "—", qty: num(f.qty.value), unit: p.unit,
+      const o = { id, seq, customer: f.customer.value.trim(), line: p.id, ma: f.ma.value.trim().toUpperCase(), quyCach: f.quyCach.value.trim(), chiThi: f.chiThi.value.trim(), item: f.item.value.trim(), color: f.quyCach.value.trim() || "—", qty: num(f.qty.value), unit: p.unit,
         route: p.route.slice(), created: new Date(DB.TODAY), due: new Date(y, m - 1, d), start: new Date(DB.TODAY),
         plan: p.route.map((dep, i) => ({ dept: dep, estimate: null, days: null, lag: i * 2, perDay: 0 })), daily: {}, note: f.note.value.trim(), preState: "estimating", createdBy: u.name };
       DB.ORDERS.push(o); DB.refresh(o);
       DB.log({ who: u.name, order: id, dept: null, field: "Tạo đơn", from: "—", to: APP.qtyU(o.qty, o.unit), reason: o.customer });
       DB.save();
-      APP.toast(`Đã tạo đơn ${id} · đã gửi ${p.route.length} khâu ước tính`, "ok");
+      APP.toast(`Đã tạo đơn ${o.ma} · đã gửi ${p.route.length} khâu ước tính`, "ok");
       setTimeout(() => (location.href = "#order?id=" + id), 900);
     };
   }
@@ -1029,9 +1039,9 @@ document.querySelector(".toggle").onclick = (e) => {
   const o = DB.order(APP.qs("id")) || DB.ORDERS[0];
   const me = APP.user();
   const canPlan = o && o.preState && me && APP.can.estimate(me) && (me.role !== "dept" || o.route.includes(me.dept));
-  const u = APP.shell({ title: o ? "Đơn " + o.id : "Không tìm thấy đơn", actions: `<a class="btn ghost" href="#orders">← Danh sách</a>` + (canPlan ? `<a class="btn thread" href="#plan?id=${o.id}">Lập kế hoạch</a>` : "") });
+  const u = APP.shell({ title: o ? "Đơn " + APP.title(o) : "Không tìm thấy đơn", actions: `<a class="btn ghost" href="#orders">← Danh sách</a>` + (canPlan ? `<a class="btn thread" href="#plan?id=${o.id}">Lập kế hoạch</a>` : "") });
   if (u && o) {
-    const pct = Math.round((o.finished / o.qty) * 100);
+    const pct = o.preState ? 0 : o.overall;
     const C = 2 * Math.PI * 46;
     const last = DB.dept(o.route[o.route.length - 1]);
     let tone = "";
@@ -1041,10 +1051,10 @@ document.querySelector(".toggle").onclick = (e) => {
     let html = `
     <section class="card head-card">
       <div>
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${APP.badge(o.status)} <span class="mono" style="color:var(--ink-3);font-size:13px">${o.id}</span></div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${APP.badge(o.status)} <span style="color:var(--ink-3);font-size:13px">${o.quyCach ? APP.esc(o.quyCach) + " · " : ""}Số chỉ thị ${APP.esc(o.chiThi || "—")}</span></div>
         <h2 style="margin-top:8px">${APP.esc(o.customer)}</h2>
         <div class="meta">
-          <span>Hàng<b>${APP.esc(o.item)}</b></span><span>Dòng hàng<b>${APP.esc(DB.product(o.line).name)}</b></span><span>Màu<b>${APP.esc(o.color)}</b></span>
+          <span>Hàng<b>${APP.esc(o.item)}</b></span><span>Dòng hàng<b>${APP.esc(DB.product(o.line).name)}</b></span>
           <span>Số lượng<b class="mono">${APP.qtyU(o.qty, o.unit)}</b></span>
           <span>Hạn giao<b class="mono">${APP.dateY(o.due)}</b></span>
           <span>Còn lại<b class="${o.daysLeft < 0 && o.status !== "done" ? "days neg" : ""}" style="text-align:left">${o.status === "done" ? "Đã xong" : o.daysLeft < 0 ? "Trễ " + -o.daysLeft + " ngày" : o.daysLeft + " ngày"}</b></span>
@@ -1056,7 +1066,7 @@ document.querySelector(".toggle").onclick = (e) => {
         <circle cx="55" cy="55" r="46" fill="none" stroke="var(--rule-2)" stroke-width="9"/>
         <circle cx="55" cy="55" r="46" fill="none" stroke="var(--thread)" stroke-width="9" stroke-dasharray="${(C * pct) / 100} ${C}" transform="rotate(-90 55 55)" stroke-linecap="round"/>
         <text x="55" y="56" text-anchor="middle" font-family="Be Vietnam Pro" font-size="24" font-weight="500" fill="var(--ink)">${pct}%</text>
-        <text x="55" y="74" text-anchor="middle" font-size="10" fill="var(--ink-3)">đã xong</text>
+        <text x="55" y="74" text-anchor="middle" font-size="10" fill="var(--ink-3)">cả đơn hàng</text>
       </svg>
     </section>
     <section class="card mt"><div class="flowbar">${o.route.map((id, i) => {
@@ -1099,17 +1109,22 @@ document.querySelector(".toggle").onclick = (e) => {
     document.getElementById("body").outerHTML = html;
   }
 
-}},"orders":{t:"\u0110\u01a1n h\u00e0ng \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .at { display: flex; flex-direction: column; gap: 4px; }\n  .at b { font-size: 13.5px; font-weight: 600; }\n",html:"<div id=\"app\">\n  <section class=\"card\">\n    <div class=\"filters\">\n      <label class=\"f\" style=\"flex:1;min-width:200px\">T\u00ecm m\u00e3 \u0111\u01a1n, kh\u00e1ch, t\u00ean h\u00e0ng<input id=\"q\" type=\"search\" placeholder=\"VD: Ph\u01b0\u01a1ng Nam, khuy b\u1ea5m\"></label>\n      <label class=\"f\">D\u00f2ng h\u00e0ng<select id=\"ln\"><option value=\"\">T\u1ea5t c\u1ea3 d\u00f2ng h\u00e0ng</option></select></label>\n      <label class=\"f\">Kh\u00e2u ch\u1eadm nh\u1ea5t<select id=\"st\"><option value=\"\">T\u1ea5t c\u1ea3 kh\u00e2u</option></select></label>\n      <button class=\"btn ghost\" id=\"exp\" type=\"button\">T\u1ea3i file Excel</button>\n    </div>\n    <div class=\"filters\" style=\"padding-top:10px\"><div class=\"chips\" id=\"chips\"></div></div>\n    <div class=\"tbl-wrap\">\n      <table class=\"stack\">\n        <thead><tr><th>M\u00e3 \u0111\u01a1n</th><th>Kh\u00e1ch h\u00e0ng \u00b7 h\u00e0ng</th><th class=\"n\">S\u1ed1 l\u01b0\u1ee3ng</th><th>H\u1ea1n giao</th><th>Kh\u00e2u ch\u1eadm nh\u1ea5t</th><th class=\"n\">\u0110\u00e3 xong</th><th>Tr\u1ea1ng th\u00e1i</th></tr></thead>\n        <tbody id=\"rows\"></tbody>\n      </table>\n    </div>\n    <div class=\"empty\" id=\"none\" hidden>Kh\u00f4ng c\u00f3 \u0111\u01a1n n\u00e0o kh\u1edbp b\u1ed9 l\u1ecdc. <button class=\"btn ghost\" id=\"clear\" type=\"button\">B\u1ecf l\u1ecdc</button></div>\n  </section>\n</div>",run:function(){
+}},"orders":{t:"B\u1ea3ng ti\u1ebfn \u0111\u1ed9 \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .board-wrap { overflow-x: auto; border-top: 1px solid var(--rule); }\n  table.board { border-collapse: separate; border-spacing: 0; min-width: 980px; }\n  .board th { position: sticky; top: 0; z-index: 2; background: #fafbfc; border-top: 0; padding: 10px 12px; font-size: 12.5px; }\n  .board th.k { text-align: left; min-width: 96px; white-space: nowrap; }\n  .board th.k i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }\n  .board td { padding: 12px; border-bottom: 1px solid var(--rule-2); vertical-align: middle; background: var(--card); }\n  .board .c-don { position: sticky; left: 0; z-index: 1; min-width: 220px; max-width: 250px; border-right: 1px solid var(--rule-2); padding-left: 22px; }\n  .board th.c-don { z-index: 3; background: #fafbfc; }\n  .board .ma { font-weight: 600; font-size: 14.5px; color: var(--ink); text-decoration: none; letter-spacing: -0.005em; }\n  .board .ma:hover { color: var(--thread); }\n  .tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 6px; background: var(--paper-2); color: var(--ink-2); font-size: 12px; font-weight: 500; line-height: 20px; vertical-align: 1px; }\n  .board .ct { display: block; font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }\n  .board .at { display: block; font-size: 13px; color: var(--thread); margin-top: 2px; }\n  .board .at.late { color: var(--red); }\n  .board .sl { font-weight: 500; white-space: nowrap; }\n  .board .sl small, .board .hg small { display: block; color: var(--ink-3); font-weight: 400; font-size: 12px; }\n  .board .hg { white-space: nowrap; font-weight: 500; }\n  .board .hg small.neg { color: var(--red); }\n  /* \u00f4 kh\u00e2u */\n  .cell { min-width: 96px; }\n  .ctop b { white-space: nowrap; }\n  .cell .ctop { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }\n  .cell .ctop b { font-weight: 600; }\n  .cell .ctop span { color: var(--ink-3); font-size: 12.5px; }\n  .cell .bar { margin-top: 7px; height: 5px; }\n  .cell .bar > b { background: var(--thread); }\n  td.cell.ok .ctop b { color: var(--green); }\n  td.cell.ok .bar > b { background: var(--green); }\n  td.cell.late { background: #fdf3f2; }\n  td.cell.late .bar > b { background: var(--red); }\n  td.cell.late .ctop b { color: var(--red); }\n  td.cell.zero .ctop b, td.cell.zero .ctop span { color: var(--ink-3); font-weight: 400; }\n  td.cell.na { color: #c3c6cb; font-size: 12.5px; text-align: center; background: repeating-linear-gradient(135deg, transparent 0 6px, #f6f7f9 6px 7px), var(--card); }\n  td.cell.wait { color: var(--ink-3); font-size: 12.5px; }\n  .board tr.grp td { background: var(--paper); padding: 9px 22px; font-size: 13px; color: var(--ink-2); border-bottom: 1px solid var(--rule); position: sticky; left: 0; }\n  .board tr.grp b { color: var(--ink); font-weight: 600; text-transform: uppercase; letter-spacing: .02em; margin-right: 6px; }\n  .board tr.row { cursor: pointer; }\n  .board tr.row:hover td { background: #fafbfc; }\n  .board tr.row:hover td.cell.late { background: #fbeceb; }\n  .legend { display: flex; gap: 16px; flex-wrap: wrap; padding: 0 22px 14px; font-size: 12.5px; color: var(--ink-3); }\n  .legend span::before { content: \"\"; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }\n  .legend .l1::before { background: var(--green); } .legend .l2::before { background: var(--thread); } .legend .l3::before { background: #f6d5d2; }\n  @media (max-width: 860px) {\n    .board .c-don { min-width: 190px; max-width: 200px; padding-left: 14px; }\n    .board tr.grp td { padding-left: 14px; }\n  }\n",html:"<div id=\"app\">\n  <section class=\"card\">\n    <div class=\"filters\">\n      <label class=\"f\" style=\"flex:1;min-width:200px\">T\u00ecm m\u00e3 \u0111\u01a1n, kh\u00e1ch, s\u1ed1 ch\u1ec9 th\u1ecb<input id=\"q\" type=\"search\" placeholder=\"VD: SMLPS-052V, Sao Mai, 2026120902\"></label>\n      <label class=\"f\">D\u00f2ng h\u00e0ng<select id=\"ln\"><option value=\"\">T\u1ea5t c\u1ea3 d\u00f2ng h\u00e0ng</option></select></label>\n      <label class=\"f\">\u0110ang \u1edf kh\u00e2u<select id=\"st\"><option value=\"\">T\u1ea5t c\u1ea3 kh\u00e2u</option></select></label>\n      <button class=\"btn ghost\" id=\"exp\" type=\"button\">T\u1ea3i file Excel</button>\n    </div>\n    <div class=\"filters\" style=\"padding-top:0\"><div class=\"chips\" id=\"chips\"></div></div>\n    <div class=\"legend\"><span class=\"l1\">Kh\u00e2u \u0111\u00e3 xong</span><span class=\"l2\">\u0110ang l\u00e0m \u0111\u00fang k\u1ebf ho\u1ea1ch</span><span class=\"l3\">Ch\u1eadm k\u1ebf ho\u1ea1ch ho\u1eb7c \u0111\u01a1n \u0111\u00e3 tr\u1ec5</span><span>\u00d4 g\u1ea1ch ch\u00e9o: \u0111\u01a1n kh\u00f4ng \u0111i qua kh\u00e2u n\u00e0y</span></div>\n    <div class=\"board-wrap\"><table class=\"board\"><thead id=\"head\"></thead><tbody id=\"rows\"></tbody></table></div>\n    <div class=\"empty\" id=\"none\" hidden>Kh\u00f4ng c\u00f3 \u0111\u01a1n n\u00e0o kh\u1edbp b\u1ed9 l\u1ecdc. <button class=\"btn ghost\" id=\"clear\" type=\"button\">B\u1ecf l\u1ecdc</button></div>\n  </section>\n</div>",run:function(){
   const me = APP.user();
-  const u = APP.shell({ title: "Đơn hàng", actions: me && APP.can.editOrder(me) ? `<a class="btn thread" href="#order-new">${APP.icon("plus")}<span>Tạo đơn</span></a>` : "" });
+  const u = APP.shell({ title: "Bảng tiến độ đơn hàng", actions: me && APP.can.editOrder(me) ? `<a class="btn thread" href="#order-new">${APP.icon("plus")}<span>Tạo đơn</span></a>` : "" });
   if (u) {
     const { ORDERS, DEPTS, PRODUCTS, STATUS } = DB;
-    DEPTS.forEach((d) => st.insertAdjacentHTML("beforeend", `<option value="${d.id}">${d.code} · ${APP.esc(d.name)}</option>`));
+    const cols = DEPTS.filter((d) => d.active !== false || ORDERS.some((o) => o.route.includes(d.id)));
+    cols.forEach((d) => st.insertAdjacentHTML("beforeend", `<option value="${d.id}">${d.code} · ${APP.esc(d.name)}</option>`));
     PRODUCTS.forEach((p) => ln.insertAdjacentHTML("beforeend", `<option value="${p.id}">${APP.esc(p.name)}</option>`));
     if (APP.qs("k")) st.value = APP.qs("k");
     let status = APP.qs("status") || "";
     const keys = ["", "late", "risk", "running", "confirming", "estimating", "new", "done"];
     const active = (o) => ["running", "risk", "late"].includes(o.status);
+    const esc = APP.esc;
+
+    head.innerHTML = `<tr><th class="c-don">Đơn hàng</th><th class="n">Số lượng</th><th>Hạn giao</th>${cols.map((d) => `<th class="k"><i style="background:${d.color}"></i>${esc(d.name)}</th>`).join("")}<th>Tình trạng</th></tr>`;
+
     function chips() {
       document.getElementById("chips").innerHTML = keys.map((k) => {
         const n = k ? ORDERS.filter((o) => o.status === k).length : ORDERS.length;
@@ -1118,40 +1133,63 @@ document.querySelector(".toggle").onclick = (e) => {
       }).join("");
     }
     document.getElementById("chips").onclick = (e) => { const b = e.target.closest(".chip"); if (!b) return; status = b.dataset.k; chips(); render(); };
+
     function list() {
       const t = q.value.trim().toLowerCase();
       return ORDERS.filter((o) => (!status || o.status === status)
-        && (!t || (o.id + " " + o.customer + " " + o.item).toLowerCase().includes(t))
+        && (!t || [o.id, o.ma, o.customer, o.item, o.chiThi, o.quyCach].join(" ").toLowerCase().includes(t))
         && (!ln.value || o.line === ln.value)
-        && (!st.value || (o.curDept == st.value && active(o))))
-        .sort((a, b) => (a.status === "done") - (b.status === "done") || a.due - b.due);
+        && (!st.value || (o.curDept == st.value && active(o))));
     }
+
+    function cell(o, d) {
+      const i = o.route.indexOf(d.id);
+      if (i < 0) return `<td class="cell na" title="Đơn này không đi qua ${esc(d.name)}">—</td>`;
+      if (o.preState) return `<td class="cell wait">Chưa bắt đầu</td>`;
+      const v = o.done[i], p = Math.min(100, Math.round((v / o.qty) * 100));
+      const behind = p < 100 && (o.status === "late" || (o.pct[i] != null && o.pct[i] < 90) || (o.status === "risk" && i >= o.stage - 1));
+      const cls = p >= 100 ? "ok" : behind ? "late" : v === 0 ? "zero" : "";
+      return `<td class="cell ${cls}" title="${esc(d.name)}: ${APP.fmt(v)} / ${APP.fmt(o.qty)} ${esc(o.unit)}${o.pct[i] != null ? ` · đạt ${o.pct[i]}% kế hoạch` : ""}">
+        <div class="ctop"><b>${p >= 100 ? "✓" : APP.short(v)}</b><span>${p}%</span></div><div class="bar"><b style="width:${p}%"></b></div></td>`;
+    }
+
     function render() {
       const l = list();
       none.hidden = !!l.length;
-      rows.innerHTML = l.map((o) => {
-        const d = DB.dept(o.curDept);
-        return `
-        <tr class="link" data-id="${o.id}">
-          <td class="head" data-l="Mã đơn"><a class="id" href="#order?id=${o.id}">${o.id}</a><span class="sub">tạo ${APP.date(o.created)}</span></td>
-          <td data-l="Khách hàng"><span>${APP.esc(o.customer)}<span class="sub">${APP.esc(o.item)} · ${APP.esc(o.color)}</span></span></td>
-          <td class="n" data-l="Số lượng">${APP.fmt(o.qty)}<span class="sub">${APP.esc(o.unit)}</span></td>
-          <td data-l="Hạn giao"><span class="mono">${APP.date(o.due)}</span> <small class="days ${o.daysLeft < 0 && o.status !== "done" ? "neg" : ""}" style="font-weight:500">${o.status === "done" ? "" : o.daysLeft < 0 ? "trễ " + -o.daysLeft + " ngày" : "còn " + o.daysLeft + " ngày"}</small></td>
-          <td data-l="Khâu chậm nhất">${o.preState ? `<span class="sub" style="display:inline">${o.preState === "confirming" ? "Chờ quản lý chốt" : "Chờ các khâu ước tính"}</span>` : o.status === "done" ? `<span class="sub" style="display:inline">Đã xong</span>` : `<span class="at"><b>${d.code} · ${APP.esc(d.name)} <span style="font-weight:400;color:var(--ink-3)">${Math.round(o.done[o.stage - 1] / o.qty * 100)}%</span></b>${APP.holes(o)}</span>`}</td>
-          <td class="n" data-l="Đã xong">${Math.round((o.finished / o.qty) * 100)}%<span class="sub">${APP.fmt(o.finished)}</span></td>
-          <td data-l="Trạng thái">${APP.badge(o.status)}</td>
-        </tr>`;
+      // gom theo khách; nhóm có đơn gấp nhất lên trước
+      const groups = {};
+      l.forEach((o) => (groups[o.customer] = groups[o.customer] || []).push(o));
+      const urg = (o) => (o.status === "done" ? 9e15 : o.due.getTime());
+      const names = Object.keys(groups).sort((a, b) => Math.min(...groups[a].map(urg)) - Math.min(...groups[b].map(urg)));
+      rows.innerHTML = names.map((c) => {
+        const g = groups[c].sort((a, b) => urg(a) - urg(b));
+        const total = g.reduce((s, o) => s + o.qty, 0);
+        return `<tr class="grp"><td colspan="${cols.length + 4}"><b>${esc(c)}</b>${g.length} đơn hàng · ${APP.short(total)}</td></tr>` + g.map((o) => {
+          const late = o.daysLeft < 0 && o.status !== "done";
+          return `<tr class="row" data-id="${o.id}">
+            <td class="c-don"><a class="ma" href="#order?id=${o.id}">${esc(APP.title(o))}</a>${o.quyCach ? `<span class="tag">${esc(o.quyCach)}</span>` : ""}
+              <span class="ct">Số chỉ thị ${esc(o.chiThi || "—")}</span>
+              <span class="at ${o.status === "late" || o.status === "risk" ? "late" : ""}">${APP.where(o)}</span></td>
+            <td class="n sl">${APP.short(o.qty)}<small>${esc(o.unit)}</small></td>
+            <td class="hg">${APP.date(o.due)}<small class="${late ? "neg" : ""}">${o.status === "done" ? "đã giao" : late ? "trễ " + -o.daysLeft + " ngày" : "còn " + o.daysLeft + " ngày"}</small></td>
+            ${cols.map((d) => cell(o, d)).join("")}
+            <td>${APP.badge(o.status === "late" ? "late" : o.status)}</td>
+          </tr>`;
+        }).join("");
       }).join("");
     }
-    rows.onclick = (e) => { const tr = e.target.closest("tr"); if (tr && !e.target.closest("a")) location.href = "#order?id=" + tr.dataset.id; };
+    rows.onclick = (e) => { const tr = e.target.closest("tr.row"); if (tr && !e.target.closest("a")) location.href = "#order?id=" + tr.dataset.id; };
     [q, st, ln].forEach((el) => el.addEventListener("input", render));
     clear.onclick = () => { q.value = ""; st.value = ""; ln.value = ""; status = ""; chips(); render(); };
     exp.onclick = () => {
-      const csv = ["Mã đơn,Khách hàng,Dòng hàng,Tên hàng,Màu,Số lượng,Đơn vị,Hạn giao,Đang ở khâu,Đã xong,Trạng thái",
-        ...list().map((o) => [o.id, o.customer, DB.product(o.line).name, o.item, o.color, o.qty, o.unit, APP.dateY(o.due), o.preState ? "" : DB.dept(o.curDept).name, o.finished, STATUS[o.status].label].map((x) => `"${String(x).replace(/"/g, '""')}"`).join(","))].join("\n");
+      const csv = [["Khách hàng", "Mã đơn", "Quy cách", "Số chỉ thị", "Số lượng", "Đơn vị", "Hạn giao", ...cols.map((d) => d.name + " (đã làm)"), ...cols.map((d) => d.name + " (%)"), "Đang ở", "Cả đơn hàng (%)", "Tình trạng"].join(","),
+        ...list().map((o) => [o.customer, APP.title(o), o.quyCach, o.chiThi, o.qty, o.unit, APP.dateY(o.due),
+          ...cols.map((d) => { const i = o.route.indexOf(d.id); return i < 0 ? "" : o.done[i]; }),
+          ...cols.map((d) => { const i = o.route.indexOf(d.id); return i < 0 ? "" : Math.min(100, Math.round(o.done[i] / o.qty * 100)); }),
+          o.preState ? "" : DB.dept(o.curDept).name, o.preState ? "" : o.overall, STATUS[o.status].label].map((x) => `"${String(x ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
-      a.download = "don-hang.csv"; a.click();
+      a.download = "bang-tien-do.csv"; a.click();
       APP.toast("Đã tải " + list().length + " đơn (mở bằng Excel)", "ok");
     };
     chips(); render();
@@ -1171,7 +1209,7 @@ document.querySelector(".toggle").onclick = (e) => {
     if (!cur) {
       sheet.outerHTML = `<section class="card"><div class="empty">${APP.icon("check")}<br>Không có đơn nào đang chờ lập kế hoạch.<br><a class="btn ghost" style="margin-top:14px" href="#orders">Xem danh sách đơn</a></div></section>`;
     } else {
-      pick.innerHTML = queue.map((o) => `<a href="#plan?id=${o.id}" class="${o === cur ? "on" : ""}"><b>${o.id}</b> ${APP.badge(o.status)}<small>${APP.esc(o.customer)}</small><small>${APP.qtyU(o.qty, o.unit)} · hạn ${APP.date(o.due)}</small>${waitingMe(o) ? `<span class="me-flag">● Đang chờ anh/chị</span>` : ""}</a>`).join("");
+      pick.innerHTML = queue.map((o) => `<a href="#plan?id=${o.id}" class="${o === cur ? "on" : ""}"><b>${APP.esc(APP.title(o))}</b> ${APP.badge(o.status)}<small>${APP.esc(o.customer)}</small><small>${APP.qtyU(o.qty, o.unit)} · hạn ${APP.date(o.due)}</small>${waitingMe(o) ? `<span class="me-flag">● Đang chờ anh/chị</span>` : ""}</a>`).join("");
 
       const editable = !!cur.preState;
       const rows = cur.plan.map((p, i) => ({ dept: p.dept, estimate: p.estimate ?? null, days: p.days ?? null, lag: p.lag ?? i * 2 }));
@@ -1200,7 +1238,7 @@ document.querySelector(".toggle").onclick = (e) => {
         const over = end > daysLeft;
         const route = cur.route.map((id) => DB.dept(id).code + " " + APP.esc(DB.dept(id).name)).join(` <i>→</i> `);
         sheet.innerHTML = `
-          <header><h2>${cur.id} · ${APP.esc(cur.item)}</h2><small>${APP.esc(cur.customer)} · ${APP.qtyU(cur.qty, cur.unit)} · còn ${daysLeft} ngày đến hạn</small></header>
+          <header><h2>${APP.esc(APP.title(cur))}${cur.quyCach ? " · " + APP.esc(cur.quyCach) : ""}</h2><small>${APP.esc(cur.customer)} · ${APP.qtyU(cur.qty, cur.unit)} · còn ${daysLeft} ngày đến hạn</small></header>
           <div class="body" style="padding-bottom:4px">
             <div class="route"><b>Quy trình ${APP.esc(DB.product(cur.line).name)}:</b> ${route}</div>
             <p class="note" style="margin:12px 0 0">${editable
