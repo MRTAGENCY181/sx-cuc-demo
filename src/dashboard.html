@@ -3,86 +3,112 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tổng quan · Xưởng Cúc</title>
+<title>Tổng quan · Sổ Tiến Độ</title>
 <link rel="stylesheet" href="assets/app.css">
+<style>
+  .todo { list-style: none; margin: 0; padding: 0; }
+  .todo li a { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--rule-2); text-decoration: none; }
+  .todo li:last-child a { border-bottom: 0; }
+  .todo li a:hover { background: #f4eee2; }
+  .todo .n { font: 600 22px var(--serif); text-align: center; border-radius: 8px; padding: 4px 0; }
+  .todo .n.red { background: var(--red-soft); color: var(--red); } .todo .n.brass { background: var(--brass-soft); color: #7c5719; } .todo .n.ok { background: var(--green-soft); color: var(--green); }
+  .todo small { display: block; color: var(--ink-3); font-size: 13px; }
+  .todo .go { color: var(--ink-3); }
+</style>
 </head>
 <body>
 <div id="app">
-  <section class="grid g-4" id="kpis"></section>
+  <section class="grid g-2">
+    <div class="card"><header><h2>Việc cần xử lý</h2><small>Bấm vào từng dòng để làm</small></header><ul class="todo" id="todo"></ul></div>
+    <section class="grid" id="kpis" style="grid-template-columns:1fr 1fr;gap:12px"></section>
+  </section>
 
   <section class="card mt">
-    <header><h2>Đơn đang ở khâu nào</h2><small>Số đơn đang chạy tại mỗi khâu · sợi chỉ đỏ là luồng bàn giao</small></header>
+    <header><h2>Đơn đang chờ khâu nào</h2><small>Số đơn mà khâu đó đang chậm nhất · bấm để xem</small></header>
     <div class="body"><div class="pipeline" id="pipe"></div></div>
   </section>
 
-  <section class="grid g-2 mt">
+  <section class="grid g-2 mt" style="align-items:start">
     <div class="card stitch">
-      <header><h2>Đơn có nguy cơ trễ</h2><small id="riskCount"></small></header>
+      <header><h2>Đơn trễ hoặc có nguy cơ trễ</h2><small id="riskCount"></small></header>
       <ul class="risk-list" id="risk"></ul>
     </div>
     <div class="card">
-      <header><h2>% đạt kế hoạch hôm qua</h2><small>Thực tế / kế hoạch ngày</small></header>
+      <header><h2>Hôm qua các khâu đạt bao nhiêu</h2><small>Làm được / kế hoạch</small></header>
       <div id="depts" style="padding:8px 0"></div>
     </div>
   </section>
 
   <section class="card mt">
-    <header><h2>Sản lượng hoàn thành Khâu 5, 14 ngày</h2><small><span class="dot" style="color:var(--ink)"></span> Thực tế &nbsp; <span class="dot" style="color:var(--thread)"></span> Kế hoạch</small></header>
-    <div class="body"><svg class="spark" id="chart" viewBox="0 0 700 160" preserveAspectRatio="none" role="img" aria-label="Biểu đồ sản lượng Khâu 5 theo ngày"></svg>
+    <header><h2>Toàn xưởng đạt kế hoạch theo ngày</h2><small>14 ngày gần nhất · vạch đỏ là 100%</small></header>
+    <div class="body"><svg class="spark" id="chart" style="height:auto" viewBox="0 0 700 160" role="img" aria-label="Phần trăm đạt kế hoạch toàn xưởng theo ngày"></svg>
       <div id="chartAxis" style="display:flex;justify-content:space-between;font:12px var(--mono);color:var(--ink-3);margin-top:6px"></div></div>
   </section>
 </div>
 <script src="assets/data.js"></script>
 <script src="assets/app.js"></script>
 <script>
+  const me = APP.user();
   const u = APP.shell({ title: "Tổng quan sản xuất", allow: (u) => u.role !== "dept",
-    actions: `<a class="btn ghost" href="orders.html">${APP.icon("orders")}<span>Tất cả đơn</span></a>` + (APP.can.editOrder(APP.user()) ? `<a class="btn thread" href="order-new.html">${APP.icon("plus")}<span>Tạo đơn</span></a>` : "") });
+    actions: `<a class="btn ghost" href="orders.html">${APP.icon("orders")}<span>Tất cả đơn</span></a>` + (me && APP.can.editOrder(me) ? `<a class="btn thread" href="order-new.html">${APP.icon("plus")}<span>Tạo đơn</span></a>` : "") });
   if (u) {
-    const { ORDERS, DEPTS, TODAY, DAY } = DB;
+    const { ORDERS, DEPTS, TODAY, DAY, same } = DB;
     const active = ORDERS.filter((o) => ["running", "risk", "late"].includes(o.status));
     const risk = ORDERS.filter((o) => o.status === "risk" || o.status === "late").sort((a, b) => a.daysLeft - b.daysLeft);
-    const same = (a, b) => a.toDateString() === b.toDateString();
-    const yest = new Date(TODAY - DAY);
-    const k5Today = ORDERS.reduce((s, o) => s + (o.daily[5] || []).filter((x) => same(x.date, TODAY)).reduce((a, x) => a + x.actual, 0), 0);
-    const remaining = active.reduce((s, o) => s + o.qty - o.finished, 0);
+    const soon = active.filter((o) => o.daysLeft >= 0 && o.daysLeft <= 7);
+    const waitConfirm = ORDERS.filter((o) => o.preState === "confirming");
+    const waitEst = ORDERS.filter((o) => o.preState === "new" || o.preState === "estimating");
+    const notEntered = DEPTS.map((d) => ({ d, n: ORDERS.filter((o) => APP.needsEntry(o, d.id)).length })).filter((x) => x.n);
+
+    const T = [];
+    if (risk.length) T.push(["red", risk.length, "đơn trễ hoặc có nguy cơ trễ", "Xem đơn nào và đang kẹt ở khâu nào", "orders.html?status=" + (risk.some((o) => o.status === "late") ? "late" : "risk")]);
+    if (APP.can.confirm(u) && waitConfirm.length) T.push(["brass", waitConfirm.length, "đơn chờ anh/chị chốt kế hoạch", "Các khâu đã ước tính xong", "plan.html?id=" + waitConfirm[0].id]);
+    if (waitEst.length) T.push(["brass", waitEst.length, "đơn đang chờ các khâu ước tính", u.role === "marketing" ? "Xưởng chưa báo được ngày xong" : "Nhắc các khâu ghi số ngày", "orders.html?status=estimating"]);
+    if (APP.can.confirm(u) && notEntered.length) T.push(["brass", notEntered.length, "khâu chưa nhập đủ sản lượng hôm nay", notEntered.map((x) => `${x.d.code} còn ${x.n} đơn`).join(" · "), "departments.html?k=" + notEntered[0].d.id]);
+    if (soon.length) T.push(["ok", soon.length, "đơn phải giao trong 7 ngày tới", soon.slice(0, 3).map((o) => o.customer).join(", ") + (soon.length > 3 ? "…" : ""), "orders.html?status=running"]);
+    todo.innerHTML = T.length ? T.map(([c, n, t, s, h]) => `<li><a href="${h}"><span class="n ${c}">${n}</span><span><b>${t}</b><small>${APP.esc(s)}</small></span><span class="go">${APP.icon("arrow")}</span></a></li>`).join("")
+      : `<li class="empty">Không có việc gì đang chờ. Mọi đơn đang chạy đúng kế hoạch.</li>`;
 
     kpis.innerHTML = [
-      ["Đơn đang sản xuất", active.length, `${ORDERS.filter((o) => ["new", "estimating", "confirming"].includes(o.status)).length} đơn chờ kế hoạch`, "teal"],
-      ["Có nguy cơ trễ", ORDERS.filter((o) => o.status === "risk").length, "Dự báo không kịp hạn giao", "amber", true],
-      ["Đã trễ hạn", ORDERS.filter((o) => o.status === "late").length, "Quá hạn, chưa xong Khâu 5", "red", true],
-      ["Cúc còn phải làm", APP.short(remaining), `Hôm nay K5 xong ${APP.fmt(k5Today)} cúc`, "ink"],
-    ].map(([l, v, s, c, a]) => `<div class="card kpi ${a && v ? "alert" : ""}"><small><span class="dot" style="color:var(--${c === "ink" ? "ink-3" : c})"></span>${l}</small><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+      ["Đơn đang sản xuất", active.length, `${waitEst.length + waitConfirm.length} đơn đang lập kế hoạch`, "teal"],
+      ["Có nguy cơ trễ", ORDERS.filter((o) => o.status === "risk").length, "Dự báo không kịp hạn", "amber", true],
+      ["Đã trễ hạn", ORDERS.filter((o) => o.status === "late").length, "Quá hạn mà chưa xong", "red", true],
+      ["Đã hoàn thành", ORDERS.filter((o) => o.status === "done").length, "Đơn xong tất cả các khâu", "green"],
+    ].map(([l, v, s, c, a]) => `<div class="card kpi ${a && v ? "alert" : ""}"><small><span class="dot" style="color:var(--${c})"></span>${l}</small><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
 
-    pipe.innerHTML = DEPTS.map((d, i) => {
-      const n = active.filter((o) => o.stage === i + 1).length;
-      return `<a class="stage" href="departments.html?k=${d.id}" style="text-decoration:none"><div class="btnc">${d.code}</div><b>${d.name.replace(" (chờ đặt tên)", "")}</b><span class="cnt">${n}</span><small>đơn</small></a>`;
+    pipe.style.gridTemplateColumns = `repeat(${DEPTS.length}, minmax(72px, 1fr))`;
+    pipe.innerHTML = DEPTS.map((d) => {
+      const n = active.filter((o) => o.curDept === d.id).length;
+      return `<a class="stage" href="orders.html?k=${d.id}" style="text-decoration:none"><div class="btnc">${d.code}</div><b>${APP.esc(d.name)}</b><span class="cnt">${n}</span><small>đơn</small></a>`;
     }).join("");
 
     riskCount.textContent = risk.length + " đơn";
-    const risk_ = risk.slice(0, 6);
-    document.getElementById("risk").innerHTML = risk_.length ? risk_.map((o) => `
+    document.getElementById("risk").innerHTML = risk.length ? risk.slice(0, 6).map((o) => `
       <li><span>${APP.holes(o)}</span>
-        <a href="order.html?id=${o.id}" style="text-decoration:none"><span class="id">${o.id}</span> ${APP.badge(o.status)}<span class="sub" style="display:block;color:var(--ink-3);font-size:13px">${APP.esc(o.customer)} · K5 ${APP.fmt(o.finished)}/${APP.short(o.qty)}</span></a>
-        <span class="days ${o.daysLeft < 0 ? "neg" : ""}">${o.daysLeft < 0 ? "trễ " + -o.daysLeft : "còn " + o.daysLeft} ngày<br><small style="color:var(--ink-3);font-weight:400">${APP.date(o.due)}</small></span></li>`).join("") : `<li class="empty">Không có đơn nào có nguy cơ trễ.</li>`;
+        <a href="order.html?id=${o.id}" style="text-decoration:none"><span class="id">${o.id}</span> ${APP.badge(o.status)}<span class="sub" style="display:block;color:var(--ink-3);font-size:13px">${APP.esc(o.customer)} · chậm ở ${DB.dept(o.curDept).code} ${APP.esc(DB.dept(o.curDept).name)}</span></a>
+        <span class="days ${o.daysLeft < 0 ? "neg" : ""}">${o.daysLeft < 0 ? "trễ " + -o.daysLeft : "còn " + o.daysLeft} ngày<br><small style="color:var(--ink-3);font-weight:400">${APP.date(o.due)}</small></span></li>`).join("") : `<li class="empty">Không có đơn nào trễ.</li>`;
 
+    const yest = new Date(TODAY - DAY);
     depts.innerHTML = DEPTS.map((d) => {
       let p = 0, a = 0;
       ORDERS.forEach((o) => (o.daily[d.id] || []).filter((x) => same(x.date, yest)).forEach((x) => { p += x.plan; a += x.actual; }));
       const pc = p ? Math.round((a / p) * 100) : null;
-      return `<div class="dept-row"><span class="code" style="background:${d.color}">${d.code}</span>
-        <div><b style="font-size:14px">${d.name}</b><div class="bar" style="margin-top:6px"><b style="width:${Math.min(pc || 0, 100)}%;background:${pc >= 100 ? "var(--green)" : pc >= 90 ? "var(--amber)" : "var(--red)"}"></b></div>
-        <small style="color:var(--ink-3);font-family:var(--mono);font-size:12px">${APP.fmt(a)} / ${APP.fmt(p)}</small></div>
-        <span class="pct ${APP.pctCls(pc)}" style="text-align:center">${pc == null ? "—" : pc + "%"}</span></div>`;
+      return `<a class="dept-row" href="departments.html?k=${d.id}" style="text-decoration:none"><span class="code" style="background:${d.color}">${d.code}</span>
+        <div><b style="font-size:14px">${APP.esc(d.name)}</b><div class="bar" style="margin-top:6px"><b style="width:${Math.min(pc || 0, 100)}%;background:${pc >= 100 ? "var(--green)" : pc >= 90 ? "var(--amber)" : "var(--red)"}"></b></div>
+        <small style="color:var(--ink-3);font-family:var(--mono);font-size:12px">${p ? APP.fmt(a) + " / " + APP.fmt(p) : "Hôm qua không có việc"}</small></div>
+        <span class="pct ${APP.pctCls(pc)}" style="text-align:center">${pc == null ? "—" : pc + "%"}</span></a>`;
     }).join("");
 
-    // chart
+    // % đạt kế hoạch toàn xưởng (không cộng số lượng khác đơn vị)
     const days = [...Array(14)].map((_, i) => new Date(TODAY - (13 - i) * DAY));
-    const act = days.map((dd) => ORDERS.reduce((s, o) => s + (o.daily[5] || []).filter((x) => same(x.date, dd)).reduce((a, x) => a + x.actual, 0), 0));
-    const pln = days.map((dd) => ORDERS.reduce((s, o) => s + (o.daily[5] || []).filter((x) => same(x.date, dd)).reduce((a, x) => a + x.plan, 0), 0));
-    const max = Math.max(...act, ...pln, 1) * 1.1, W = 700, H = 160, bw = W / 14;
-    chart.innerHTML = [0.25, 0.5, 0.75].map((g) => `<line x1="0" x2="${W}" y1="${H * g}" y2="${H * g}" stroke="#e0d7c6" stroke-dasharray="2 4"/>`).join("") +
-      act.map((v, i) => `<rect x="${i * bw + bw * 0.22}" y="${H - (v / max) * H}" width="${bw * 0.56}" height="${(v / max) * H}" rx="3" fill="var(--ink)"><title>${APP.date(days[i])}: ${APP.fmt(v)} cúc</title></rect>`).join("") +
-      `<polyline fill="none" stroke="var(--thread)" stroke-width="2.5" stroke-dasharray="6 4" points="${pln.map((v, i) => `${i * bw + bw / 2},${H - (v / max) * H}`).join(" ")}"/>`;
+    const pcs = days.map((dd) => {
+      let p = 0, a = 0;
+      ORDERS.forEach((o) => Object.values(o.daily).forEach((rows) => rows.filter((x) => same(x.date, dd)).forEach((x) => { p += x.plan ? 1 : 0; a += x.plan ? Math.min(x.actual / x.plan, 1.5) : 0; })));
+      return p ? Math.round((a / p) * 100) : null;
+    });
+    const max = 130, W = 700, H = 160, bw = W / 14, y = (v) => H - (v / max) * H;
+    chart.innerHTML = `<line x1="0" x2="${W}" y1="${y(100)}" y2="${y(100)}" stroke="var(--thread)" stroke-width="2" stroke-dasharray="6 4"/>` +
+      pcs.map((v, i) => v == null ? "" : `<rect x="${i * bw + bw * 0.22}" y="${y(v)}" width="${bw * 0.56}" height="${H - y(v)}" rx="3" fill="${v >= 100 ? "var(--green)" : v >= 90 ? "var(--amber)" : "var(--ink)"}"><title>${APP.date(days[i])}: đạt ${v}% kế hoạch</title></rect><text x="${i * bw + bw / 2}" y="${Math.max(12, y(v) - 5)}" text-anchor="middle" font-size="11" font-family="JetBrains Mono" fill="var(--ink-2)">${v}%</text>`).join("");
     chartAxis.innerHTML = days.filter((_, i) => i % 2 === 0).map((x) => `<span>${APP.date(x)}</span>`).join("");
   }
 </script>

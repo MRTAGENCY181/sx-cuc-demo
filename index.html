@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Xưởng Cúc</title>
+<title>Sổ Tiến Độ</title>
 <style>@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Lora:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap");
 
 :root {
@@ -129,7 +129,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 600; letter-spacing: -.01em
 /* button-holes progress */
 .holes { display: inline-flex; gap: 5px; vertical-align: middle; }
 .holes i { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--ink-3); background: conic-gradient(var(--ink) var(--p), transparent 0); }
-.holes i.full { background: var(--ink); border-color: var(--ink); }
+.holes i.full { background: var(--green); border-color: var(--green); }
 .holes i.part { border-color: var(--ink); }
 
 /* tables */
@@ -142,7 +142,7 @@ tbody tr { transition: background .12s; }
 tbody tr.link { cursor: pointer; }
 tbody tr.link:hover { background: #f4eee2; }
 td .sub { display: block; color: var(--ink-3); font-size: 12.5px; }
-.id { font: 600 13px var(--mono); color: var(--ink); text-decoration: none; }
+.id { font: 600 13px var(--mono); color: var(--ink); text-decoration: none; white-space: nowrap; }
 .pct { font: 600 13px var(--mono); padding: 2px 8px; border-radius: 4px; }
 .pct.ok { color: var(--green); background: var(--green-soft); }
 .pct.warn { color: #8d4f05; background: var(--amber-soft); }
@@ -231,14 +231,36 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--thread); ou
   .card > header, .card .body, .filters { padding-left: 14px; padding-right: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ===== bổ sung 22/12: chấm việc chờ, làm lại dữ liệu, thông báo ===== */
+.nav a { position: relative; }
+.pend { margin-left: auto; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--thread); color: #fff; font: 600 12px/22px var(--mono); text-align: center; font-style: normal; }
+.tabbar a { position: relative; }
+.tabbar .pend { position: absolute; top: 2px; left: 54%; margin: 0; min-width: 18px; height: 18px; font-size: 11px; line-height: 18px; padding: 0 5px; }
+.reset { display: flex; align-items: center; gap: 10px; background: none; border: 1px dashed rgba(233, 227, 214, .25); color: #a9a294; border-radius: 8px; padding: 8px 12px; margin: 10px 0 12px; font: 500 13px var(--sans); cursor: pointer; min-height: 40px; }
+.reset:hover { color: #fff; border-color: rgba(233, 227, 214, .5); }
+.reset .ic { width: 16px; height: 16px; }
+.nav { overflow-y: auto; }
+.toast.ok { background: var(--green); }
+.toast.bad { background: var(--red); }
+.empty .ic { width: 28px; height: 28px; color: var(--green); }
+a.dept-row:hover { background: #f4eee2; }
+.pipeline { overflow-x: auto; }
+.pipeline .stage b { overflow-wrap: anywhere; }
+@media (max-width: 860px) { .pipeline { grid-template-columns: none; } }
+[hidden] { display: none !important; }
 </style>
 <style id="pagecss"></style>
-<script>/* Mock data — Hệ thống quản lý tiến độ sản xuất cúc áo.
-   Mọi số liệu sinh ngẫu nhiên có seed, ổn định giữa các lần tải. */
+<script>/* Dữ liệu mẫu + lưu trong trình duyệt — Sổ tiến độ sản xuất.
+   Xưởng làm nhiều dòng hàng; mỗi dòng hàng đi qua một chuỗi khâu riêng (quy trình).
+   Mọi thao tác (tạo đơn, ước tính, chốt, nhập sản lượng, cài đặt) ghi vào localStorage. */
 (function () {
-  const TODAY = new Date(2026, 11, 22); // 22/12/2026
+  const TODAY = new Date(2026, 11, 22); // 22/12/2026 — ngày cố định của bản demo
   const DAY = 86400000;
+  const KEY = "sx_db_v2";
   const d = (off) => new Date(TODAY.getTime() + off * DAY);
+  const sum = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
+  const same = (a, b) => a.toDateString() === b.toDateString();
 
   function rng(seed) {
     return function () {
@@ -249,12 +271,25 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--thread); ou
     };
   }
 
-  const DEPTS = [
-    { id: 1, code: "K1", name: "Ép phôi", lead: "Trần Văn Hùng", color: "#B5452B" },
-    { id: 2, code: "K2", name: "Tiện & khoan lỗ", lead: "Lê Thị Mai", color: "#C78A2C" },
-    { id: 3, code: "K3", name: "Mài bóng", lead: "Phạm Quốc Bảo", color: "#4F7A5A" },
-    { id: 4, code: "K4", name: "Khâu 4 (chờ đặt tên)", lead: "Nguyễn Thu Hà", color: "#3D6A8C" },
-    { id: 5, code: "K5", name: "Khâu 5 (chờ đặt tên)", lead: "Đỗ Minh Khang", color: "#5B4E7A" },
+  const COLORS = ["#B5452B", "#C78A2C", "#4F7A5A", "#3D6A8C", "#5B4E7A", "#7A5B3D", "#2F6670", "#8C3D63"];
+
+  const SEED_DEPTS = [
+    { id: 1, code: "K1", name: "Tạo phôi", lead: "Trần Văn Hùng" },
+    { id: 2, code: "K2", name: "Định hình", lead: "Lê Thị Mai" },
+    { id: 3, code: "K3", name: "Khắc laser", lead: "Phạm Quốc Bảo" },
+    { id: 4, code: "K4", name: "Mạ, nhuộm màu", lead: "Nguyễn Thu Hà" },
+    { id: 5, code: "K5", name: "Mài bóng", lead: "Đỗ Minh Khang" },
+    { id: 6, code: "K6", name: "Kiểm hàng, đóng gói", lead: "Bùi Thị Lan" },
+  ].map((x, i) => ({ ...x, color: COLORS[i] }));
+
+  // Dòng hàng: tên, đơn vị tính, quy trình (các khâu theo thứ tự)
+  const SEED_PRODUCTS = [
+    { id: "P1", name: "Cúc nhựa", unit: "cái", route: [1, 2, 5, 6] },
+    { id: "P2", name: "Cúc khắc logo", unit: "cái", route: [1, 2, 3, 5, 6] },
+    { id: "P3", name: "Cúc kim loại", unit: "cái", route: [1, 2, 4, 5, 6] },
+    { id: "P4", name: "Khuy bấm, đinh tán", unit: "bộ", route: [1, 2, 4, 6] },
+    { id: "P5", name: "Khoá, móc kim loại", unit: "cái", route: [1, 2, 4, 6] },
+    { id: "P6", name: "Nhãn cao su in logo", unit: "cái", route: [1, 3, 6] },
   ];
 
   const STATUS = {
@@ -267,149 +302,193 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--thread); ou
     done: { label: "Hoàn thành", tone: "green" },
   };
 
-  const USERS = [
-    { username: "admin", password: "admin123", name: "Quản trị hệ thống", role: "admin", dept: null },
-    { username: "quanly", password: "123456", name: "Vũ Đức Thành", role: "manager", dept: null },
-    { username: "marketing", password: "123456", name: "Hoàng Ngọc Lan", role: "marketing", dept: null },
-    ...DEPTS.map((x) => ({ username: "phong" + x.id, password: "123456", name: x.lead, role: "dept", dept: x.id, canView: x.id === 2 ? [1, 3] : [] })),
-  ];
-
-  const ROLES = {
-    admin: "Quản trị viên",
-    manager: "Quản lý sản xuất",
-    marketing: "Marketing",
-    dept: "Phòng sản xuất",
-  };
+  const ROLES = { admin: "Quản trị viên", manager: "Quản lý sản xuất", marketing: "Marketing", dept: "Phòng sản xuất" };
 
   const SEED_ORDERS = [
-    ["Công ty May Phương Nam", "Cúc nhựa 4 lỗ 18L", "Trắng ngà", 1200000, -16, 9, null, 0.7],
-    ["Thời trang Hạ Long", "Cúc sừng giả 2 lỗ 24L", "Nâu cà phê", 600000, -12, 4, null],
-    ["Garment Tân Bình", "Cúc polyester 4 lỗ 20L", "Xanh navy", 900000, -20, -1, null, 0.62],
-    ["Xưởng Sơ mi An Phú", "Cúc trai giả 18L", "Ngọc trai", 450000, -9, 12, null],
-    ["May Việt Tiến Đông", "Cúc nhựa chân 28L", "Đen bóng", 750000, -14, 3, null],
-    ["Công ty Đồng Phục Sao Mai", "Cúc 4 lỗ khắc logo 20L", "Xanh rêu", 300000, -24, -6, null],
-    ["Thời trang Lụa Hà Đông", "Cúc bọc vải 16L", "Đỏ đô", 200000, -7, 15, null],
-    ["Garment Bình Dương 3", "Cúc nhựa 4 lỗ 16L", "Trắng", 1500000, -11, 10, null, 0.72],
-    ["Công ty Jean Miền Tây", "Cúc kim loại giả 27L", "Đồng cổ", 500000, -27, -4, null, 0.5],
-    ["May Mặc Hòa Bình", "Cúc 2 lỗ 22L", "Xám tro", 350000, -3, 20, null],
-    ["Thời trang Trẻ Gen Z", "Cúc nhựa trong 18L", "Trong suốt", 800000, 0, 24, "confirming"],
-    ["Đồng phục Học đường Minh Anh", "Cúc 4 lỗ 20L", "Trắng", 650000, 0, 28, "estimating"],
-    ["Công ty Áo khoác Bắc Ninh", "Cúc chân 30L", "Đen mờ", 400000, 0, 31, "new"],
-    ["Xưởng Vest Hàng Đào", "Cúc sừng 4 lỗ 24L", "Nâu đậm", 250000, -30, -9, null],
+    // khách, dòng hàng, tên hàng / quy cách, màu, số lượng, bắt đầu (ngày so với hôm nay), hạn, trạng thái chờ, tốc độ
+    ["Công ty May Phương Nam", "P1", "Cúc nhựa 4 lỗ 18L", "Trắng ngà", 1200000, -16, 9, null, 0.7],
+    ["Thời trang Hạ Long", "P3", "Cúc kim loại 20L", "Đồng cổ", 600000, -12, 4, null],
+    ["Garment Tân Bình", "P1", "Cúc polyester 4 lỗ 20L", "Xanh navy", 900000, -20, -1, null, 0.62],
+    ["Công ty Jean Miền Tây", "P4", "Khuy bấm jean 17mm", "Bạc", 300000, -14, 3, null],
+    ["Công ty Đồng Phục Sao Mai", "P2", "Cúc 4 lỗ khắc logo 20L", "Xanh rêu", 300000, -24, -6, null, 0.8],
+    ["Thời trang Lụa Hà Đông", "P1", "Cúc bọc vải 16L", "Đỏ đô", 200000, -7, 15, null],
+    ["Garment Bình Dương 3", "P1", "Cúc nhựa 4 lỗ 16L", "Trắng", 1500000, -11, 10, null, 0.72],
+    ["Túi xách Vĩnh Phát", "P5", "Khoá móc túi 25mm", "Vàng mờ", 80000, -27, -4, null, 0.5],
+    ["May Mặc Hòa Bình", "P6", "Nhãn cao su in logo 4cm", "Đen", 120000, -3, 20, null],
+    ["Xưởng Vest Hàng Đào", "P2", "Cúc sừng khắc chữ 24L", "Nâu đậm", 250000, -30, -9, null, 1.5],
+    ["Xưởng Sơ mi An Phú", "P3", "Cúc kim loại chân 18L", "Bạc", 450000, -9, 12, null],
+    ["Thời trang Trẻ Gen Z", "P1", "Cúc nhựa trong 18L", "Trong suốt", 800000, 0, 24, "confirming"],
+    ["Đồng phục Học đường Minh Anh", "P2", "Cúc khắc tên trường 20L", "Trắng", 650000, 0, 28, "estimating"],
+    ["Balo Bắc Ninh", "P5", "Móc khoá balo 30mm", "Đen mờ", 150000, 0, 31, "new"],
   ];
 
-  function buildOrder(row, idx) {
-    const [customer, product, color, qty, startOff, dueOff, preState, slow = 1] = row;
-    const r = rng(idx * 977 + 13);
-    const id = "DH-26" + String(10 + Math.floor(idx / 9)).padStart(2, "0") + "-" + String(idx + 1).padStart(3, "0");
-    const created = d(startOff - 3);
-    const due = d(dueOff);
-    const totalSpan = Math.max(dueOff - startOff, 8);
-    const order = { id, customer, product, color, qty, created, due, start: d(startOff), plan: [], daily: {}, note: "", preState };
+  const pad = (n, w) => String(n).padStart(w, "0");
+  const makeId = (created, seq) => `DH-${pad(created.getFullYear() % 100, 2)}${pad(created.getMonth() + 1, 2)}-${pad(seq, 3)}`;
 
-    // Estimated days per dept (dept estimate) & manager-adjusted days
-    DEPTS.forEach((dep, i) => {
+  function buildOrder(row, idx, depts, products) {
+    const [customer, line, item, color, qty, startOff, dueOff, preState, slow = 1] = row;
+    const r = rng(idx * 977 + 13);
+    const prod = products.find((p) => p.id === line);
+    const route = prod.route.slice();
+    const created = d(startOff - 3);
+    const totalSpan = Math.max(dueOff - startOff, 8);
+    const order = { id: makeId(created, idx + 1), seq: idx + 1, customer, line, item, color, qty, unit: prod.unit, route,
+      created, due: d(dueOff), start: d(startOff), plan: [], daily: {}, note: "", preState, lockedBy: null };
+
+    route.forEach((dep, i) => {
       const est = Math.max(3, Math.round(totalSpan * (0.42 + r() * 0.18)));
       const adj = Math.max(3, est + (r() < 0.35 ? -1 : 0));
-      const lag = Math.round(i * (1 + r() * 1.4));
-      order.plan.push({ dept: dep.id, estimate: est, days: adj, startOff: startOff + lag, perDay: Math.round(qty / adj) });
+      order.plan.push({ dept: dep, estimate: est, days: adj, lag: Math.round(i * (1 + r() * 1.4)), perDay: Math.round(qty / adj / 100) * 100 });
     });
     if (preState === "new") order.plan.forEach((p) => { p.estimate = null; p.days = null; });
-    if (preState === "estimating") order.plan.forEach((p, i) => { if (i > 1) { p.estimate = null; p.days = null; } });
+    if (preState === "estimating") order.plan.forEach((p, i) => { if (i > 1) p.estimate = null; p.days = null; });
+    if (preState === "confirming") order.plan.forEach((p, i) => { p.days = null; p.lag = i * 2; });
     if (preState) return order;
 
-    // Daily actuals with overlap constraint
-    const cum = [0, 0, 0, 0, 0];
-    const skill = DEPTS.map(() => (0.8 + r() * 0.28) * slow);
+    const lead = (id) => depts.find((x) => x.id === id).lead;
+    const cum = route.map(() => 0);
+    const skill = route.map(() => (0.8 + r() * 0.28) * slow);
     for (let day = startOff; day <= 0; day++) {
-      DEPTS.forEach((dep, i) => {
+      route.forEach((dep, i) => {
         const p = order.plan[i];
-        if (day < p.startOff) return;
+        if (day < startOff + p.lag) return;
         const avail = (i === 0 ? qty : cum[i - 1]) - cum[i];
         if (avail <= 0 || cum[i] >= qty) return;
-        let actual = Math.round(p.perDay * (skill[i] + (r() - 0.5) * 0.22));
-        if (day === 0 && r() < 0.35) return; // chưa nhập hôm nay
-        actual = Math.max(0, Math.min(actual, avail, qty - cum[i]));
-        actual = Math.round(actual / 100) * 100;
+        if (day === 0 && r() < 0.4) return; // hôm nay chưa nhập
+        let actual = Math.round(Math.min(p.perDay, avail) * (skill[i] + (r() - 0.5) * 0.22));
+        actual = Math.round(Math.max(0, Math.min(actual, avail, qty - cum[i])) / 100) * 100;
+        // khâu trước đã xong hết mà phần lẻ còn lại nhỏ thì làm nốt trong ngày
+        if ((i === 0 || cum[i - 1] >= qty) && avail - actual < p.perDay * 0.4) actual = avail;
         cum[i] += actual;
-        (order.daily[dep.id] = order.daily[dep.id] || []).push({
-          date: d(day), plan: p.perDay, actual, by: DEPTS[i].lead,
-        });
+        // kế hoạch ngày không vượt số khâu trước đã giao
+        const planDay = Math.max(100, Math.min(p.perDay, Math.round(avail / 100) * 100));
+        (order.daily[dep] = order.daily[dep] || []).push({ date: d(day), plan: planDay, actual, by: lead(dep) });
       });
     }
     return order;
   }
 
-  const ORDERS = SEED_ORDERS.map(buildOrder);
+  function seed() {
+    const depts = SEED_DEPTS.map((x) => ({ ...x }));
+    const products = SEED_PRODUCTS.map((x) => ({ ...x, route: x.route.slice() }));
+    const orders = SEED_ORDERS.map((row, i) => buildOrder(row, i, depts, products));
+    const A = (y, m, dd, h, mi, who, order, dept, field, from, to, reason) => ({ at: new Date(y, m, dd, h, mi), who, order, dept, field, from, to, reason });
+    const o = (i) => orders[i].id;
+    const audit = [
+      A(2026, 11, 22, 9, 14, "Vũ Đức Thành", o(2), 5, "Sản lượng 21/12", 96000, 104000, "Phòng nhập thiếu 1 ca tối"),
+      A(2026, 11, 21, 17, 42, "Đỗ Minh Khang", o(0), 5, "Sản lượng 21/12", 0, 142000, "Nhập cuối ngày"),
+      A(2026, 11, 21, 17, 30, "Lê Thị Mai", o(4), 2, "Sản lượng 21/12", 0, 61000, "Nhập cuối ngày"),
+      A(2026, 11, 21, 10, 5, "Vũ Đức Thành", o(6), 1, "Số ngày kế hoạch", 8, 7, "Thêm 1 máy ép từ đơn khác"),
+      A(2026, 11, 20, 18, 2, "Trần Văn Hùng", o(1), 1, "Sản lượng 20/12", 58000, 52000, "Gõ nhầm số"),
+      A(2026, 11, 20, 8, 50, "Quản trị hệ thống", "—", null, "Quyền xem", "Phòng K2: —", "Phòng K2: K1, K3", "K2 cần theo dõi phôi đầu vào"),
+      A(2026, 11, 19, 16, 11, "Hoàng Ngọc Lan", o(5), null, "Hạn giao", "03/01/2027", "06/01/2027", "Khách lùi lịch nhận"),
+    ];
+    const users = [
+      { username: "admin", password: "admin123", name: "Quản trị hệ thống", role: "admin", dept: null },
+      { username: "quanly", password: "123456", name: "Vũ Đức Thành", role: "manager", dept: null },
+      { username: "marketing", password: "123456", name: "Hoàng Ngọc Lan", role: "marketing", dept: null },
+      ...depts.map((x) => ({ username: "phong" + x.id, password: "123456", name: x.lead, role: "dept", dept: x.id, canView: x.id === 2 ? [1, 3] : [] })),
+    ];
+    return { depts, products, orders, audit, users };
+  }
 
-  function sum(arr, f) { return arr.reduce((a, x) => a + f(x), 0); }
+  // ---- lưu / đọc ----
+  const DATE_KEYS = ["created", "due", "start", "date", "at"];
+  function revive(k, v) { return DATE_KEYS.includes(k) && typeof v === "string" ? new Date(v) : v; }
+  function load() {
+    try { const s = localStorage.getItem(KEY); if (s) { const x = JSON.parse(s, revive); if (x && x.v === 2) return x; } } catch (e) {}
+    return null;
+  }
+  const state = load() || seed();
+  const DB = {
+    TODAY, DAY, STATUS, ROLES, same, sum,
+    DEPTS: state.depts, PRODUCTS: state.products, ORDERS: state.orders, AUDIT: state.audit, USERS: state.users,
+  };
 
-  // Derived metrics
+  DB.dept = (id) => DB.DEPTS.find((x) => x.id === +id) || { id, code: "K?", name: "Khâu đã xoá", lead: "—", color: "#999" };
+  DB.product = (id) => DB.PRODUCTS.find((x) => x.id === id) || { id, name: "—", unit: "cái", route: [] };
+  DB.order = (id) => DB.ORDERS.find((x) => x.id === id);
+
+  // ---- số liệu suy ra ----
   function metrics(o) {
-    const done = DEPTS.map((dep) => sum(o.daily[dep.id] || [], (x) => x.actual));
-    const finished = done[4];
-    let stage = 0;
-    done.forEach((v, i) => { if (v > 0 && v < o.qty) stage = stage || i + 1; });
-    if (!stage) stage = done.findIndex((v) => v < o.qty) + 1 || 5;
-    let status;
+    const n = o.route.length;
+    const done = o.route.map((dep) => sum(o.daily[dep] || [], (x) => x.actual));
+    const finished = done[n - 1];
+    // khâu chậm nhất = khâu đầu tiên chưa làm xong (các khâu chạy gối đầu nên đây là khâu đang giữ cả đơn)
+    const stage = done.findIndex((v) => v < o.qty) + 1 || n;
     const daysLeft = Math.round((o.due - TODAY) / DAY);
+    let status;
     if (o.preState) status = o.preState;
     else if (finished >= o.qty) status = "done";
     else if (daysLeft < 0) status = "late";
     else {
-      const k5 = o.daily[5] || [];
-      const recent = k5.slice(-3);
-      const rate = recent.length ? sum(recent, (x) => x.actual) / recent.length : o.plan[4].perDay * 0.8;
-      const need = (o.qty - finished) / Math.max(rate, 1);
-      const k5Start = Math.max(0, Math.round((o.plan[4].startOff)));
-      status = need + Math.max(0, k5Start) > daysLeft + 0.5 ? "risk" : "running";
+      const last = o.daily[o.route[n - 1]] || [];
+      const recent = last.slice(-3);
+      const lp = o.plan[n - 1];
+      const rate = recent.length ? sum(recent, (x) => x.actual) / recent.length : lp.perDay * 0.85;
+      const lastStart = Math.max(0, Math.round((o.start.getTime() + lp.lag * DAY - TODAY) / DAY));
+      status = (o.qty - finished) / Math.max(rate, 1) + lastStart > daysLeft + 0.5 ? "risk" : "running";
     }
-    const pct = DEPTS.map((dep) => {
-      const rows = o.daily[dep.id] || [];
+    const pct = o.route.map((dep) => {
+      const rows = o.daily[dep] || [];
       const p = sum(rows, (x) => x.plan), a = sum(rows, (x) => x.actual);
       return p ? Math.round((a / p) * 100) : null;
     });
-    return { done, finished, stage, status, daysLeft, pct };
+    // ngày dự kiến xong theo kế hoạch đã chốt
+    const planEnd = o.preState ? null : new Date(o.start.getTime() + Math.max(...o.plan.map((p) => (p.lag || 0) + (p.days || 0))) * DAY);
+    return { done, finished, stage, curDept: o.route[stage - 1], status, daysLeft, pct, planEnd };
   }
+  DB.metrics = metrics;
+  DB.refresh = (o) => Object.assign(o, metrics(o));
+  DB.ORDERS.forEach(DB.refresh);
 
-  ORDERS.forEach((o) => Object.assign(o, metrics(o)));
+  DB.save = function () {
+    const strip = (o) => { const { done, finished, stage, curDept, status, daysLeft, pct, planEnd, ...rest } = o; return rest; };
+    localStorage.setItem(KEY, JSON.stringify({ v: 2, depts: DB.DEPTS, products: DB.PRODUCTS, orders: DB.ORDERS.map(strip), audit: DB.AUDIT, users: DB.USERS }));
+  };
+  DB.reset = function () { localStorage.removeItem(KEY); };
+  DB.log = function (entry) { DB.AUDIT.unshift({ at: new Date(), ...entry }); };
+  DB.nextId = function () {
+    const seq = Math.max(0, ...DB.ORDERS.map((o) => o.seq || 0)) + 1;
+    return { seq, id: makeId(TODAY, seq) };
+  };
 
-  const AUDIT = [
-    { at: new Date(2026, 11, 22, 9, 14), who: "Vũ Đức Thành", order: "DH-2610-003", dept: 3, field: "Sản lượng 21/12", from: 96000, to: 104000, reason: "Phòng 3 nhập thiếu 1 ca tối" },
-    { at: new Date(2026, 11, 21, 17, 42), who: "Phạm Quốc Bảo", order: "DH-2610-001", dept: 3, field: "Sản lượng 21/12", from: 0, to: 142000, reason: "Nhập cuối ngày" },
-    { at: new Date(2026, 11, 21, 17, 30), who: "Lê Thị Mai", order: "DH-2610-005", dept: 2, field: "Sản lượng 21/12", from: 0, to: 61000, reason: "Nhập cuối ngày" },
-    { at: new Date(2026, 11, 21, 10, 5), who: "Vũ Đức Thành", order: "DH-2610-008", dept: 1, field: "Số ngày kế hoạch", from: 8, to: 7, reason: "Thêm 1 máy ép từ đơn 006" },
-    { at: new Date(2026, 11, 20, 18, 2), who: "Trần Văn Hùng", order: "DH-2610-002", dept: 1, field: "Sản lượng 20/12", from: 58000, to: 52000, reason: "Gõ nhầm số" },
-    { at: new Date(2026, 11, 20, 8, 50), who: "Quản trị hệ thống", order: "—", dept: null, field: "Quyền xem", from: "Phòng 2: —", to: "Phòng 2: P1, P3", reason: "Phòng 2 cần theo dõi phôi đầu vào" },
-    { at: new Date(2026, 11, 19, 16, 11), who: "Hoàng Ngọc Lan", order: "DH-2610-007", dept: null, field: "Hạn giao", from: "03/01/2027", to: "06/01/2027", reason: "Khách lùi lịch nhận" },
-    { at: new Date(2026, 11, 18, 17, 55), who: "Nguyễn Thu Hà", order: "DH-2610-003", dept: 4, field: "Sản lượng 18/12", from: 70000, to: 74000, reason: "Bổ sung lô kiểm lại" },
-  ];
-
-  window.DB = { TODAY, DAY, DEPTS, STATUS, USERS, ROLES, ORDERS, AUDIT, metrics };
+  window.DB = DB;
 })();
 
-/* Shell, auth & helpers */
+/* Khung trang, đăng nhập, hàm dùng chung */
 (function () {
-  const { DEPTS, STATUS, ROLES, USERS } = window.DB;
-  const KEY = "cuc_user";
+  const DB = window.DB;
+  const KEY = "sx_user";
 
   const fmt = (n) => (n == null ? "—" : Number(n).toLocaleString("vi-VN"));
-  const short = (n) => (n >= 1e6 ? (n / 1e6).toLocaleString("vi-VN", { maximumFractionDigits: 2 }) + " tr" : n >= 1e3 ? Math.round(n / 1e3) + "k" : String(n));
-  const date = (x) => x.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" });
-  const dateY = (x) => x.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+  const qtyU = (n, unit) => `${fmt(n)} ${unit || ""}`.trim();
+  const p2 = (n) => String(n).padStart(2, "0");
+  const date = (x) => `${p2(x.getDate())}/${p2(x.getMonth() + 1)}`;
+  const dateY = (x) => `${date(x)}/${x.getFullYear()}`;
   const time = (x) => x.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const qs = (k) => new URLSearchParams(location.hash.split("?")[1] || "").get(k);
+  const iso = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
 
-  function user() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
+  function user() {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY));
+      if (!s) return null;
+      const f = DB.USERS.find((x) => x.username === s.username);
+      if (!f) return null;
+      const { password, ...safe } = f;
+      return safe;
+    } catch (e) { return null; }
+  }
   function login(u, p) {
-    const f = USERS.find((x) => x.username === u.trim().toLowerCase() && x.password === p);
+    const f = DB.USERS.find((x) => x.username === u.trim().toLowerCase() && x.password === p);
     if (!f) return false;
-    const { password, ...safe } = f;
-    localStorage.setItem(KEY, JSON.stringify(safe));
+    localStorage.setItem(KEY, JSON.stringify({ username: f.username }));
     return true;
   }
   function logout() { localStorage.removeItem(KEY); location.href = "#index"; }
+  const home = (u) => (u.role === "dept" ? "#input" : "#dashboard");
 
   const can = {
     editOrder: (u) => ["admin", "marketing"].includes(u.role),
@@ -417,6 +496,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--thread); ou
     confirm: (u) => ["admin", "manager"].includes(u.role),
     input: (u) => ["admin", "dept", "manager"].includes(u.role),
     users: (u) => u.role === "admin",
+    settings: (u) => ["admin", "manager"].includes(u.role),
+    audit: (u) => ["admin", "manager"].includes(u.role),
     viewDept: (u, id) => u.role !== "dept" || u.dept === id || (u.canView || []).includes(id),
   };
 
@@ -428,282 +509,428 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--thread); ou
     dept: '<path d="M3 21V9l6 4V9l6 4V5h6v16zM7 17h2M13 17h2M17 17h2"/>',
     audit: '<path d="M12 8v4l3 2M3 12a9 9 0 109-9 9 9 0 00-7 3.4M3 4v4h4"/>',
     users: '<path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM22 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8"/>',
-    logo: '<circle cx="12" cy="12" r="9"/><circle cx="9.5" cy="9.5" r="1"/><circle cx="14.5" cy="9.5" r="1"/><circle cx="9.5" cy="14.5" r="1"/><circle cx="14.5" cy="14.5" r="1"/>',
+    cog: '<path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
+    logo: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     out: '<path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/>',
     menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    reset: '<path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.4M3 4v4h4"/>',
+    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    check: '<path d="M5 12l5 5L20 7"/>',
   };
   const icon = (n, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
 
+  // tab: nhãn ngắn trên thanh dưới điện thoại
   const NAV = [
-    { href: "#dashboard", label: "Tổng quan", ic: "dash", show: (u) => u.role !== "dept" },
-    { href: "#orders", label: "Đơn hàng", ic: "orders", show: () => true },
-    { href: "#plan", label: "Ước tính & chốt", ic: "plan", show: (u) => can.estimate(u) },
-    { href: "#input", label: "Nhập sản lượng", ic: "input", show: (u) => can.input(u) },
-    { href: "#departments", label: "Theo phòng", ic: "dept", show: () => true },
-    { href: "#audit", label: "Lịch sử sửa", ic: "audit", show: (u) => ["admin", "manager"].includes(u.role) },
-    { href: "#users", label: "Tài khoản", ic: "users", show: (u) => can.users(u) },
+    { href: "#dashboard", label: "Tổng quan", tab: "Tổng quan", ic: "dash", show: (u) => u.role !== "dept" },
+    { href: "#input", label: "Nhập sản lượng", tab: "Nhập", ic: "input", show: (u) => can.input(u), first: (u) => u.role === "dept" },
+    { href: "#orders", label: "Đơn hàng", tab: "Đơn hàng", ic: "orders", show: () => true },
+    { href: "#plan", label: "Lập kế hoạch", tab: "Kế hoạch", ic: "plan", show: (u) => can.estimate(u) },
+    { href: "#departments", label: "Theo khâu", tab: "Khâu", ic: "dept", show: () => true },
+    { href: "#audit", label: "Lịch sử sửa", tab: "Lịch sử", ic: "audit", show: (u) => can.audit(u) },
+    { href: "#settings", label: "Cài đặt xưởng", tab: "Cài đặt", ic: "cog", show: (u) => can.settings(u) },
+    { href: "#users", label: "Tài khoản", tab: "Tài khoản", ic: "users", show: (u) => can.users(u) },
+    { href: "#logos", label: "Mẫu logo", tab: "Logo", ic: "logo", show: (u) => u.role === "admin" },
   ];
 
-  const MARK = `<svg viewBox="0 0 40 40" class="mark" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="20" cy="20" r="11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 3"/><circle cx="16.5" cy="16.5" r="2" fill="currentColor"/><circle cx="23.5" cy="16.5" r="2" fill="currentColor"/><circle cx="16.5" cy="23.5" r="2" fill="currentColor"/><circle cx="23.5" cy="23.5" r="2" fill="var(--thread)"/></svg>`;
+  const MARK = `<svg viewBox="0 0 40 40" class="mark" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="3"/><path d="M9 26 L16 15 L24 22 L31 12" fill="none" stroke="var(--thread)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 2.4"/><circle cx="9" cy="26" r="2.6" fill="currentColor"/><circle cx="16" cy="15" r="2.6" fill="currentColor"/><circle cx="24" cy="22" r="2.6" fill="currentColor"/><circle cx="31" cy="12" r="2.6" fill="currentColor"/></svg>`;
+  const BRAND = "Sổ Tiến Độ";
+
+  function pendingFor(u) {
+    // số việc đang chờ người này — hiện chấm đỏ trên menu
+    const pend = {};
+    if (u.role === "dept") {
+      pend["#input"] = DB.ORDERS.filter((o) => needsEntry(o, u.dept)).length;
+      pend["#plan"] = DB.ORDERS.filter((o) => o.preState && o.route.includes(u.dept) && o.plan[o.route.indexOf(u.dept)].estimate == null).length;
+    }
+    if (can.confirm(u)) pend["#plan"] = DB.ORDERS.filter((o) => o.preState === "confirming").length;
+    return pend;
+  }
 
   function shell(opts) {
     const u = user();
     if (!u) { location.href = "#index"; return null; }
     if (opts.allow && !opts.allow(u)) {
-      document.body.innerHTML = `<div class="denied">${MARK}<h1>Không có quyền truy cập</h1><p>Vai trò <b>${ROLES[u.role]}</b> không mở được trang này.</p><a class="btn" href="#orders">Về danh sách đơn</a></div>`;
+      document.body.innerHTML = `<div class="denied">${MARK}<h1>Không có quyền truy cập</h1><p>Vai trò <b>${DB.ROLES[u.role]}</b> không mở được trang này.</p><a class="btn" href="${home(u)}">Về trang chính</a></div>`;
       return null;
     }
     const page = "#" + (location.hash.slice(1).split("?")[0] || "index");
-    const items = NAV.filter((n) => n.show(u));
-    const deptLabel = u.dept ? ` · ${DEPTS[u.dept - 1].code}` : "";
-    const navHtml = items.map((n) => `<a href="${n.href}" class="${page === n.href ? "on" : ""}">${icon(n.ic)}<span>${n.label}</span></a>`).join("");
+    let items = NAV.filter((n) => n.show(u));
+    if (u.role === "dept") items = [...items.filter((n) => n.first), ...items.filter((n) => !n.first)];
+    const pend = pendingFor(u);
+    const dot = (h) => (pend[h] ? `<em class="pend" title="${pend[h]} việc đang chờ">${pend[h]}</em>` : "");
+    const deptLabel = u.dept ? ` · ${DB.dept(u.dept).code} ${DB.dept(u.dept).name}` : "";
+    const navHtml = items.map((n) => `<a href="${n.href}" class="${page === n.href ? "on" : ""}">${icon(n.ic)}<span>${n.label}</span>${dot(n.href)}</a>`).join("");
     const root = document.getElementById("app");
     const content = root.innerHTML;
     root.innerHTML = `
       <aside class="side" id="side">
-        <a class="brand" href="${u.role === "dept" ? "#input" : "#dashboard"}">${MARK}<span><b>Xưởng Cúc</b><small>Sổ tiến độ</small></span></a>
-        <nav class="nav">${navHtml}<a href="#logos" class="${page === "#logos" ? "on" : ""}">${icon("logo")}<span>Mẫu logo</span></a></nav>
+        <a class="brand" href="${home(u)}">${MARK}<span><b>${BRAND}</b><small>Quản lý đơn qua từng khâu</small></span></a>
+        <nav class="nav">${navHtml}</nav>
+        <button class="reset" id="reset" type="button">${icon("reset")}<span>Làm lại dữ liệu mẫu</span></button>
         <div class="me">
           <div class="avatar">${esc(u.name.split(" ").pop()[0])}</div>
-          <div><b>${esc(u.name)}</b><small>${ROLES[u.role]}${deptLabel}</small></div>
-          <button class="icon-btn" id="logout" aria-label="Đăng xuất">${icon("out")}</button>
+          <div><b>${esc(u.name)}</b><small>${DB.ROLES[u.role]}${esc(deptLabel)}</small></div>
+          <button class="icon-btn" id="logout" aria-label="Đăng xuất" title="Đăng xuất">${icon("out")}</button>
         </div>
       </aside>
       <div class="scrim" id="scrim"></div>
       <main class="main">
         <header class="top">
           <button class="icon-btn only-m" id="menu" aria-label="Mở menu">${icon("menu")}</button>
-          <div class="crumbs"><small>${dateY(window.DB.TODAY)} · Ca ngày</small><h1>${opts.title}</h1></div>
+          <div class="crumbs"><small>Hôm nay ${dateY(DB.TODAY)}</small><h1>${opts.title}</h1></div>
           <div class="top-act">${opts.actions || ""}</div>
         </header>
         <div class="page">${content}</div>
       </main>
-      <nav class="tabbar">${items.slice(0, 5).map((n) => `<a href="${n.href}" class="${page === n.href ? "on" : ""}">${icon(n.ic)}<span>${n.label.split(" ")[0] === "Ước" ? "Kế hoạch" : n.label.replace("Nhập sản lượng", "Nhập").replace("Theo phòng", "Phòng")}</span></a>`).join("")}</nav>`;
+      <nav class="tabbar">${items.slice(0, 5).map((n) => `<a href="${n.href}" class="${page === n.href ? "on" : ""}">${icon(n.ic)}<span>${n.tab}</span>${dot(n.href)}</a>`).join("")}</nav>`;
     document.getElementById("logout").onclick = logout;
+    document.getElementById("reset").onclick = () => {
+      if (!confirm("Xoá mọi thứ đã nhập thử và đưa về dữ liệu mẫu ban đầu?")) return;
+      DB.reset(); location.href = home(u); location.reload();
+    };
     const side = document.getElementById("side"), scrim = document.getElementById("scrim");
     document.getElementById("menu").onclick = () => { side.classList.add("open"); scrim.classList.add("on"); };
     scrim.onclick = () => { side.classList.remove("open"); scrim.classList.remove("on"); };
+    document.title = opts.title + " · " + BRAND;
     return u;
   }
 
-  const badge = (st) => `<span class="badge t-${STATUS[st].tone}">${STATUS[st].label}</span>`;
+  const badge = (st) => `<span class="badge t-${DB.STATUS[st].tone}">${DB.STATUS[st].label}</span>`;
 
-  // 5 lỗ cúc = 5 khâu
+  // Chấm tiến độ: mỗi chấm là một khâu trong quy trình của đơn
   function holes(o) {
-    return `<span class="holes" title="Đang ở Khâu ${o.stage}">${DEPTS.map((dep, i) => {
+    return `<span class="holes" title="${o.route.map((id, i) => DB.dept(id).code + " " + Math.round(Math.min(o.done[i] / o.qty, 1) * 100) + "%").join(" · ")}">${o.route.map((id, i) => {
       const v = o.done[i] / o.qty;
       const cls = v >= 1 ? "full" : v > 0 ? "part" : "";
       return `<i class="${cls}" style="--p:${Math.min(v, 1) * 100}%"></i>`;
     }).join("")}</span>`;
   }
 
-  const pctCls = (p) => (p == null ? "" : p >= 100 ? "ok" : p >= 90 ? "warn" : "bad");
-
-  function toast(msg) {
-    let t = document.querySelector(".toast");
-    if (!t) { t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
-    t.textContent = msg; t.classList.add("on");
-    clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2600);
+  // Câu một dòng: đơn đang ở đâu — để Marketing đọc là hiểu
+  function where(o) {
+    if (o.status === "done") return "Đã xong tất cả các khâu";
+    if (o.preState === "new" || o.preState === "estimating") return "Đang chờ các khâu ước tính số ngày";
+    if (o.preState === "confirming") return "Đang chờ quản lý chốt kế hoạch";
+    const d = DB.dept(o.curDept), i = o.stage - 1;
+    const started = o.done.filter((v) => v > 0).length;
+    return `Khâu chậm nhất: ${d.code} ${d.name}, xong ${Math.round((o.done[i] / o.qty) * 100)}%${started > i + 1 ? ` · các khâu sau đang làm gối đầu` : ""}`;
   }
 
-  window.APP = { fmt, short, date, dateY, time, esc, qs, user, login, logout, can, icon, shell, badge, holes, pctCls, toast, MARK };
+  // Đơn cần phòng này nhập sản lượng hôm nay (đã nhận hàng, chưa làm xong, hôm nay chưa nhập)
+  function needsEntry(o, deptId) {
+    const i = o.route.indexOf(deptId);
+    if (i < 0 || o.preState || o.status === "done") return false;
+    const recv = i === 0 ? o.qty : o.done[i - 1];
+    if (o.done[i] >= o.qty || recv <= o.done[i]) return false;
+    if (o.start > DB.TODAY) return false;
+    return !(o.daily[deptId] || []).some((x) => DB.same(x.date, DB.TODAY));
+  }
+
+  const pctCls = (p) => (p == null ? "" : p >= 100 ? "ok" : p >= 90 ? "warn" : "bad");
+
+  function toast(msg, tone) {
+    let t = document.querySelector(".toast");
+    if (!t) { t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+    t.textContent = msg; t.className = "toast on " + (tone || "");
+    clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2800);
+  }
+
+  window.APP = { fmt, qtyU, date, dateY, time, esc, qs, iso, user, login, logout, home, can, icon, shell, badge, holes, where, needsEntry, pctCls, toast, MARK, BRAND };
 })();
 </script>
 <script>
-const PAGES = {"audit":{t:"L\u1ecbch s\u1eed s\u1eeda \u00b7 X\u01b0\u1edfng C\u00fac",css:"\n  .log { list-style: none; margin: 0; padding: 8px 20px 20px; position: relative; }\n  .log::before { content: \"\"; position: absolute; left: 33px; top: 20px; bottom: 30px; border-left: 2px dashed var(--thread); opacity: .5; }\n  .log li { display: grid; grid-template-columns: 28px 1fr; gap: 14px; padding: 14px 0; }\n  .log .knot { width: 28px; height: 28px; border-radius: 50%; background: var(--card); border: 2px solid var(--ink); position: relative; z-index: 1; }\n  .log .knot::after { content: \"\"; position: absolute; inset: 8px; border-radius: 50%; background: var(--thread); }\n  .log .when { font: 12.5px var(--mono); color: var(--ink-3); }\n  .diff { display: inline-flex; gap: 8px; align-items: center; font: 600 13px var(--mono); margin: 6px 0; flex-wrap: wrap; }\n  .diff s { color: var(--red); background: var(--red-soft); padding: 1px 6px; border-radius: 4px; }\n  .diff ins { text-decoration: none; color: var(--green); background: var(--green-soft); padding: 1px 6px; border-radius: 4px; }\n  .why { font-size: 13.5px; color: var(--ink-2); }\n",html:"<div id=\"app\">\n  <section class=\"card\">\n    <header><h2>M\u1ecdi l\u1ea7n s\u1eeda s\u1ed1 li\u1ec7u</h2><small>Ng\u01b0\u1eddi s\u1eeda \u00b7 th\u1eddi \u0111i\u1ec3m \u00b7 gi\u00e1 tr\u1ecb c\u0169 \u2192 m\u1edbi \u00b7 l\u00fd do</small></header>\n    <ol class=\"log\" id=\"log\"></ol>\n  </section>\n</div>",run:function(){
+const PAGES = {"audit":{t:"L\u1ecbch s\u1eed s\u1eeda \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .log { list-style: none; margin: 0; padding: 8px 20px 20px; position: relative; }\n  .log::before { content: \"\"; position: absolute; left: 33px; top: 20px; bottom: 30px; border-left: 2px dashed var(--thread); opacity: .5; }\n  .log li { display: grid; grid-template-columns: 28px 1fr; gap: 14px; padding: 14px 0; }\n  .log .knot { width: 28px; height: 28px; border-radius: 50%; background: var(--card); border: 2px solid var(--ink); position: relative; z-index: 1; }\n  .log .knot::after { content: \"\"; position: absolute; inset: 8px; border-radius: 50%; background: var(--thread); }\n  .log .when { font: 12.5px var(--mono); color: var(--ink-3); }\n  .diff { display: inline-flex; gap: 8px; align-items: center; font: 600 13px var(--mono); margin: 6px 0; flex-wrap: wrap; }\n  .diff s { color: var(--red); background: var(--red-soft); padding: 1px 6px; border-radius: 4px; }\n  .diff ins { text-decoration: none; color: var(--green); background: var(--green-soft); padding: 1px 6px; border-radius: 4px; }\n  .why { font-size: 13.5px; color: var(--ink-2); }\n",html:"<div id=\"app\">\n  <section class=\"card\">\n    <header><h2>M\u1ecdi l\u1ea7n nh\u1eadp v\u00e0 s\u1eeda s\u1ed1 li\u1ec7u</h2><small>Ai \u00b7 l\u00fac n\u00e0o \u00b7 s\u1ed1 c\u0169 \u2192 s\u1ed1 m\u1edbi \u00b7 l\u00fd do</small></header>\n    <ol class=\"log\" id=\"log\"></ol>\n  </section>\n</div>",run:function(){
   const u = APP.shell({ title: "Lịch sử sửa", allow: (u) => ["admin", "manager"].includes(u.role) });
   if (u) {
     const v = (x) => (typeof x === "number" ? APP.fmt(x) : APP.esc(x));
     log.innerHTML = DB.AUDIT.map((a) => `<li><span class="knot"></span><div>
       <div class="when">${APP.dateY(a.at)} · ${APP.time(a.at)}</div>
-      <div><b>${APP.esc(a.who)}</b> sửa <b>${a.field}</b>${a.order !== "—" ? ` của <a class="id" href="#order?id=${a.order}">${a.order}</a>` : ""}${a.dept ? ` · ${DB.DEPTS[a.dept - 1].code}` : ""}</div>
+      <div><b>${APP.esc(a.who)}</b> · <b>${APP.esc(a.field)}</b>${a.order !== "—" && DB.order(a.order) ? ` của <a class="id" href="#order?id=${a.order}">${a.order}</a>` : ""}${a.dept ? ` · ${DB.dept(a.dept).code}` : ""}</div>
       <div class="diff"><s>${v(a.from)}</s> → <ins>${v(a.to)}</ins></div>
       <div class="why">Lý do: ${APP.esc(a.reason)}</div></div></li>`).join("");
   }
 
-}},"dashboard":{t:"T\u1ed5ng quan \u00b7 X\u01b0\u1edfng C\u00fac",css:"",html:"<div id=\"app\">\n  <section class=\"grid g-4\" id=\"kpis\"></section>\n\n  <section class=\"card mt\">\n    <header><h2>\u0110\u01a1n \u0111ang \u1edf kh\u00e2u n\u00e0o</h2><small>S\u1ed1 \u0111\u01a1n \u0111ang ch\u1ea1y t\u1ea1i m\u1ed7i kh\u00e2u \u00b7 s\u1ee3i ch\u1ec9 \u0111\u1ecf l\u00e0 lu\u1ed3ng b\u00e0n giao</small></header>\n    <div class=\"body\"><div class=\"pipeline\" id=\"pipe\"></div></div>\n  </section>\n\n  <section class=\"grid g-2 mt\">\n    <div class=\"card stitch\">\n      <header><h2>\u0110\u01a1n c\u00f3 nguy c\u01a1 tr\u1ec5</h2><small id=\"riskCount\"></small></header>\n      <ul class=\"risk-list\" id=\"risk\"></ul>\n    </div>\n    <div class=\"card\">\n      <header><h2>% \u0111\u1ea1t k\u1ebf ho\u1ea1ch h\u00f4m qua</h2><small>Th\u1ef1c t\u1ebf / k\u1ebf ho\u1ea1ch ng\u00e0y</small></header>\n      <div id=\"depts\" style=\"padding:8px 0\"></div>\n    </div>\n  </section>\n\n  <section class=\"card mt\">\n    <header><h2>S\u1ea3n l\u01b0\u1ee3ng ho\u00e0n th\u00e0nh Kh\u00e2u 5, 14 ng\u00e0y</h2><small><span class=\"dot\" style=\"color:var(--ink)\"></span> Th\u1ef1c t\u1ebf &nbsp; <span class=\"dot\" style=\"color:var(--thread)\"></span> K\u1ebf ho\u1ea1ch</small></header>\n    <div class=\"body\"><svg class=\"spark\" id=\"chart\" viewBox=\"0 0 700 160\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"Bi\u1ec3u \u0111\u1ed3 s\u1ea3n l\u01b0\u1ee3ng Kh\u00e2u 5 theo ng\u00e0y\"></svg>\n      <div id=\"chartAxis\" style=\"display:flex;justify-content:space-between;font:12px var(--mono);color:var(--ink-3);margin-top:6px\"></div></div>\n  </section>\n</div>",run:function(){
+}},"dashboard":{t:"T\u1ed5ng quan \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .todo { list-style: none; margin: 0; padding: 0; }\n  .todo li a { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--rule-2); text-decoration: none; }\n  .todo li:last-child a { border-bottom: 0; }\n  .todo li a:hover { background: #f4eee2; }\n  .todo .n { font: 600 22px var(--serif); text-align: center; border-radius: 8px; padding: 4px 0; }\n  .todo .n.red { background: var(--red-soft); color: var(--red); } .todo .n.brass { background: var(--brass-soft); color: #7c5719; } .todo .n.ok { background: var(--green-soft); color: var(--green); }\n  .todo small { display: block; color: var(--ink-3); font-size: 13px; }\n  .todo .go { color: var(--ink-3); }\n",html:"<div id=\"app\">\n  <section class=\"grid g-2\">\n    <div class=\"card\"><header><h2>Vi\u1ec7c c\u1ea7n x\u1eed l\u00fd</h2><small>B\u1ea5m v\u00e0o t\u1eebng d\u00f2ng \u0111\u1ec3 l\u00e0m</small></header><ul class=\"todo\" id=\"todo\"></ul></div>\n    <section class=\"grid\" id=\"kpis\" style=\"grid-template-columns:1fr 1fr;gap:12px\"></section>\n  </section>\n\n  <section class=\"card mt\">\n    <header><h2>\u0110\u01a1n \u0111ang ch\u1edd kh\u00e2u n\u00e0o</h2><small>S\u1ed1 \u0111\u01a1n m\u00e0 kh\u00e2u \u0111\u00f3 \u0111ang ch\u1eadm nh\u1ea5t \u00b7 b\u1ea5m \u0111\u1ec3 xem</small></header>\n    <div class=\"body\"><div class=\"pipeline\" id=\"pipe\"></div></div>\n  </section>\n\n  <section class=\"grid g-2 mt\" style=\"align-items:start\">\n    <div class=\"card stitch\">\n      <header><h2>\u0110\u01a1n tr\u1ec5 ho\u1eb7c c\u00f3 nguy c\u01a1 tr\u1ec5</h2><small id=\"riskCount\"></small></header>\n      <ul class=\"risk-list\" id=\"risk\"></ul>\n    </div>\n    <div class=\"card\">\n      <header><h2>H\u00f4m qua c\u00e1c kh\u00e2u \u0111\u1ea1t bao nhi\u00eau</h2><small>L\u00e0m \u0111\u01b0\u1ee3c / k\u1ebf ho\u1ea1ch</small></header>\n      <div id=\"depts\" style=\"padding:8px 0\"></div>\n    </div>\n  </section>\n\n  <section class=\"card mt\">\n    <header><h2>To\u00e0n x\u01b0\u1edfng \u0111\u1ea1t k\u1ebf ho\u1ea1ch theo ng\u00e0y</h2><small>14 ng\u00e0y g\u1ea7n nh\u1ea5t \u00b7 v\u1ea1ch \u0111\u1ecf l\u00e0 100%</small></header>\n    <div class=\"body\"><svg class=\"spark\" id=\"chart\" style=\"height:auto\" viewBox=\"0 0 700 160\" role=\"img\" aria-label=\"Ph\u1ea7n tr\u0103m \u0111\u1ea1t k\u1ebf ho\u1ea1ch to\u00e0n x\u01b0\u1edfng theo ng\u00e0y\"></svg>\n      <div id=\"chartAxis\" style=\"display:flex;justify-content:space-between;font:12px var(--mono);color:var(--ink-3);margin-top:6px\"></div></div>\n  </section>\n</div>",run:function(){
+  const me = APP.user();
   const u = APP.shell({ title: "Tổng quan sản xuất", allow: (u) => u.role !== "dept",
-    actions: `<a class="btn ghost" href="#orders">${APP.icon("orders")}<span>Tất cả đơn</span></a>` + (APP.can.editOrder(APP.user()) ? `<a class="btn thread" href="#order-new">${APP.icon("plus")}<span>Tạo đơn</span></a>` : "") });
+    actions: `<a class="btn ghost" href="#orders">${APP.icon("orders")}<span>Tất cả đơn</span></a>` + (me && APP.can.editOrder(me) ? `<a class="btn thread" href="#order-new">${APP.icon("plus")}<span>Tạo đơn</span></a>` : "") });
   if (u) {
-    const { ORDERS, DEPTS, TODAY, DAY } = DB;
+    const { ORDERS, DEPTS, TODAY, DAY, same } = DB;
     const active = ORDERS.filter((o) => ["running", "risk", "late"].includes(o.status));
     const risk = ORDERS.filter((o) => o.status === "risk" || o.status === "late").sort((a, b) => a.daysLeft - b.daysLeft);
-    const same = (a, b) => a.toDateString() === b.toDateString();
-    const yest = new Date(TODAY - DAY);
-    const k5Today = ORDERS.reduce((s, o) => s + (o.daily[5] || []).filter((x) => same(x.date, TODAY)).reduce((a, x) => a + x.actual, 0), 0);
-    const remaining = active.reduce((s, o) => s + o.qty - o.finished, 0);
+    const soon = active.filter((o) => o.daysLeft >= 0 && o.daysLeft <= 7);
+    const waitConfirm = ORDERS.filter((o) => o.preState === "confirming");
+    const waitEst = ORDERS.filter((o) => o.preState === "new" || o.preState === "estimating");
+    const notEntered = DEPTS.map((d) => ({ d, n: ORDERS.filter((o) => APP.needsEntry(o, d.id)).length })).filter((x) => x.n);
+
+    const T = [];
+    if (risk.length) T.push(["red", risk.length, "đơn trễ hoặc có nguy cơ trễ", "Xem đơn nào và đang kẹt ở khâu nào", "#orders?status=" + (risk.some((o) => o.status === "late") ? "late" : "risk")]);
+    if (APP.can.confirm(u) && waitConfirm.length) T.push(["brass", waitConfirm.length, "đơn chờ anh/chị chốt kế hoạch", "Các khâu đã ước tính xong", "#plan?id=" + waitConfirm[0].id]);
+    if (waitEst.length) T.push(["brass", waitEst.length, "đơn đang chờ các khâu ước tính", u.role === "marketing" ? "Xưởng chưa báo được ngày xong" : "Nhắc các khâu ghi số ngày", "#orders?status=estimating"]);
+    if (APP.can.confirm(u) && notEntered.length) T.push(["brass", notEntered.length, "khâu chưa nhập đủ sản lượng hôm nay", notEntered.map((x) => `${x.d.code} còn ${x.n} đơn`).join(" · "), "#departments?k=" + notEntered[0].d.id]);
+    if (soon.length) T.push(["ok", soon.length, "đơn phải giao trong 7 ngày tới", soon.slice(0, 3).map((o) => o.customer).join(", ") + (soon.length > 3 ? "…" : ""), "#orders?status=running"]);
+    todo.innerHTML = T.length ? T.map(([c, n, t, s, h]) => `<li><a href="${h}"><span class="n ${c}">${n}</span><span><b>${t}</b><small>${APP.esc(s)}</small></span><span class="go">${APP.icon("arrow")}</span></a></li>`).join("")
+      : `<li class="empty">Không có việc gì đang chờ. Mọi đơn đang chạy đúng kế hoạch.</li>`;
 
     kpis.innerHTML = [
-      ["Đơn đang sản xuất", active.length, `${ORDERS.filter((o) => ["new", "estimating", "confirming"].includes(o.status)).length} đơn chờ kế hoạch`, "teal"],
-      ["Có nguy cơ trễ", ORDERS.filter((o) => o.status === "risk").length, "Dự báo không kịp hạn giao", "amber", true],
-      ["Đã trễ hạn", ORDERS.filter((o) => o.status === "late").length, "Quá hạn, chưa xong Khâu 5", "red", true],
-      ["Cúc còn phải làm", APP.short(remaining), `Hôm nay K5 xong ${APP.fmt(k5Today)} cúc`, "ink"],
-    ].map(([l, v, s, c, a]) => `<div class="card kpi ${a && v ? "alert" : ""}"><small><span class="dot" style="color:var(--${c === "ink" ? "ink-3" : c})"></span>${l}</small><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+      ["Đơn đang sản xuất", active.length, `${waitEst.length + waitConfirm.length} đơn đang lập kế hoạch`, "teal"],
+      ["Có nguy cơ trễ", ORDERS.filter((o) => o.status === "risk").length, "Dự báo không kịp hạn", "amber", true],
+      ["Đã trễ hạn", ORDERS.filter((o) => o.status === "late").length, "Quá hạn mà chưa xong", "red", true],
+      ["Đã hoàn thành", ORDERS.filter((o) => o.status === "done").length, "Đơn xong tất cả các khâu", "green"],
+    ].map(([l, v, s, c, a]) => `<div class="card kpi ${a && v ? "alert" : ""}"><small><span class="dot" style="color:var(--${c})"></span>${l}</small><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
 
-    pipe.innerHTML = DEPTS.map((d, i) => {
-      const n = active.filter((o) => o.stage === i + 1).length;
-      return `<a class="stage" href="#departments?k=${d.id}" style="text-decoration:none"><div class="btnc">${d.code}</div><b>${d.name.replace(" (chờ đặt tên)", "")}</b><span class="cnt">${n}</span><small>đơn</small></a>`;
+    pipe.style.gridTemplateColumns = `repeat(${DEPTS.length}, minmax(72px, 1fr))`;
+    pipe.innerHTML = DEPTS.map((d) => {
+      const n = active.filter((o) => o.curDept === d.id).length;
+      return `<a class="stage" href="#orders?k=${d.id}" style="text-decoration:none"><div class="btnc">${d.code}</div><b>${APP.esc(d.name)}</b><span class="cnt">${n}</span><small>đơn</small></a>`;
     }).join("");
 
     riskCount.textContent = risk.length + " đơn";
-    const risk_ = risk.slice(0, 6);
-    document.getElementById("risk").innerHTML = risk_.length ? risk_.map((o) => `
+    document.getElementById("risk").innerHTML = risk.length ? risk.slice(0, 6).map((o) => `
       <li><span>${APP.holes(o)}</span>
-        <a href="#order?id=${o.id}" style="text-decoration:none"><span class="id">${o.id}</span> ${APP.badge(o.status)}<span class="sub" style="display:block;color:var(--ink-3);font-size:13px">${APP.esc(o.customer)} · K5 ${APP.fmt(o.finished)}/${APP.short(o.qty)}</span></a>
-        <span class="days ${o.daysLeft < 0 ? "neg" : ""}">${o.daysLeft < 0 ? "trễ " + -o.daysLeft : "còn " + o.daysLeft} ngày<br><small style="color:var(--ink-3);font-weight:400">${APP.date(o.due)}</small></span></li>`).join("") : `<li class="empty">Không có đơn nào có nguy cơ trễ.</li>`;
+        <a href="#order?id=${o.id}" style="text-decoration:none"><span class="id">${o.id}</span> ${APP.badge(o.status)}<span class="sub" style="display:block;color:var(--ink-3);font-size:13px">${APP.esc(o.customer)} · chậm ở ${DB.dept(o.curDept).code} ${APP.esc(DB.dept(o.curDept).name)}</span></a>
+        <span class="days ${o.daysLeft < 0 ? "neg" : ""}">${o.daysLeft < 0 ? "trễ " + -o.daysLeft : "còn " + o.daysLeft} ngày<br><small style="color:var(--ink-3);font-weight:400">${APP.date(o.due)}</small></span></li>`).join("") : `<li class="empty">Không có đơn nào trễ.</li>`;
 
+    const yest = new Date(TODAY - DAY);
     depts.innerHTML = DEPTS.map((d) => {
       let p = 0, a = 0;
       ORDERS.forEach((o) => (o.daily[d.id] || []).filter((x) => same(x.date, yest)).forEach((x) => { p += x.plan; a += x.actual; }));
       const pc = p ? Math.round((a / p) * 100) : null;
-      return `<div class="dept-row"><span class="code" style="background:${d.color}">${d.code}</span>
-        <div><b style="font-size:14px">${d.name}</b><div class="bar" style="margin-top:6px"><b style="width:${Math.min(pc || 0, 100)}%;background:${pc >= 100 ? "var(--green)" : pc >= 90 ? "var(--amber)" : "var(--red)"}"></b></div>
-        <small style="color:var(--ink-3);font-family:var(--mono);font-size:12px">${APP.fmt(a)} / ${APP.fmt(p)}</small></div>
-        <span class="pct ${APP.pctCls(pc)}" style="text-align:center">${pc == null ? "—" : pc + "%"}</span></div>`;
+      return `<a class="dept-row" href="#departments?k=${d.id}" style="text-decoration:none"><span class="code" style="background:${d.color}">${d.code}</span>
+        <div><b style="font-size:14px">${APP.esc(d.name)}</b><div class="bar" style="margin-top:6px"><b style="width:${Math.min(pc || 0, 100)}%;background:${pc >= 100 ? "var(--green)" : pc >= 90 ? "var(--amber)" : "var(--red)"}"></b></div>
+        <small style="color:var(--ink-3);font-family:var(--mono);font-size:12px">${p ? APP.fmt(a) + " / " + APP.fmt(p) : "Hôm qua không có việc"}</small></div>
+        <span class="pct ${APP.pctCls(pc)}" style="text-align:center">${pc == null ? "—" : pc + "%"}</span></a>`;
     }).join("");
 
-    // chart
+    // % đạt kế hoạch toàn xưởng (không cộng số lượng khác đơn vị)
     const days = [...Array(14)].map((_, i) => new Date(TODAY - (13 - i) * DAY));
-    const act = days.map((dd) => ORDERS.reduce((s, o) => s + (o.daily[5] || []).filter((x) => same(x.date, dd)).reduce((a, x) => a + x.actual, 0), 0));
-    const pln = days.map((dd) => ORDERS.reduce((s, o) => s + (o.daily[5] || []).filter((x) => same(x.date, dd)).reduce((a, x) => a + x.plan, 0), 0));
-    const max = Math.max(...act, ...pln, 1) * 1.1, W = 700, H = 160, bw = W / 14;
-    chart.innerHTML = [0.25, 0.5, 0.75].map((g) => `<line x1="0" x2="${W}" y1="${H * g}" y2="${H * g}" stroke="#e0d7c6" stroke-dasharray="2 4"/>`).join("") +
-      act.map((v, i) => `<rect x="${i * bw + bw * 0.22}" y="${H - (v / max) * H}" width="${bw * 0.56}" height="${(v / max) * H}" rx="3" fill="var(--ink)"><title>${APP.date(days[i])}: ${APP.fmt(v)} cúc</title></rect>`).join("") +
-      `<polyline fill="none" stroke="var(--thread)" stroke-width="2.5" stroke-dasharray="6 4" points="${pln.map((v, i) => `${i * bw + bw / 2},${H - (v / max) * H}`).join(" ")}"/>`;
+    const pcs = days.map((dd) => {
+      let p = 0, a = 0;
+      ORDERS.forEach((o) => Object.values(o.daily).forEach((rows) => rows.filter((x) => same(x.date, dd)).forEach((x) => { p += x.plan ? 1 : 0; a += x.plan ? Math.min(x.actual / x.plan, 1.5) : 0; })));
+      return p ? Math.round((a / p) * 100) : null;
+    });
+    const max = 130, W = 700, H = 160, bw = W / 14, y = (v) => H - (v / max) * H;
+    chart.innerHTML = `<line x1="0" x2="${W}" y1="${y(100)}" y2="${y(100)}" stroke="var(--thread)" stroke-width="2" stroke-dasharray="6 4"/>` +
+      pcs.map((v, i) => v == null ? "" : `<rect x="${i * bw + bw * 0.22}" y="${y(v)}" width="${bw * 0.56}" height="${H - y(v)}" rx="3" fill="${v >= 100 ? "var(--green)" : v >= 90 ? "var(--amber)" : "var(--ink)"}"><title>${APP.date(days[i])}: đạt ${v}% kế hoạch</title></rect><text x="${i * bw + bw / 2}" y="${Math.max(12, y(v) - 5)}" text-anchor="middle" font-size="11" font-family="JetBrains Mono" fill="var(--ink-2)">${v}%</text>`).join("");
     chartAxis.innerHTML = days.filter((_, i) => i % 2 === 0).map((x) => `<span>${APP.date(x)}</span>`).join("");
   }
 
-}},"departments":{t:"Theo ph\u00f2ng \u00b7 X\u01b0\u1edfng C\u00fac",css:"\n  .dtabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }\n  .dtab { flex: none; display: flex; align-items: center; gap: 10px; border: 1px solid var(--rule); background: var(--card); border-radius: 999px; padding: 6px 16px 6px 6px; cursor: pointer; font: 500 14px var(--sans); color: var(--ink); min-height: 44px; }\n  .dtab .code { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 600 12px var(--mono); }\n  .dtab.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }\n  .dtab[disabled] { opacity: .45; cursor: not-allowed; }\n  .lockmsg { display: flex; gap: 10px; align-items: center; }\n",html:"<div id=\"app\">\n  <div class=\"dtabs\" id=\"tabs\" role=\"tablist\"></div>\n  <div id=\"view\"></div>\n</div>",run:function(){
-  const u = APP.shell({ title: "Theo phòng" });
+}},"departments":{t:"Theo kh\u00e2u \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .dtabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }\n  .dtab { flex: none; display: flex; align-items: center; gap: 10px; border: 1px solid var(--rule); background: var(--card); border-radius: 999px; padding: 6px 16px 6px 6px; cursor: pointer; font: 500 14px var(--sans); color: var(--ink); min-height: 44px; }\n  .dtab .code { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 600 12px var(--mono); }\n  .dtab.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }\n  .dtab[disabled] { opacity: .45; cursor: not-allowed; }\n",html:"<div id=\"app\">\n  <div class=\"dtabs\" id=\"tabs\" role=\"tablist\"></div>\n  <div id=\"view\"></div>\n</div>",run:function(){
+  const u = APP.shell({ title: "Theo khâu" });
   if (u) {
-    const { ORDERS, DEPTS, TODAY, DAY } = DB;
-    const same = (a, b) => a.toDateString() === b.toDateString();
-    let cur = +APP.qs("k") || u.dept || 1;
+    const { ORDERS, DEPTS, TODAY, DAY, same } = DB;
+    let cur = +APP.qs("k") || u.dept || DEPTS[0].id;
     if (!APP.can.viewDept(u, cur)) cur = u.dept;
 
     function render() {
       tabs.innerHTML = DEPTS.map((d) => {
         const ok = APP.can.viewDept(u, d.id);
-        return `<button role="tab" class="dtab ${cur === d.id ? "on" : ""}" data-id="${d.id}" ${ok ? "" : "disabled title='Quản trị viên chưa cấp quyền xem phòng này'"}><span class="code" style="background:${d.color}">${d.code}</span>${d.name.replace(" (chờ đặt tên)", "")}</button>`;
+        return `<button role="tab" class="dtab ${cur === d.id ? "on" : ""}" data-id="${d.id}" ${ok ? "" : "disabled title='Quản trị viên chưa cấp quyền xem khâu này'"}><span class="code" style="background:${d.color}">${d.code}</span>${APP.esc(d.name)}</button>`;
       }).join("");
-      const di = cur - 1, d = DEPTS[di];
-      const list = ORDERS.filter((o) => !o.preState && o.done[di] < o.qty && o.status !== "done" && (di === 0 || o.done[di - 1] > 0));
-      let tp = 0, ta = 0, yp = 0, ya = 0;
-      ORDERS.forEach((o) => (o.daily[d.id] || []).forEach((x) => {
-        if (same(x.date, TODAY)) { tp += x.plan; ta += x.actual; }
-        if (same(x.date, new Date(TODAY - DAY))) { yp += x.plan; ya += x.actual; }
-      }));
-      const remain = list.reduce((s, o) => s + o.qty - o.done[di], 0);
+      const d = DB.dept(cur);
+      const list = ORDERS.filter((o) => {
+        const i = o.route.indexOf(cur);
+        return i >= 0 && !o.preState && o.status !== "done" && o.done[i] < o.qty && (i === 0 || o.done[i - 1] > 0);
+      }).sort((a, b) => a.due - b.due);
+      const yest = new Date(TODAY - DAY);
+      let yp = 0, ya = 0;
+      ORDERS.forEach((o) => (o.daily[cur] || []).forEach((x) => { if (same(x.date, yest)) { yp += x.plan; ya += x.actual; } }));
+      const entered = list.filter((o) => (o.daily[cur] || []).some((x) => same(x.date, TODAY))).length;
       const ypc = yp ? Math.round((ya / yp) * 100) : null;
+      const behind = list.filter((o) => { const pc = o.pct[o.route.indexOf(cur)]; return pc != null && pc < 90; }).length;
+      const canInput = APP.can.input(u) && (u.role !== "dept" || u.dept === cur);
       view.innerHTML = `
         <section class="grid g-4 mt">
-          <div class="card kpi"><small>Đơn đang làm</small><div class="v">${list.length}</div><div class="s">Trưởng phòng: ${d.lead}</div></div>
-          <div class="card kpi"><small>Sản lượng hôm nay</small><div class="v">${APP.short(ta)}</div><div class="s">${tp ? "KH " + APP.short(tp) : "Chưa có số nhập"}</div></div>
-          <div class="card kpi ${ypc < 100 ? "alert" : ""}"><small>% đạt KH hôm qua</small><div class="v">${ypc == null ? "—" : ypc + "%"}</div><div class="s">${APP.fmt(ya)} / ${APP.fmt(yp)}</div></div>
-          <div class="card kpi"><small>Phần còn lại</small><div class="v">${APP.short(remain)}</div><div class="s">cúc của các đơn đang làm</div></div>
+          <div class="card kpi"><small>Đơn đang làm ở khâu này</small><div class="v">${list.length}</div><div class="s">Trưởng khâu: ${APP.esc(d.lead)}</div></div>
+          <div class="card kpi ${entered < list.length ? "alert" : ""}"><small>Đã nhập hôm nay</small><div class="v">${entered}/${list.length}</div><div class="s">${entered < list.length ? `Còn ${list.length - entered} đơn chưa nhập` : "Đã nhập đủ"}</div></div>
+          <div class="card kpi ${ypc != null && ypc < 90 ? "alert" : ""}"><small>Đạt kế hoạch hôm qua</small><div class="v">${ypc == null ? "—" : ypc + "%"}</div><div class="s">${APP.fmt(ya)} / ${APP.fmt(yp)}</div></div>
+          <div class="card kpi ${behind ? "alert" : ""}"><small>Đơn đang chậm</small><div class="v">${behind}</div><div class="s">Làm dưới 90% kế hoạch</div></div>
         </section>
         <section class="card mt">
-          <header><h2>${d.code} · ${d.name}</h2><small>Đơn đang chạy tại phòng</small></header>
-          <div class="tbl-wrap"><table class="stack"><thead><tr><th>Đơn</th><th class="n">Đã nhận</th><th class="n">Đã làm</th><th class="n">Hôm nay</th><th class="n">Còn lại</th><th class="n">% đạt KH</th><th>Hạn</th></tr></thead><tbody>
+          <header><h2>${d.code} · ${APP.esc(d.name)}</h2>${canInput ? `<a class="btn ghost" href="#input?k=${cur}">${APP.icon("input")}<span>Nhập sản lượng</span></a>` : `<small>Các đơn đang chạy ở khâu này</small>`}</header>
+          <div class="tbl-wrap"><table class="stack"><thead><tr><th>Đơn</th><th class="n">Khâu trước giao</th><th class="n">Đã làm</th><th class="n">Hôm nay</th><th class="n">Còn lại</th><th class="n">Đạt kế hoạch</th><th>Hạn</th></tr></thead><tbody>
           ${list.map((o) => {
-            const recv = di === 0 ? o.qty : o.done[di - 1];
-            const t = (o.daily[d.id] || []).find((x) => same(x.date, TODAY));
-            return `<tr class="link" onclick="location.href='#order?id=${o.id}'"><td class="head" data-l="Đơn"><a class="id" href="#order?id=${o.id}">${o.id}</a><span class="sub">${APP.esc(o.customer)}</span></td>
-              <td class="n" data-l="Đã nhận">${APP.fmt(recv)}</td><td class="n" data-l="Đã làm">${APP.fmt(o.done[di])}</td>
+            const i = o.route.indexOf(cur);
+            const recv = i === 0 ? o.qty : o.done[i - 1];
+            const t = (o.daily[cur] || []).find((x) => same(x.date, TODAY));
+            return `<tr class="link" data-id="${o.id}"><td class="head" data-l="Đơn"><a class="id" href="#order?id=${o.id}">${o.id}</a><span class="sub">${APP.esc(o.customer)} · ${APP.esc(o.item)}</span></td>
+              <td class="n" data-l="Khâu trước giao">${APP.fmt(recv)}</td><td class="n" data-l="Đã làm">${APP.fmt(o.done[i])}</td>
               <td class="n" data-l="Hôm nay">${t ? APP.fmt(t.actual) : `<span class="badge t-brass">Chưa nhập</span>`}</td>
-              <td class="n" data-l="Còn lại">${APP.fmt(o.qty - o.done[di])}</td>
-              <td class="n" data-l="% đạt KH"><span class="pct ${APP.pctCls(o.pct[di])}">${o.pct[di] == null ? "—" : o.pct[di] + "%"}</span></td>
+              <td class="n" data-l="Còn lại">${APP.qtyU(o.qty - o.done[i], o.unit)}</td>
+              <td class="n" data-l="Đạt kế hoạch"><span class="pct ${APP.pctCls(o.pct[i])}">${o.pct[i] == null ? "—" : o.pct[i] + "%"}</span></td>
               <td data-l="Hạn">${APP.badge(o.status)} <span class="mono" style="font-size:13px">${APP.date(o.due)}</span></td></tr>`;
-          }).join("") || `<tr><td colspan="7" class="empty">Không có đơn đang chạy.</td></tr>`}
+          }).join("") || `<tr><td colspan="7" class="empty">Không có đơn đang chạy ở khâu này.</td></tr>`}
           </tbody></table></div>
         </section>`;
     }
     tabs.onclick = (e) => { const b = e.target.closest(".dtab"); if (!b || b.disabled) return; cur = +b.dataset.id; history.replaceState(null, "", "#departments?k=" + cur); render(); };
+    view.onclick = (e) => { const tr = e.target.closest("tr.link"); if (tr && !e.target.closest("a")) location.href = "#order?id=" + tr.dataset.id; };
     render();
   }
 
-}},"index":{t:"\u0110\u0103ng nh\u1eadp \u00b7 X\u01b0\u1edfng C\u00fac",css:"\n  body { display: grid; grid-template-columns: 1.1fr 1fr; min-height: 100vh; }\n  .hero { background: var(--ink); color: #ece5d6; padding: 48px 56px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; }\n  .hero .brand { display: flex; gap: 12px; align-items: center; }\n  .hero .brand svg { width: 44px; color: #ece5d6; }\n  .hero .brand b { font: 600 22px var(--serif); }\n  .hero h2 { font-size: clamp(30px, 3.4vw, 46px); line-height: 1.15; max-width: 14ch; margin: 40px 0 18px; }\n  .hero h2 em { font-style: italic; color: #f0b9a8; }\n  .hero p { color: #b3ad9f; max-width: 42ch; margin: 0; }\n  .big { position: absolute; right: -120px; top: 50%; transform: translateY(-50%); width: 460px; opacity: .9; }\n  .flow { display: flex; gap: 0; align-items: center; margin-top: 36px; flex-wrap: wrap; }\n  .flow span { font: 600 12px var(--mono); border: 1.5px solid #ece5d6; border-radius: 50%; width: 42px; height: 42px; display: grid; place-items: center; }\n  .flow i { width: 28px; border-top: 2px dashed var(--thread); }\n  .form-side { display: grid; place-items: center; padding: 40px 24px; }\n  form { width: min(400px, 100%); }\n  form h1 { font-size: 30px; margin-bottom: 6px; }\n  form > p { color: var(--ink-2); margin: 0 0 26px; }\n  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; font-weight: 500; font-size: 14px; }\n  .err { color: var(--red); font-size: 13.5px; min-height: 20px; margin: -4px 0 8px; }\n  .btn.full { width: 100%; min-height: 48px; font-size: 15px; }\n  .demo { margin-top: 28px; border-top: 1px dashed var(--rule); padding-top: 18px; }\n  .demo h3 { font: 600 13px var(--sans); color: var(--ink-3); margin-bottom: 10px; }\n  .demo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }\n  .demo button { text-align: left; border: 1px solid var(--rule); background: var(--card); border-radius: 8px; padding: 10px 12px; cursor: pointer; font: 13px var(--sans); color: var(--ink); min-height: 44px; }\n  .demo button:hover { border-color: var(--ink); }\n  .demo button b { display: block; font-size: 13.5px; }\n  .demo button small { color: var(--ink-3); font-family: var(--mono); font-size: 11.5px; }\n  .demo button.admin { grid-column: 1 / -1; border: 1.5px dashed var(--thread); background: var(--thread-soft); }\n  @media (max-width: 860px) {\n    body { grid-template-columns: 1fr; }\n    .hero { padding: 28px 22px 32px; }\n    .hero h2 { margin: 24px 0 10px; font-size: 28px; }\n    .big { width: 240px; right: -70px; top: 30px; transform: none; opacity: .35; }\n    .flow { margin-top: 20px; }\n  }\n",html:"<section class=\"hero\">\n    <div class=\"brand\"><span id=\"mk\"></span><b>X\u01b0\u1edfng C\u00fac</b></div>\n    <div>\n      <h2>M\u1ed7i \u0111\u01a1n c\u00fac, <em>n\u0103m kh\u00e2u</em>, m\u1ed9t s\u1ee3i ch\u1ec9 xuy\u00ean su\u1ed1t.</h2>\n      <p>L\u1eadp k\u1ebf ho\u1ea1ch, nh\u1eadp s\u1ea3n l\u01b0\u1ee3ng cu\u1ed1i ng\u00e0y v\u00e0 bi\u1ebft ngay ph\u00f2ng n\u00e0o \u0111ang ch\u1eadm, \u0111\u01a1n n\u00e0o c\u00f3 nguy c\u01a1 tr\u1ec5 h\u1ea1n.</p>\n      <div class=\"flow\" aria-hidden=\"true\"><span>K1</span><i></i><span>K2</span><i></i><span>K3</span><i></i><span>K4</span><i></i><span>K5</span></div>\n    </div>\n    <small style=\"color:#8f897c\">B\u1ea3n demo \u00b7 d\u1eef li\u1ec7u m\u1eabu</small>\n    <svg class=\"big\" viewBox=\"0 0 200 200\" aria-hidden=\"true\">\n      <circle cx=\"100\" cy=\"100\" r=\"92\" fill=\"none\" stroke=\"#ece5d6\" stroke-width=\"5\"/>\n      <circle cx=\"100\" cy=\"100\" r=\"74\" fill=\"none\" stroke=\"#ece5d6\" stroke-width=\"1.5\" stroke-dasharray=\"3 5\"/>\n      <circle cx=\"82\" cy=\"82\" r=\"10\" fill=\"#ece5d6\"/><circle cx=\"118\" cy=\"82\" r=\"10\" fill=\"#ece5d6\"/>\n      <circle cx=\"82\" cy=\"118\" r=\"10\" fill=\"#ece5d6\"/><circle cx=\"118\" cy=\"118\" r=\"10\" fill=\"#ece5d6\"/>\n      <path d=\"M82 82 L118 118 M118 82 L82 118\" stroke=\"#b8402a\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n    </svg>\n  </section>\n\n  <main class=\"form-side\">\n    <form id=\"f\" novalidate>\n      <h1>\u0110\u0103ng nh\u1eadp</h1>\n      <p>D\u00f9ng t\u00e0i kho\u1ea3n \u0111\u01b0\u1ee3c qu\u1ea3n tr\u1ecb vi\u00ean c\u1ea5p.</p>\n      <label class=\"field\">T\u00ean \u0111\u0103ng nh\u1eadp <input id=\"u\" autocomplete=\"username\" required></label>\n      <label class=\"field\">M\u1eadt kh\u1ea9u <input id=\"p\" type=\"password\" autocomplete=\"current-password\" required></label>\n      <div class=\"err\" id=\"err\" role=\"alert\"></div>\n      <button class=\"btn thread full\" type=\"submit\">V\u00e0o s\u1ed5 ti\u1ebfn \u0111\u1ed9</button>\n\n      <div class=\"demo\">\n        <h3>T\u00e0i kho\u1ea3n demo, b\u1ea5m \u0111\u1ec3 \u0111i\u1ec1n s\u1eb5n</h3>\n        <div class=\"demo-grid\" id=\"demo\"></div>\n      </div>\n    </form>\n  </main>",run:function(){
+}},"index":{t:"\u0110\u0103ng nh\u1eadp \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  body { display: grid; grid-template-columns: 1.1fr 1fr; min-height: 100vh; }\n  .hero { background: var(--ink); color: #ece5d6; padding: 48px 56px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; }\n  .hero .brand { display: flex; gap: 12px; align-items: center; }\n  .hero .brand svg { width: 44px; color: #ece5d6; }\n  .hero .brand b { font: 600 22px var(--serif); }\n  .hero > * { position: relative; z-index: 1; }\n  .hero h2 { font-size: clamp(30px, 3.2vw, 44px); line-height: 1.15; max-width: 15ch; margin: 40px 0 18px; }\n  .hero h2 em { font-style: italic; color: #f0b9a8; }\n  .hero p { color: #b3ad9f; max-width: 42ch; margin: 0; }\n  .hero > .big { position: absolute; z-index: 0; right: -150px; bottom: -150px; width: 420px; opacity: .16; }\n  .flow { display: flex; gap: 0; align-items: center; margin-top: 36px; flex-wrap: wrap; row-gap: 8px; }\n  .flow-note { color: #b3ad9f; font-size: 13px; margin-top: 12px; }\n  .flow span { font: 600 12px var(--mono); border: 1.5px solid #ece5d6; border-radius: 50%; width: 42px; height: 42px; display: grid; place-items: center; }\n  .flow i { width: 28px; border-top: 2px dashed var(--thread); }\n  .form-side { display: grid; place-items: center; padding: 40px 24px; }\n  form { width: min(400px, 100%); }\n  form h1 { font-size: 30px; margin-bottom: 6px; }\n  form > p { color: var(--ink-2); margin: 0 0 26px; }\n  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; font-weight: 500; font-size: 14px; }\n  .err { color: var(--red); font-size: 13.5px; min-height: 20px; margin: -4px 0 8px; }\n  .btn.full { width: 100%; min-height: 48px; font-size: 15px; }\n  .demo { margin-top: 28px; border-top: 1px dashed var(--rule); padding-top: 18px; }\n  .demo h3 { font: 600 13px var(--sans); color: var(--ink-3); margin-bottom: 10px; }\n  .demo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }\n  .demo button { text-align: left; border: 1px solid var(--rule); background: var(--card); border-radius: 8px; padding: 10px 12px; cursor: pointer; font: 13px var(--sans); color: var(--ink); min-height: 44px; }\n  .demo button:hover { border-color: var(--ink); }\n  .demo button b { display: block; font-size: 13.5px; }\n  .demo button small { color: var(--ink-3); font-family: var(--mono); font-size: 11.5px; }\n  .demo button.admin { grid-column: 1 / -1; border: 1.5px dashed var(--thread); background: var(--thread-soft); }\n  @media (max-width: 860px) {\n    body { grid-template-columns: 1fr; }\n    .hero { padding: 28px 22px 32px; }\n    .hero h2 { margin: 24px 0 10px; font-size: 28px; }\n    .hero > .big { width: 220px; right: -80px; bottom: -80px; opacity: .14; }\n    .flow { margin-top: 20px; }\n    .hero .demo-tag { margin-top: 18px; }\n  }\n",html:"<section class=\"hero\">\n    <div class=\"brand\"><span id=\"mk\"></span><b>S\u1ed5 Ti\u1ebfn \u0110\u1ed9</b></div>\n    <div>\n      <h2>M\u1ed7i \u0111\u01a1n h\u00e0ng \u0111i qua <em>t\u1eebng kh\u00e2u</em>, nh\u00ecn l\u00e0 bi\u1ebft \u0111ang \u1edf \u0111\u00e2u.</h2>\n      <p>Marketing t\u1ea1o \u0111\u01a1n, c\u00e1c kh\u00e2u l\u1eadp k\u1ebf ho\u1ea1ch v\u00e0 nh\u1eadp s\u1ea3n l\u01b0\u1ee3ng cu\u1ed1i ng\u00e0y. Qu\u1ea3n l\u00fd bi\u1ebft ngay kh\u00e2u n\u00e0o \u0111ang ch\u1eadm, \u0111\u01a1n n\u00e0o c\u00f3 nguy c\u01a1 tr\u1ec5 h\u1ea1n.</p>\n      <div class=\"flow\" aria-hidden=\"true\"><span>K1</span><i></i><span>K2</span><i></i><span>K3</span><i></i><span>\u2026</span></div>\n      <div class=\"flow-note\">M\u1ed7i d\u00f2ng h\u00e0ng m\u1ed9t quy tr\u00ecnh ri\u00eang: c\u00fac nh\u1ef1a, c\u00fac kim lo\u1ea1i, khuy b\u1ea5m, kho\u00e1, nh\u00e3n\u2026</div>\n    </div>\n    <small class=\"demo-tag\" style=\"color:#8f897c\">B\u1ea3n demo \u00b7 d\u1eef li\u1ec7u m\u1eabu, thao t\u00e1c l\u01b0u tr\u00ean m\u00e1y n\u00e0y</small>\n    <svg class=\"big\" viewBox=\"0 0 200 200\" aria-hidden=\"true\">\n      <circle cx=\"100\" cy=\"100\" r=\"92\" fill=\"none\" stroke=\"#ece5d6\" stroke-width=\"5\"/>\n      <path d=\"M40 140 L80 70 L120 120 L160 55\" fill=\"none\" stroke=\"#ece5d6\" stroke-width=\"4\" stroke-dasharray=\"8 6\"/>\n      <circle cx=\"40\" cy=\"140\" r=\"11\" fill=\"#ece5d6\"/><circle cx=\"80\" cy=\"70\" r=\"11\" fill=\"#ece5d6\"/><circle cx=\"120\" cy=\"120\" r=\"11\" fill=\"#ece5d6\"/><circle cx=\"160\" cy=\"55\" r=\"11\" fill=\"#ece5d6\"/>\n    </svg>\n  </section>\n\n  <main class=\"form-side\">\n    <form id=\"f\" novalidate>\n      <h1>\u0110\u0103ng nh\u1eadp</h1>\n      <p>D\u00f9ng t\u00e0i kho\u1ea3n qu\u1ea3n tr\u1ecb vi\u00ean c\u1ea5p cho anh/ch\u1ecb.</p>\n      <label class=\"field\">T\u00ean \u0111\u0103ng nh\u1eadp <input id=\"u\" autocomplete=\"username\" required></label>\n      <label class=\"field\">M\u1eadt kh\u1ea9u <input id=\"p\" type=\"password\" autocomplete=\"current-password\" required></label>\n      <div class=\"err\" id=\"err\" role=\"alert\"></div>\n      <button class=\"btn thread full\" type=\"submit\">V\u00e0o s\u1ed5 ti\u1ebfn \u0111\u1ed9</button>\n\n      <div class=\"demo\">\n        <h3>Xem th\u1eed theo vai, b\u1ea5m m\u1ed9t l\u1ea7n l\u00e0 v\u00e0o</h3>\n        <div class=\"demo-grid\" id=\"demo\"></div>\n      </div>\n    </form>\n  </main>",run:function(){
   document.getElementById("mk").innerHTML = APP.MARK;
-  if (APP.user()) location.href = APP.user().role === "dept" ? "#input" : "#dashboard";
+  if (APP.user()) location.href = APP.home(APP.user());
   const demo = [
     ["admin", "admin123", "Quản trị viên · toàn quyền", "admin"],
     ["quanly", "123456", "Quản lý sản xuất"],
     ["marketing", "123456", "Marketing"],
-    ["phong1", "123456", "Phòng K1 · Ép phôi"],
-    ["phong2", "123456", "Phòng K2 · xem thêm K1, K3"],
+    ["phong1", "123456", "Phòng K1 · Tạo phôi"],
+    ["phong2", "123456", "Phòng K2 · xem được K1, K3"],
   ];
   document.getElementById("demo").innerHTML = demo.map(([u, p, l, c]) =>
     `<button type="button" class="${c || ""}" data-u="${u}" data-p="${p}"><b>${l}</b><small>${u} / ${p}</small></button>`).join("");
   document.getElementById("demo").onclick = (e) => {
     const b = e.target.closest("button"); if (!b) return;
-    u.value = b.dataset.u; p.value = b.dataset.p; u.focus();
+    u.value = b.dataset.u; p.value = b.dataset.p;
+    document.getElementById("f").requestSubmit();
   };
   document.getElementById("f").onsubmit = (e) => {
     e.preventDefault();
     if (!u.value || !p.value) { err.textContent = "Nhập đủ tên đăng nhập và mật khẩu."; return; }
     if (!APP.login(u.value, p.value)) { err.textContent = "Sai tên đăng nhập hoặc mật khẩu."; p.select(); return; }
-    location.href = APP.user().role === "dept" ? "#input" : "#dashboard";
+    location.href = APP.home(APP.user());
   };
 
-}},"input":{t:"Nh\u1eadp s\u1ea3n l\u01b0\u1ee3ng \u00b7 X\u01b0\u1edfng C\u00fac",css:"\n  .bar-top { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 16px; }\n  .slips { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }\n  .slip { background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); box-shadow: var(--sh); position: relative; overflow: hidden; }\n  .slip::before { content: \"\"; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: radial-gradient(circle at 6px 0, var(--paper) 4px, transparent 4.5px) 0 0 / 12px 6px repeat-x; }\n  .slip .hd { padding: 16px 18px 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }\n  .slip .hd b { font: 600 14px var(--mono); }\n  .slip .hd small { display: block; color: var(--ink-3); font-size: 13px; }\n  .facts { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px dashed var(--rule); border-bottom: 1px dashed var(--rule); }\n  .facts div { padding: 10px 14px; border-right: 1px dashed var(--rule); }\n  .facts div:last-child { border-right: 0; }\n  .facts small { color: var(--ink-3); font-size: 12px; display: block; }\n  .facts b { font: 600 15px var(--mono); }\n  .entry { padding: 14px 18px 18px; }\n  .entry label { font-weight: 500; font-size: 13.5px; display: flex; flex-direction: column; gap: 6px; }\n  .entry .row { display: flex; gap: 8px; }\n  .entry input.big { flex: 1; font: 600 22px var(--mono); text-align: right; min-height: 52px; }\n  .entry .live { display: flex; justify-content: space-between; margin-top: 10px; font-size: 13px; color: var(--ink-2); align-items: center; }\n  .entry .warn { color: var(--red); font-size: 13px; margin-top: 6px; min-height: 18px; }\n  .slip.saved { border-color: var(--green); }\n  .slip.saved .stamp { display: block; }\n  .entry { position: relative; }\n  .stamp { display: none; position: absolute; right: 18px; top: 8px; transform: rotate(-8deg); border: 2px solid var(--green); color: var(--green); font: 700 12px var(--mono); padding: 2px 8px; border-radius: 4px; }\n  .quick { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }\n  .quick button { border: 1px solid var(--rule); background: transparent; border-radius: 6px; padding: 6px 10px; font: 12.5px var(--mono); cursor: pointer; min-height: 36px; }\n  @media (max-width: 400px) { .slips { grid-template-columns: 1fr; } }\n",html:"<div id=\"app\">\n  <div class=\"bar-top\">\n    <label class=\"f\" id=\"deptWrap\">Ph\u00f2ng<select id=\"dept\"></select></label>\n    <label class=\"f\">Ng\u00e0y<input type=\"date\" value=\"2026-12-22\" id=\"day\"></label>\n    <p class=\"note\" style=\"flex:1;min-width:240px;margin:0\">Nh\u1eadp s\u1ed1 c\u00fac l\u00e0m xong trong ng\u00e0y. Kh\u00f4ng \u0111\u01b0\u1ee3c v\u01b0\u1ee3t s\u1ed1 \u0111\u00e3 nh\u1eadn t\u1eeb kh\u00e2u tr\u01b0\u1edbc.</p>\n  </div>\n  <div class=\"slips\" id=\"slips\"></div>\n</div>",run:function(){
+}},"input":{t:"Nh\u1eadp s\u1ea3n l\u01b0\u1ee3ng \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .bar-top { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 14px; }\n  .summary { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); padding: 12px 16px; margin-bottom: 16px; }\n  .summary b { font: 600 20px var(--serif); }\n  .summary .grow { flex: 1; min-width: 200px; }\n  .slips { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }\n  .slip { background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); box-shadow: var(--sh); position: relative; overflow: hidden; }\n  .slip::before { content: \"\"; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--brass); }\n  .slip.saved::before { background: var(--green); }\n  .slip .hd { padding: 16px 18px 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }\n  .slip .hd b { font: 600 14px var(--mono); }\n  .slip .hd .item { display: block; font-weight: 600; font-size: 15px; margin-top: 2px; }\n  .slip .hd small { display: block; color: var(--ink-3); font-size: 13px; }\n  .facts { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px dashed var(--rule); border-bottom: 1px dashed var(--rule); }\n  .facts div { padding: 10px 14px; border-right: 1px dashed var(--rule); }\n  .facts div:last-child { border-right: 0; }\n  .facts small { color: var(--ink-3); font-size: 12px; display: block; line-height: 1.3; }\n  .facts b { font: 600 14.5px var(--mono); }\n  .entry { padding: 14px 18px 18px; position: relative; }\n  .entry label { font-weight: 500; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }\n  .entry .row { display: flex; gap: 8px; align-items: stretch; }\n  .entry .inwrap { flex: 1; position: relative; display: flex; }\n  .entry input.big { flex: 1; width: 100%; font: 600 22px var(--mono); text-align: right; min-height: 54px; padding-right: 52px; }\n  .entry .unit { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); font-size: 13px; pointer-events: none; }\n  .entry .btn { min-width: 84px; min-height: 54px; }\n  .entry .live { display: flex; justify-content: space-between; margin-top: 10px; font-size: 13.5px; color: var(--ink-2); align-items: center; }\n  .entry .warn { color: var(--red); font-size: 13.5px; margin-top: 6px; min-height: 18px; }\n  .entry .who { color: var(--green); font-size: 13px; margin-top: 2px; }\n  .stamp { display: none; position: absolute; right: 18px; top: 6px; transform: rotate(-6deg); border: 2px solid var(--green); color: var(--green); font: 700 12px var(--mono); padding: 2px 8px; border-radius: 4px; }\n  .slip.saved .stamp { display: block; }\n  .quick { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }\n  .quick button { border: 1px solid var(--rule); background: transparent; border-radius: 6px; padding: 6px 12px; font: 13px var(--sans); cursor: pointer; min-height: 40px; color: var(--ink); }\n  .quick button:hover { border-color: var(--ink); }\n  .group-h { grid-column: 1 / -1; font: 600 14px var(--sans); color: var(--ink-2); margin: 6px 0 -4px; display: flex; gap: 8px; align-items: center; }\n  .savebar { position: sticky; bottom: 0; z-index: 4; margin-top: 18px; display: flex; justify-content: flex-end; gap: 10px; align-items: center; padding: 12px 0; background: linear-gradient(transparent, var(--paper) 30%); }\n  .savebar span { color: var(--ink-2); font-size: 14px; }\n  @media (max-width: 860px) { .savebar { bottom: 64px; } }\n  @media (max-width: 400px) { .slips { grid-template-columns: 1fr; } }\n",html:"<div id=\"app\">\n  <div class=\"bar-top\">\n    <label class=\"f\" id=\"deptWrap\">Kh\u00e2u c\u1ee7a anh/ch\u1ecb<select id=\"dept\"></select></label>\n    <label class=\"f\">Ng\u00e0y nh\u1eadp<input type=\"date\" id=\"day\"></label>\n  </div>\n  <div class=\"summary\" id=\"sum\"></div>\n  <div class=\"slips\" id=\"slips\"></div>\n  <div class=\"savebar\" id=\"savebar\" hidden><span id=\"dirtyTxt\"></span><button class=\"btn thread\" id=\"saveAll\" type=\"button\">L\u01b0u t\u1ea5t c\u1ea3</button></div>\n</div>",run:function(){
   const u = APP.shell({ title: "Nhập sản lượng cuối ngày", allow: APP.can.input });
   if (u) {
-    const { ORDERS, DEPTS, TODAY } = DB;
-    const sel = document.getElementById("dept");
-    sel.innerHTML = DEPTS.map((d) => `<option value="${d.id}">${d.code} · ${d.name}</option>`).join("");
+    const { ORDERS, DEPTS, TODAY, same } = DB;
+    const sel = document.getElementById("dept"), dayEl = document.getElementById("day");
+    sel.innerHTML = DEPTS.map((d) => `<option value="${d.id}">${d.code} · ${APP.esc(d.name)}</option>`).join("");
+    sel.value = APP.qs("k") || u.dept || DEPTS[0].id;
     if (u.role === "dept") { sel.value = u.dept; sel.disabled = true; }
+    dayEl.value = APP.iso(TODAY); dayEl.max = APP.iso(TODAY);
     const needReason = u.role === "manager";
 
+    function day() { const [y, m, d] = dayEl.value.split("-").map(Number); return new Date(y, m - 1, d); }
+
+    function rowsFor() {
+      const dep = +sel.value, dd = day();
+      return ORDERS.filter((o) => {
+        const i = o.route.indexOf(dep);
+        if (i < 0 || o.preState || o.start > dd) return false;
+        const rowDay = (o.daily[dep] || []).find((x) => same(x.date, dd));
+        if (rowDay) return true; // đã nhập ngày này thì vẫn hiện để sửa
+        const recv = i === 0 ? o.qty : o.done[i - 1];
+        return o.status !== "done" && o.done[i] < o.qty && recv > o.done[i];
+      }).map((o) => {
+        const i = o.route.indexOf(dep);
+        const recv = i === 0 ? o.qty : o.done[i - 1];
+        const row = (o.daily[dep] || []).find((x) => same(x.date, dd));
+        const doneBefore = o.done[i] - (row ? row.actual : 0);
+        return { o, i, recv, row, doneBefore, max: Math.min(recv, o.qty) - doneBefore, plan: o.plan[i].perDay };
+      }).sort((a, b) => (!!a.row - !!b.row) || (a.o.due - b.o.due));
+    }
+
+    function card(x) {
+      const { o, recv, row, doneBefore, max, plan } = x;
+      const late = o.daysLeft < 0;
+      return `<article class="slip ${row ? "saved" : ""}" data-id="${o.id}" data-max="${max}" data-plan="${plan}" data-old="${row ? row.actual : ""}">
+        <div class="hd"><div><b>${o.id}</b><span class="item">${APP.esc(o.item)}</span><small>${APP.esc(o.customer)} · hạn ${APP.date(o.due)}${late ? " (đã trễ)" : ""}</small></div>${APP.badge(o.status)}</div>
+        <div class="facts"><div><small>Khâu trước đã giao</small><b>${APP.fmt(recv)}</b></div><div><small>Mình đã làm trước đó</small><b>${APP.fmt(doneBefore)}</b></div><div><small>Kế hoạch mỗi ngày</small><b>${APP.fmt(plan)}</b></div></div>
+        <div class="entry"><span class="stamp">ĐÃ NHẬP</span>
+          <label>Làm xong trong ngày
+            <span class="row"><span class="inwrap"><input class="big" type="text" inputmode="numeric" autocomplete="off" value="${row ? APP.fmt(row.actual) : ""}" placeholder="0" aria-label="Sản lượng ${o.id}"><span class="unit">${APP.esc(o.unit)}</span></span><button class="btn" data-save type="button">Lưu</button></span>
+          </label>
+          <div class="quick"><button type="button" data-q="${Math.min(plan, max)}">Đúng kế hoạch</button><button type="button" data-q="0">Hôm nay không làm</button><button type="button" data-q="${max}">Làm hết phần còn lại</button></div>
+          ${needReason ? `<label style="margin-top:10px">Lý do sửa (quản lý bắt buộc ghi)<input data-reason placeholder="VD: phòng nhập thiếu ca tối"></label>` : ""}
+          <div class="live"><span>So với kế hoạch ngày</span><span class="pct" data-pct>—</span></div>
+          <div class="warn" data-warn role="alert"></div>
+          ${row ? `<div class="who">Đã nhập bởi ${APP.esc(row.by)}${row.at ? " lúc " + APP.time(row.at) : ""}</div>` : ""}
+        </div>
+      </article>`;
+    }
+
     function render() {
-      const di = +sel.value - 1, dep = DEPTS[di];
-      const list = ORDERS.filter((o) => !o.preState && o.status !== "done" && o.done[di] < o.qty && (di === 0 || o.done[di - 1] > o.done[di]));
-      slips.innerHTML = list.length ? list.map((o) => {
-        const recv = di === 0 ? o.qty : o.done[di - 1];
-        const todayRow = (o.daily[dep.id] || []).find((x) => x.date.toDateString() === TODAY.toDateString());
-        const doneBefore = o.done[di] - (todayRow ? todayRow.actual : 0);
-        const max = recv - doneBefore;
-        const plan = o.plan[di].perDay;
-        return `<article class="slip ${todayRow ? "saved" : ""}" data-max="${max}" data-plan="${plan}">
-                    <div class="hd"><div><b>${o.id}</b><small>${APP.esc(o.customer)}</small><small>${APP.esc(o.product)}</small></div>${APP.badge(o.status)}</div>
-          <div class="facts"><div><small>Đã nhận</small><b>${APP.short(recv)}</b></div><div><small>Đã làm</small><b>${APP.short(doneBefore)}</b></div><div><small>KH hôm nay</small><b>${APP.short(plan)}</b></div></div>
-          <div class="entry"><span class="stamp">ĐÃ NHẬP</span>
-            <label>Sản lượng hôm nay <span class="row"><input class="big" type="number" inputmode="numeric" min="0" step="100" max="${max}" value="${todayRow ? todayRow.actual : ""}" placeholder="0" aria-label="Sản lượng ${o.id}"><button class="btn" data-save>Lưu</button></span></label>
-            <div class="quick"><button data-q="${plan}">= KH ${APP.short(plan)}</button><button data-q="${Math.min(max, Math.round(plan * 0.9 / 100) * 100)}">90%</button><button data-q="${max}">Tối đa ${APP.short(max)}</button></div>
-            ${needReason ? `<label style="margin-top:10px">Lý do sửa (bắt buộc với quản lý)<input data-reason placeholder="VD: phòng nhập thiếu ca tối"></label>` : ""}
-            <div class="live"><span>% đạt kế hoạch</span><span class="pct" data-pct>—</span></div>
-            <div class="warn" data-warn role="alert"></div>
-          </div>
-        </article>`;
-      }).join("") : `<div class="card empty">Phòng ${dep.code} không có đơn nào đang chờ nhập.</div>`;
+      const list = rowsFor(), dep = DB.dept(sel.value), dd = day();
+      const todo = list.filter((x) => !x.row), done = list.filter((x) => x.row);
+      const isToday = same(dd, TODAY);
+      document.getElementById("sum").innerHTML = list.length
+        ? `<div class="grow">${todo.length ? `<b>${todo.length}</b> đơn ${isToday ? "hôm nay" : "ngày " + APP.date(dd)} chưa nhập` : `<b style="color:var(--green)">Đã nhập đủ</b> ${list.length} đơn`} · ${dep.code} ${APP.esc(dep.name)}</div><span style="color:var(--ink-3);font-size:13px">Gõ số rồi bấm Lưu hoặc phím Enter</span>`
+        : `<div class="grow">Khâu ${dep.code} không có đơn nào cần nhập ngày ${APP.date(dd)}.</div>`;
+      slips.innerHTML = (todo.length ? (done.length ? `<div class="group-h">Chưa nhập</div>` : "") + todo.map(card).join("") : "")
+        + (done.length ? `<div class="group-h">${APP.icon("check")} Đã nhập, bấm vào ô để sửa</div>` + done.map(card).join("") : "");
       slips.querySelectorAll(".slip").forEach(update);
+      dirty();
     }
-    function update(card) {
-      const inp = card.querySelector("input.big"), v = +inp.value, max = +card.dataset.max, plan = +card.dataset.plan;
-      const pc = inp.value ? Math.round((v / plan) * 100) : null;
-      const p = card.querySelector("[data-pct]");
+
+    const num = (s) => { const t = String(s).replace(/[.\s,]/g, ""); return t === "" ? null : /^-?\d+$/.test(t) ? +t : NaN; };
+    function check(c) {
+      const v = num(c.querySelector("input.big").value), max = +c.dataset.max;
+      if (v === null) return { v, err: "" };
+      if (Number.isNaN(v)) return { v, err: "Chỉ nhập số nguyên, không có chữ hay dấu phẩy." };
+      if (v < 0) return { v, err: "Không nhập số âm. Muốn bớt số đã nhập thì sửa lại con số đúng." };
+      if (v > max) return { v, err: `Vượt số khâu trước đã giao. Tối đa ${APP.fmt(max)}.` };
+      return { v, err: "" };
+    }
+    function update(c) {
+      const { v, err } = check(c), plan = +c.dataset.plan;
+      const pc = v == null || Number.isNaN(v) ? null : Math.round((v / plan) * 100);
+      const p = c.querySelector("[data-pct]");
       p.textContent = pc == null ? "—" : pc + "%"; p.className = "pct " + APP.pctCls(pc);
-      card.querySelector("[data-warn]").textContent = v > max ? `Vượt số đã nhận từ khâu trước. Tối đa ${APP.fmt(max)} cúc.` : "";
+      c.querySelector("[data-warn]").textContent = err;
     }
-    slips.addEventListener("input", (e) => { const c = e.target.closest(".slip"); if (c) { c.classList.remove("saved"); update(c); } });
+    function isDirty(c) { const v = num(c.querySelector("input.big").value); return v !== null && String(v) !== c.dataset.old; }
+    function dirty() {
+      const n = [...slips.querySelectorAll(".slip")].filter(isDirty).length;
+      savebar.hidden = !n; dirtyTxt.textContent = n + " đơn chưa lưu";
+    }
+
+    function saveCard(c, quiet) {
+      const inp = c.querySelector("input.big");
+      const { v, err } = check(c);
+      if (v === null) { inp.focus(); return quiet ? false : APP.toast("Chưa nhập số"); }
+      if (err) { inp.focus(); return quiet ? false : APP.toast("Chưa lưu: " + err, "bad"); }
+      const r = c.querySelector("[data-reason]");
+      if (r && !r.value.trim()) { r.focus(); return quiet ? false : APP.toast("Quản lý sửa số cần ghi lý do", "bad"); }
+      const o = DB.order(c.dataset.id), dep = +sel.value, dd = day();
+      const arr = (o.daily[dep] = o.daily[dep] || []);
+      const row = arr.find((x) => same(x.date, dd));
+      const old = row ? row.actual : 0;
+      if (row && old === v) return true;
+      const i = o.route.indexOf(dep);
+      if (row) Object.assign(row, { actual: v, by: u.name, at: new Date() });
+      else { arr.push({ date: dd, plan: o.plan[i].perDay, actual: v, by: u.name, at: new Date() }); arr.sort((a, b) => a.date - b.date); }
+      DB.refresh(o);
+      DB.log({ who: u.name, order: o.id, dept: dep, field: "Sản lượng " + APP.date(dd), from: old, to: v, reason: r ? r.value.trim() : row ? "Sửa số đã nhập" : "Nhập cuối ngày" });
+      DB.save();
+      return true;
+    }
+
+    slips.addEventListener("input", (e) => { const c = e.target.closest(".slip"); if (c && e.target.matches("input.big")) { c.classList.remove("saved"); update(c); dirty(); } });
+    slips.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("input.big")) { e.preventDefault(); e.target.closest(".slip").querySelector("[data-save]").click(); } });
     slips.addEventListener("click", (e) => {
       const c = e.target.closest(".slip"); if (!c) return;
       const inp = c.querySelector("input.big");
-      if (e.target.dataset.q) { inp.value = e.target.dataset.q; update(c); inp.focus(); }
+      if (e.target.dataset.q != null) { inp.value = APP.fmt(+e.target.dataset.q); c.classList.remove("saved"); update(c); dirty(); inp.focus(); }
       if (e.target.closest("[data-save]")) {
-        if (!inp.value) return inp.focus();
-        if (+inp.value > +c.dataset.max) return APP.toast("Không lưu được: vượt số lượng đã nhận");
-        const r = c.querySelector("[data-reason]");
-        if (r && !r.value.trim()) { r.focus(); return APP.toast("Quản lý sửa số liệu cần ghi lý do"); }
-        c.classList.add("saved");
-        APP.toast("Đã lưu · ghi lại người nhập, thời điểm, giá trị cũ và mới");
+        const id = c.dataset.id;
+        if (saveCard(c)) {
+          const o = DB.order(id);
+          render();
+          APP.toast(`Đã lưu ${id}: ${APP.qtyU(num(inp.value), o.unit)} · ghi vào lịch sử`, "ok");
+          const next = slips.querySelector(".slip:not(.saved) input.big");
+          if (next) next.focus({ preventScroll: false });
+        }
       }
     });
-    sel.onchange = render;
+    saveAll.onclick = () => {
+      const cards = [...slips.querySelectorAll(".slip")].filter(isDirty);
+      let ok = 0, bad = 0;
+      cards.forEach((c) => {
+        if (saveCard(c, true)) { ok++; c.classList.add("saved"); c.dataset.old = String(num(c.querySelector("input.big").value)); }
+        else { bad++; update(c); }
+      });
+      if (!bad) render(); else dirty();
+      APP.toast(bad ? `Đã lưu ${ok} đơn · ${bad} đơn có lỗi, xem dòng đỏ` : `Đã lưu ${ok} đơn`, bad ? "bad" : "ok");
+    };
+    sel.onchange = render; dayEl.onchange = () => { if (dayEl.value > APP.iso(TODAY)) dayEl.value = APP.iso(TODAY); render(); };
     render();
   }
 
-}},"logos":{t:"M\u1eabu logo \u00b7 X\u01b0\u1edfng C\u00fac",css:"\n  body { background-image: none; }\n  .wrap { max-width: 1280px; margin: 0 auto; padding: 40px 24px 80px; }\n  .intro { display: flex; justify-content: space-between; gap: 24px; align-items: end; flex-wrap: wrap; border-bottom: 1.5px solid var(--ink); padding-bottom: 20px; margin-bottom: 28px; }\n  .intro h1 { font-size: clamp(30px, 4vw, 44px); }\n  .intro p { color: var(--ink-2); max-width: 56ch; margin: 8px 0 0; }\n  .toggle { display: flex; gap: 6px; }\n  .grid-l { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }\n  .logo { background: var(--card); border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; transition: transform .15s, box-shadow .15s; }\n  .logo:hover { transform: translateY(-2px); box-shadow: var(--sh); }\n  .logo .art { aspect-ratio: 4 / 3; display: grid; place-items: center; padding: 24px; background: #fffdf8; border-bottom: 1px dashed var(--rule); }\n  .dark .logo .art { background: #1d2733; }\n  .logo .art svg { width: 100%; max-height: 150px; }\n  .logo .info { padding: 14px 16px 16px; flex: 1; display: flex; flex-direction: column; gap: 6px; }\n  .logo .info h3 { font-size: 16px; display: flex; justify-content: space-between; gap: 10px; }\n  .logo .info h3 span { font: 600 12px var(--mono); color: var(--ink-3); }\n  .logo .info p { margin: 0; font-size: 13.5px; color: var(--ink-2); }\n  .sw { display: flex; gap: 6px; margin-top: auto; padding-top: 8px; }\n  .sw i { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0,0,0,.12); }\n  .pick { margin-top: 10px; }\n  .logo.chosen { outline: 2.5px solid var(--thread); outline-offset: 2px; }\n  .back { font-size: 14px; color: var(--ink-2); }\n",html:"<div class=\"wrap\">\n  <div class=\"intro\">\n    <div>\n      <a class=\"back\" href=\"#dashboard\">\u2190 V\u1ec1 h\u1ec7 th\u1ed1ng</a>\n      <h1>16 h\u01b0\u1edbng logo cho X\u01b0\u1edfng C\u00fac</h1>\n      <p>M\u1ed7i m\u1eabu \u0111i t\u1eeb m\u1ed9t \u00fd c\u1ee7a ngh\u1ec1: l\u1ed7 c\u00fac, s\u1ee3i ch\u1ec9, n\u0103m kh\u00e2u s\u1ea3n xu\u1ea5t, tem phi\u1ebfu x\u01b0\u1edfng. B\u1ea5m \"Ch\u1ecdn m\u1eabu n\u00e0y\" \u0111\u1ec3 \u0111\u00e1nh d\u1ea5u, c\u00f3 th\u1ec3 ch\u1ecdn nhi\u1ec1u m\u1eabu r\u1ed3i g\u1eedi l\u1ea1i.</p>\n    </div>\n    <div class=\"toggle\"><button class=\"chip on\" data-bg=\"light\">N\u1ec1n s\u00e1ng</button><button class=\"chip\" data-bg=\"dark\">N\u1ec1n t\u1ed1i</button></div>\n  </div>\n  <div class=\"grid-l\" id=\"g\"></div>\n  <p class=\"note\" style=\"margin-top:28px\" id=\"sum\">Ch\u01b0a ch\u1ecdn m\u1eabu n\u00e0o.</p>\n</div>",run:function(){
+}},"logos":{t:"M\u1eabu logo \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  body { background-image: none; }\n  .wrap { max-width: 1280px; margin: 0 auto; padding: 40px 24px 80px; }\n  .intro { display: flex; justify-content: space-between; gap: 24px; align-items: end; flex-wrap: wrap; border-bottom: 1.5px solid var(--ink); padding-bottom: 20px; margin-bottom: 28px; }\n  .intro h1 { font-size: clamp(30px, 4vw, 44px); }\n  .intro p { color: var(--ink-2); max-width: 56ch; margin: 8px 0 0; }\n  .toggle { display: flex; gap: 6px; }\n  .grid-l { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }\n  .logo { background: var(--card); border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; transition: transform .15s, box-shadow .15s; }\n  .logo:hover { transform: translateY(-2px); box-shadow: var(--sh); }\n  .logo .art { aspect-ratio: 4 / 3; display: grid; place-items: center; padding: 24px; background: #fffdf8; border-bottom: 1px dashed var(--rule); }\n  .dark .logo .art { background: #1d2733; }\n  .logo .art svg { width: 100%; max-height: 150px; }\n  .logo .info { padding: 14px 16px 16px; flex: 1; display: flex; flex-direction: column; gap: 6px; }\n  .logo .info h3 { font-size: 16px; display: flex; justify-content: space-between; gap: 10px; }\n  .logo .info h3 span { font: 600 12px var(--mono); color: var(--ink-3); }\n  .logo .info p { margin: 0; font-size: 13.5px; color: var(--ink-2); }\n  .sw { display: flex; gap: 6px; margin-top: auto; padding-top: 8px; }\n  .sw i { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0,0,0,.12); }\n  .pick { margin-top: 10px; }\n  .logo.chosen { outline: 2.5px solid var(--thread); outline-offset: 2px; }\n  .back { font-size: 14px; color: var(--ink-2); }\n",html:"<div class=\"wrap\">\n  <div class=\"intro\">\n    <div>\n      <a class=\"back\" href=\"#dashboard\">\u2190 V\u1ec1 h\u1ec7 th\u1ed1ng</a>\n      <h1>16 h\u01b0\u1edbng logo cho X\u01b0\u1edfng C\u00fac</h1>\n      <p>M\u1ed7i m\u1eabu \u0111i t\u1eeb m\u1ed9t \u00fd c\u1ee7a ngh\u1ec1: l\u1ed7 c\u00fac, s\u1ee3i ch\u1ec9, n\u0103m kh\u00e2u s\u1ea3n xu\u1ea5t, tem phi\u1ebfu x\u01b0\u1edfng. B\u1ea5m \"Ch\u1ecdn m\u1eabu n\u00e0y\" \u0111\u1ec3 \u0111\u00e1nh d\u1ea5u, c\u00f3 th\u1ec3 ch\u1ecdn nhi\u1ec1u m\u1eabu r\u1ed3i g\u1eedi l\u1ea1i.</p>\n    </div>\n    <div class=\"toggle\"><button class=\"chip on\" data-bg=\"light\">N\u1ec1n s\u00e1ng</button><button class=\"chip\" data-bg=\"dark\">N\u1ec1n t\u1ed1i</button></div>\n  </div>\n  <div class=\"grid-l\" id=\"g\"></div>\n  <p class=\"note\" style=\"margin-top:28px\" id=\"sum\">Ch\u01b0a ch\u1ecdn m\u1eabu n\u00e0o.</p>\n</div>",run:function(){
 const INK = "#1d2733", RED = "#b8402a", BRASS = "#a87a2e", PAPER = "#f3eee4", TEAL = "#2f6670", GREEN = "#2f7354";
 const F = "font-family='Lora, serif' font-weight='600'", S = "font-family='Be Vietnam Pro, sans-serif' font-weight='700'", M = "font-family='JetBrains Mono, monospace' font-weight='600'";
 const holes4 = (cx, cy, d, r, c) => [[-1,-1],[1,-1],[-1,1],[1,1]].map(([x,y]) => `<circle cx="${cx+x*d}" cy="${cy+y*d}" r="${r}" fill="${c}"/>`).join("");
@@ -762,97 +989,142 @@ document.querySelector(".toggle").onclick = (e) => {
   if (!dark) document.documentElement.style.removeProperty("--fg");
 };
 
-}},"order-new":{t:"T\u1ea1o \u0111\u01a1n \u00b7 X\u01b0\u1edfng C\u00fac",css:"\n  .form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }\n  .form .wide { grid-column: 1 / -1; }\n  .form label { display: flex; flex-direction: column; gap: 6px; font-weight: 500; font-size: 14px; }\n  .form .hint { font-weight: 400; color: var(--ink-3); font-size: 12.5px; }\n  .form .bad input { border-color: var(--red); }\n  .form .msg { color: var(--red); font-size: 12.5px; font-weight: 400; min-height: 0; }\n  .steps { list-style: none; padding: 0; margin: 0; counter-reset: s; }\n  .steps li { counter-increment: s; display: grid; grid-template-columns: 34px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--rule); font-size: 14px; }\n  .steps li::before { content: counter(s); width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--ink); display: grid; place-items: center; font: 600 13px var(--mono); }\n  .steps li.on::before { background: var(--thread); border-color: var(--thread); color: #fff; }\n  @media (max-width: 640px) { .form { grid-template-columns: 1fr; } }\n",html:"<div id=\"app\">\n  <div class=\"grid g-2\">\n    <form class=\"card\" id=\"f\" novalidate>\n      <header><h2>Th\u00f4ng tin \u0111\u01a1n</h2><small>Marketing nh\u1eadp \u00b7 tr\u01b0\u1eddng c\u00f3 * l\u00e0 b\u1eaft bu\u1ed9c</small></header>\n      <div class=\"body form\">\n        <label class=\"wide\">Kh\u00e1ch h\u00e0ng *<input name=\"customer\" required placeholder=\"T\u00ean c\u00f4ng ty / x\u01b0\u1edfng may\"><span class=\"msg\"></span></label>\n        <label>Lo\u1ea1i c\u00fac *<select name=\"product\" required><option value=\"\">Ch\u1ecdn lo\u1ea1i</option><option>C\u00fac nh\u1ef1a 4 l\u1ed7</option><option>C\u00fac nh\u1ef1a 2 l\u1ed7</option><option>C\u00fac ch\u00e2n</option><option>C\u00fac s\u1eebng gi\u1ea3</option><option>C\u00fac trai gi\u1ea3</option><option>C\u00fac b\u1ecdc v\u1ea3i</option></select><span class=\"msg\"></span></label>\n        <label>C\u1ee1 (L) *<input name=\"size\" type=\"number\" min=\"10\" max=\"60\" required placeholder=\"18\"><span class=\"msg\"></span></label>\n        <label>M\u00e0u<input name=\"color\" placeholder=\"VD: Tr\u1eafng ng\u00e0\"></label>\n        <label>S\u1ed1 l\u01b0\u1ee3ng (c\u00fac) *<input name=\"qty\" type=\"number\" min=\"1000\" step=\"1000\" required placeholder=\"1000000\"><span class=\"hint\">T\u1ed1i thi\u1ec3u 1.000 c\u00fac</span><span class=\"msg\"></span></label>\n        <label>Ng\u00e0y t\u1ea1o<input name=\"created\" type=\"date\" value=\"2026-12-22\"></label>\n        <label>H\u1ea1n giao *<input name=\"due\" type=\"date\" required><span class=\"msg\"></span></label>\n        <label class=\"wide\">Ghi ch\u00fa cho x\u01b0\u1edfng<textarea name=\"note\" rows=\"3\" placeholder=\"Y\u00eau c\u1ea7u kh\u1eafc logo, \u0111\u00f3ng g\u00f3i theo t\u00fai 1.000 c\u00fac\u2026\"></textarea></label>\n        <div class=\"wide\" style=\"display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap\">\n          <a class=\"btn ghost\" href=\"#orders\">Hu\u1ef7</a>\n          <button class=\"btn thread\" type=\"submit\">T\u1ea1o \u0111\u01a1n v\u00e0 g\u1eedi c\u00e1c ph\u00f2ng \u01b0\u1edbc t\u00ednh</button>\n        </div>\n      </div>\n    </form>\n    <aside class=\"card\">\n      <header><h2>\u0110\u01a1n \u0111i qua \u0111\u00e2u</h2></header>\n      <div class=\"body\">\n        <ol class=\"steps\">\n          <li class=\"on\"><span><b>M\u1edbi t\u1ea1o</b><br><small style=\"color:var(--ink-3)\">Marketing nh\u1eadp \u0111\u01a1n</small></span></li>\n          <li><span><b>Ch\u1edd \u01b0\u1edbc t\u00ednh</b><br><small style=\"color:var(--ink-3)\">5 ph\u00f2ng nh\u1eadp s\u1ed1 ng\u00e0y c\u1ea7n l\u00e0m</small></span></li>\n          <li><span><b>Ch\u1edd ch\u1ed1t</b><br><small style=\"color:var(--ink-3)\">Qu\u1ea3n l\u00fd \u0111i\u1ec1u ch\u1ec9nh v\u00e0 ch\u1ed1t k\u1ebf ho\u1ea1ch</small></span></li>\n          <li><span><b>\u0110ang s\u1ea3n xu\u1ea5t</b><br><small style=\"color:var(--ink-3)\">Ph\u00f2ng nh\u1eadp s\u1ea3n l\u01b0\u1ee3ng cu\u1ed1i ng\u00e0y</small></span></li>\n          <li><span><b>Ho\u00e0n th\u00e0nh</b><br><small style=\"color:var(--ink-3)\">Xong Kh\u00e2u 5, giao kh\u00e1ch</small></span></li>\n        </ol>\n      </div>\n    </aside>\n  </div>\n</div>",run:function(){
+}},"order-new":{t:"T\u1ea1o \u0111\u01a1n \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }\n  .form .wide { grid-column: 1 / -1; }\n  .form label { display: flex; flex-direction: column; gap: 6px; font-weight: 500; font-size: 14px; }\n  .form .hint { font-weight: 400; color: var(--ink-3); font-size: 12.5px; }\n  .form .bad input, .form .bad select { border-color: var(--red); }\n  .form .msg { color: var(--red); font-size: 12.5px; font-weight: 400; }\n  .inunit { position: relative; display: flex; }\n  .inunit input { flex: 1; width: 100%; padding-right: 54px; }\n  .inunit span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); font-size: 13px; }\n  .steps { list-style: none; padding: 0; margin: 0; }\n  .steps li { display: grid; grid-template-columns: 40px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--rule); font-size: 14px; align-items: center; }\n  .steps .code { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 600 12px var(--mono); }\n  .steps small { color: var(--ink-3); }\n  @media (max-width: 640px) { .form { grid-template-columns: 1fr; } }\n",html:"<div id=\"app\">\n  <div class=\"grid g-2\">\n    <form class=\"card\" id=\"f\" novalidate>\n      <header><h2>Th\u00f4ng tin \u0111\u01a1n</h2><small>\u00d4 c\u00f3 d\u1ea5u * l\u00e0 b\u1eaft bu\u1ed9c</small></header>\n      <div class=\"body form\">\n        <label class=\"wide\">Kh\u00e1ch h\u00e0ng *<input name=\"customer\" required placeholder=\"T\u00ean c\u00f4ng ty / x\u01b0\u1edfng\" list=\"custs\"><datalist id=\"custs\"></datalist><span class=\"msg\"></span></label>\n        <label>D\u00f2ng h\u00e0ng *<select name=\"line\" required id=\"line\"></select><span class=\"hint\">Quy\u1ebft \u0111\u1ecbnh \u0111\u01a1n \u0111i qua nh\u1eefng kh\u00e2u n\u00e0o</span><span class=\"msg\"></span></label>\n        <label>T\u00ean h\u00e0ng, quy c\u00e1ch *<input name=\"item\" required placeholder=\"VD: C\u00fac nh\u1ef1a 4 l\u1ed7 18L\"><span class=\"msg\"></span></label>\n        <label>M\u00e0u<input name=\"color\" placeholder=\"VD: Tr\u1eafng ng\u00e0\"></label>\n        <label>S\u1ed1 l\u01b0\u1ee3ng *<span class=\"inunit\"><input name=\"qty\" required inputmode=\"numeric\" placeholder=\"VD: 1.000.000\" autocomplete=\"off\"><span id=\"unit\">c\u00e1i</span></span><span class=\"msg\"></span></label>\n        <label>H\u1ea1n giao kh\u00e1ch *<input name=\"due\" type=\"date\" required><span class=\"hint\" id=\"dueHint\"></span><span class=\"msg\"></span></label>\n        <label class=\"wide\">Ghi ch\u00fa cho x\u01b0\u1edfng<textarea name=\"note\" rows=\"3\" placeholder=\"Y\u00eau c\u1ea7u kh\u1eafc logo, \u0111\u00f3ng g\u00f3i theo t\u00fai 1.000 c\u00e1i\u2026\"></textarea></label>\n        <div class=\"wide\" style=\"display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap\">\n          <a class=\"btn ghost\" href=\"#orders\">Hu\u1ef7</a>\n          <button class=\"btn thread\" type=\"submit\">T\u1ea1o \u0111\u01a1n, g\u1eedi c\u00e1c kh\u00e2u \u01b0\u1edbc t\u00ednh</button>\n        </div>\n      </div>\n    </form>\n    <aside class=\"card\">\n      <header><h2>\u0110\u01a1n n\u00e0y s\u1ebd \u0111i qua</h2><small id=\"nsteps\"></small></header>\n      <div class=\"body\"><ol class=\"steps\" id=\"steps\"></ol>\n        <p class=\"note\" style=\"margin-top:14px\">Sau khi t\u1ea1o, m\u1ed7i kh\u00e2u ghi s\u1ed1 ng\u00e0y c\u1ea7n l\u00e0m. Qu\u1ea3n l\u00fd ch\u1ed1t k\u1ebf ho\u1ea1ch, r\u1ed3i c\u00e1c kh\u00e2u nh\u1eadp s\u1ea3n l\u01b0\u1ee3ng cu\u1ed1i ng\u00e0y.</p></div>\n    </aside>\n  </div>\n</div>",run:function(){
   const u = APP.shell({ title: "Tạo đơn hàng", allow: APP.can.editOrder });
   if (u) {
-    const f = document.getElementById("f");
+    const f = document.getElementById("f"), line = document.getElementById("line");
+    line.innerHTML = `<option value="">Chọn dòng hàng</option>` + DB.PRODUCTS.map((p) => `<option value="${p.id}">${APP.esc(p.name)} (${APP.esc(p.unit)})</option>`).join("");
+    document.getElementById("custs").innerHTML = [...new Set(DB.ORDERS.map((o) => o.customer))].map((c) => `<option value="${APP.esc(c)}">`).join("");
+    const num = (s) => { const t = String(s).replace(/[.\s,]/g, ""); return /^\d+$/.test(t) ? +t : NaN; };
+
+    function preview() {
+      const p = DB.product(line.value);
+      document.getElementById("unit").textContent = line.value ? p.unit : "";
+      document.getElementById("nsteps").textContent = line.value ? p.route.length + " khâu" : "";
+      steps.innerHTML = line.value ? p.route.map((id) => { const d = DB.dept(id); return `<li><span class="code" style="background:${d.color}">${d.code}</span><span><b>${APP.esc(d.name)}</b><br><small>Trưởng khâu: ${APP.esc(d.lead)}</small></span></li>`; }).join("")
+        : `<li style="grid-template-columns:1fr;color:var(--ink-3)">Chọn dòng hàng để xem các khâu.</li>`;
+    }
+    line.onchange = preview; preview();
+    f.qty.addEventListener("blur", () => { const v = num(f.qty.value); if (!Number.isNaN(v)) f.qty.value = APP.fmt(v); });
+    f.due.addEventListener("change", () => {
+      const n = Math.round((new Date(f.due.value) - DB.TODAY) / DB.DAY);
+      dueHint.textContent = n > 0 ? `Còn ${n} ngày kể từ hôm nay` : "";
+    });
+
     f.onsubmit = (e) => {
       e.preventDefault();
       let ok = true;
       f.querySelectorAll("[required]").forEach((el) => {
         const lab = el.closest("label"), msg = lab.querySelector(".msg");
         let m = "";
-        if (!el.value) m = "Chưa nhập trường này.";
-        else if (el.name === "qty" && +el.value < 1000) m = "Số lượng tối thiểu 1.000.";
+        if (!el.value.trim()) m = "Chưa nhập ô này.";
+        else if (el.name === "qty" && (Number.isNaN(num(el.value)) || num(el.value) < 1)) m = "Số lượng phải là số nguyên lớn hơn 0.";
         else if (el.name === "due" && new Date(el.value) <= DB.TODAY) m = "Hạn giao phải sau hôm nay.";
         lab.classList.toggle("bad", !!m); msg.textContent = m; if (m && ok) { el.focus(); ok = false; }
       });
       if (!ok) return;
-      APP.toast("Đã tạo đơn DH-2611-015 · đã gửi 5 phòng ước tính (demo)");
-      setTimeout(() => (location.href = "#orders?status=new"), 1400);
+      const p = DB.product(line.value), { id, seq } = DB.nextId();
+      const [y, m, d] = f.due.value.split("-").map(Number);
+      const o = { id, seq, customer: f.customer.value.trim(), line: p.id, item: f.item.value.trim(), color: f.color.value.trim() || "—", qty: num(f.qty.value), unit: p.unit,
+        route: p.route.slice(), created: new Date(DB.TODAY), due: new Date(y, m - 1, d), start: new Date(DB.TODAY),
+        plan: p.route.map((dep, i) => ({ dept: dep, estimate: null, days: null, lag: i * 2, perDay: 0 })), daily: {}, note: f.note.value.trim(), preState: "estimating", createdBy: u.name };
+      DB.ORDERS.push(o); DB.refresh(o);
+      DB.log({ who: u.name, order: id, dept: null, field: "Tạo đơn", from: "—", to: APP.qtyU(o.qty, o.unit), reason: o.customer });
+      DB.save();
+      APP.toast(`Đã tạo đơn ${id} · đã gửi ${p.route.length} khâu ước tính`, "ok");
+      setTimeout(() => (location.href = "#order?id=" + id), 900);
     };
   }
 
-}},"order":{t:"Chi ti\u1ebft \u0111\u01a1n \u00b7 X\u01b0\u1edfng C\u00fac",css:"\n  .head-card { display: grid; grid-template-columns: 1fr auto; gap: 20px; padding: 22px 24px; }\n  .head-card h2 { font-size: 24px; }\n  .meta { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 12px; color: var(--ink-2); font-size: 14px; }\n  .meta b { color: var(--ink); display: block; font-size: 15px; }\n  .ring { width: 116px; height: 116px; }\n  .tabs { display: flex; gap: 6px; flex-wrap: wrap; padding: 12px 20px; border-bottom: 1px dashed var(--rule); }\n  .matrix td, .matrix th { text-align: right; padding: 8px 10px; font-family: var(--mono); font-size: 13px; }\n  .matrix th:first-child, .matrix td:first-child { text-align: left; font-family: var(--sans); position: sticky; left: 0; background: var(--card); }\n  @media (max-width: 600px) { .head-card { grid-template-columns: 1fr; } .ring { width: 90px; height: 90px; } }\n",html:"<div id=\"app\"><div id=\"body\"></div></div>",run:function(){
-  const id = APP.qs("id") || DB.ORDERS[0].id;
-  const o = DB.ORDERS.find((x) => x.id === id);
-  const u = APP.shell({ title: o ? "Đơn " + o.id : "Không tìm thấy đơn", actions: `<a class="btn ghost" href="#orders">← Danh sách</a>` + (o && o.preState && APP.can.estimate(APP.user()) ? `<a class="btn thread" href="#plan?id=${o.id}">Ước tính & chốt</a>` : "") });
+}},"order":{t:"Chi ti\u1ebft \u0111\u01a1n \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .head-card { display: grid; grid-template-columns: 1fr auto; gap: 20px; padding: 22px 24px; }\n  .head-card h2 { font-size: 24px; }\n  .meta { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 12px; color: var(--ink-2); font-size: 14px; }\n  .meta b { color: var(--ink); display: block; font-size: 15px; }\n  .ring { width: 116px; height: 116px; }\n  .say { margin-top: 14px; font-size: 15px; padding: 10px 14px; border-radius: 8px; background: var(--paper-2); }\n  .flowbar { display: flex; gap: 0; overflow-x: auto; padding: 18px 20px 14px; }\n  .flowbar .st { flex: 1; min-width: 110px; text-align: center; position: relative; }\n  .flowbar .st::before { content: \"\"; position: absolute; top: 19px; left: -50%; right: 50%; border-top: 2px dashed var(--rule); z-index: 0; }\n  .flowbar .st:first-child::before { display: none; }\n  .flowbar .st.done::before, .flowbar .st.cur::before { border-top-color: var(--thread); }\n  .flowbar .c { width: 40px; height: 40px; margin: 0 auto 8px; border-radius: 50%; display: grid; place-items: center; font: 600 12px var(--mono); background: var(--card); border: 2px solid var(--rule); position: relative; z-index: 1; color: var(--ink-3); }\n  .flowbar .st.done .c { background: var(--ink); border-color: var(--ink); color: #fff; }\n  .flowbar .st.cur .c { border-color: var(--thread); color: var(--thread); box-shadow: 0 0 0 4px var(--thread-soft); }\n  .flowbar b { display: block; font-size: 13px; }\n  .flowbar small { color: var(--ink-3); font-size: 12px; font-family: var(--mono); }\n  .matrix td, .matrix th { text-align: right; padding: 8px 10px; font-family: var(--mono); font-size: 13px; }\n  .matrix th:first-child, .matrix td:first-child { text-align: left; font-family: var(--sans); position: sticky; left: 0; background: var(--card); }\n  @media (max-width: 600px) { .head-card { grid-template-columns: 1fr; } .ring { width: 90px; height: 90px; } }\n",html:"<div id=\"app\"><div id=\"body\"></div></div>",run:function(){
+  const o = DB.order(APP.qs("id")) || DB.ORDERS[0];
+  const me = APP.user();
+  const canPlan = o && o.preState && me && APP.can.estimate(me) && (me.role !== "dept" || o.route.includes(me.dept));
+  const u = APP.shell({ title: o ? "Đơn " + o.id : "Không tìm thấy đơn", actions: `<a class="btn ghost" href="#orders">← Danh sách</a>` + (canPlan ? `<a class="btn thread" href="#plan?id=${o.id}">Lập kế hoạch</a>` : "") });
   if (u && o) {
-    const { DEPTS } = DB;
     const pct = Math.round((o.finished / o.qty) * 100);
     const C = 2 * Math.PI * 46;
+    const last = DB.dept(o.route[o.route.length - 1]);
+    let tone = "";
+    if (o.status === "risk" || o.status === "late") tone = "background:var(--red-soft);color:var(--red)";
+    if (o.status === "done") tone = "background:var(--green-soft);color:var(--green)";
+    const forecast = o.status === "running" ? " Dự báo kịp hạn giao." : o.status === "risk" ? " Theo tốc độ 3 ngày gần nhất, có nguy cơ không kịp hạn." : o.status === "late" ? ` Đã quá hạn ${-o.daysLeft} ngày.` : "";
     let html = `
     <section class="card stitch head-card">
       <div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${APP.badge(o.status)} <span class="mono" style="color:var(--ink-3);font-size:13px">${o.id}</span></div>
         <h2 style="margin-top:8px">${APP.esc(o.customer)}</h2>
         <div class="meta">
-          <span>Sản phẩm<b>${APP.esc(o.product)}</b></span><span>Màu<b>${APP.esc(o.color)}</b></span>
-          <span>Số lượng<b class="mono">${APP.fmt(o.qty)}</b></span><span>Bắt đầu<b class="mono">${APP.dateY(o.start)}</b></span>
+          <span>Hàng<b>${APP.esc(o.item)}</b></span><span>Dòng hàng<b>${APP.esc(DB.product(o.line).name)}</b></span><span>Màu<b>${APP.esc(o.color)}</b></span>
+          <span>Số lượng<b class="mono">${APP.qtyU(o.qty, o.unit)}</b></span>
           <span>Hạn giao<b class="mono">${APP.dateY(o.due)}</b></span>
-          <span>Còn lại<b class="${o.daysLeft < 0 && o.status !== "done" ? "days neg" : ""}">${o.status === "done" ? "Đã xong" : o.daysLeft < 0 ? "Trễ " + -o.daysLeft + " ngày" : o.daysLeft + " ngày"}</b></span>
+          <span>Còn lại<b class="${o.daysLeft < 0 && o.status !== "done" ? "days neg" : ""}" style="text-align:left">${o.status === "done" ? "Đã xong" : o.daysLeft < 0 ? "Trễ " + -o.daysLeft + " ngày" : o.daysLeft + " ngày"}</b></span>
         </div>
+        <div class="say" style="${tone}">${APP.where(o)}.${forecast}</div>
+        ${o.note ? `<p class="note" style="margin:12px 0 0">Ghi chú: ${APP.esc(o.note)}</p>` : ""}
       </div>
-      <svg class="ring" viewBox="0 0 110 110" role="img" aria-label="Hoàn thành ${pct}%">
+      <svg class="ring" viewBox="0 0 110 110" role="img" aria-label="Đã xong ${pct}%">
         <circle cx="55" cy="55" r="46" fill="none" stroke="var(--rule-2)" stroke-width="9"/>
         <circle cx="55" cy="55" r="46" fill="none" stroke="var(--ink)" stroke-width="9" stroke-dasharray="${(C * pct) / 100} ${C}" transform="rotate(-90 55 55)" stroke-linecap="round"/>
         <text x="55" y="56" text-anchor="middle" font-family="Lora" font-size="24" font-weight="600" fill="var(--ink)">${pct}%</text>
-        <text x="55" y="74" text-anchor="middle" font-size="10" fill="var(--ink-3)">xong Khâu 5</text>
+        <text x="55" y="74" text-anchor="middle" font-size="10" fill="var(--ink-3)">đã xong</text>
       </svg>
-    </section>`;
+    </section>
+    <section class="card mt"><div class="flowbar">${o.route.map((id, i) => {
+      const d = DB.dept(id), v = o.done[i] / o.qty;
+      const cls = o.preState ? "" : v >= 1 ? "done" : i === o.stage - 1 ? "cur" : "";
+      return `<div class="st ${cls}"><div class="c">${d.code}</div><b>${APP.esc(d.name)}</b><small>${o.preState ? "—" : Math.round(Math.min(v, 1) * 100) + "%"}</small></div>`;
+    }).join("")}</div></section>`;
 
     if (o.preState) {
-      html += `<section class="card mt"><header><h2>Kế hoạch 5 khâu</h2><small>${DB.STATUS[o.status].label}</small></header><div class="body"><p class="note">Đơn chưa vào sản xuất. Các phòng cần ước tính số ngày, sau đó quản lý sản xuất điều chỉnh và chốt kế hoạch.</p></div></section>`;
+      html += `<section class="card mt"><header><h2>Kế hoạch</h2><small>${DB.STATUS[o.status].label}</small></header>
+        <div class="tbl-wrap"><table class="stack"><thead><tr><th>Khâu</th><th class="n">Khâu ước tính</th><th>Tình trạng</th></tr></thead><tbody>
+        ${o.plan.map((p) => { const d = DB.dept(p.dept); return `<tr><td class="head" data-l="Khâu"><b>${d.code}</b> · ${APP.esc(d.name)}<span class="sub">${APP.esc(d.lead)}</span></td><td class="n" data-l="Khâu ước tính">${p.estimate == null ? "—" : p.estimate + " ngày"}</td><td data-l="Tình trạng">${p.estimate == null ? `<span class="badge t-brass">Chưa ước tính</span>` : `<span class="badge t-green">Đã ước tính</span>`}</td></tr>`; }).join("")}
+        </tbody></table></div></section>`;
     } else {
-      html += `<section class="card mt"><header><h2>Tiến độ theo khâu</h2><small>Phòng sau chỉ nhập tối đa bằng số đã nhận từ phòng trước</small></header>
-      <div class="tbl-wrap"><table class="stack"><thead><tr><th>Khâu</th><th class="n">Ngày KH</th><th class="n">KH/ngày</th><th class="n">Đã nhận</th><th class="n">Đã làm</th><th style="min-width:160px">Tiến độ</th><th class="n">% đạt KH</th></tr></thead><tbody>
-      ${DEPTS.map((d, i) => {
+      html += `<section class="card mt"><header><h2>Tiến độ từng khâu</h2><small>Khâu sau chỉ nhập tối đa bằng số khâu trước đã giao</small></header>
+      <div class="tbl-wrap"><table class="stack"><thead><tr><th>Khâu</th><th class="n">Số ngày KH</th><th class="n">Mỗi ngày cần</th><th class="n">Khâu trước giao</th><th class="n">Đã làm</th><th style="min-width:160px">Tiến độ</th><th class="n">Đạt kế hoạch</th></tr></thead><tbody>
+      ${o.route.map((id, i) => {
+        const d = DB.dept(id);
         const recv = i === 0 ? o.qty : o.done[i - 1];
         const p = o.plan[i], pc = o.pct[i];
-        return `<tr><td class="head" data-l="Khâu"><b>${d.code}</b> · ${d.name}<span class="sub">${d.lead}</span></td>
-          <td class="n" data-l="Ngày KH">${p.days}<span class="sub">phòng ước ${p.estimate}</span></td>
-          <td class="n" data-l="KH/ngày">${APP.fmt(p.perDay)}</td>
-          <td class="n" data-l="Đã nhận">${APP.fmt(recv)}</td>
+        return `<tr><td class="head" data-l="Khâu"><b>${d.code}</b> · ${APP.esc(d.name)}<span class="sub">${APP.esc(d.lead)}</span></td>
+          <td class="n" data-l="Số ngày KH">${p.days}<span class="sub">khâu ước ${p.estimate}</span></td>
+          <td class="n" data-l="Mỗi ngày cần">${APP.fmt(p.perDay)}</td>
+          <td class="n" data-l="Khâu trước giao">${APP.fmt(recv)}</td>
           <td class="n" data-l="Đã làm">${APP.fmt(o.done[i])}</td>
-          <td data-l="Tiến độ"><div class="bar" style="width:100%;min-width:120px"><b style="width:${(o.done[i] / o.qty) * 100}%;background:${d.color}"></b></div></td>
-          <td class="n" data-l="% đạt KH"><span class="pct ${APP.pctCls(pc)}">${pc == null ? "—" : pc + "%"}</span></td></tr>`;
+          <td data-l="Tiến độ"><div class="bar" style="width:100%;min-width:120px"><b style="width:${Math.min(o.done[i] / o.qty, 1) * 100}%;background:${d.color}"></b></div></td>
+          <td class="n" data-l="Đạt kế hoạch"><span class="pct ${APP.pctCls(pc)}">${pc == null ? "—" : pc + "%"}</span></td></tr>`;
       }).join("")}</tbody></table></div></section>`;
 
-      // daily matrix
-      const dates = [...new Set(DEPTS.flatMap((d) => (o.daily[d.id] || []).map((x) => x.date.getTime())))].sort().slice(-10);
-      html += `<section class="card mt"><header><h2>Kế hoạch và thực tế theo ngày</h2><small>10 ngày gần nhất · thực tế / % đạt</small></header>
-        <div class="tbl-wrap"><table class="matrix"><thead><tr><th>Khâu</th>${dates.map((t) => `<th>${APP.date(new Date(t))}</th>`).join("")}</tr></thead><tbody>
-        ${DEPTS.map((d) => `<tr><td><b>${d.code}</b></td>${dates.map((t) => {
-          const r = (o.daily[d.id] || []).find((x) => x.date.getTime() === t);
+      const dates = [...new Set(o.route.flatMap((id) => (o.daily[id] || []).map((x) => x.date.getTime())))].sort((a, b) => a - b).slice(-10);
+      html += `<section class="card mt"><header><h2>Kế hoạch và thực tế theo ngày</h2><small>10 ngày gần nhất · số làm được / % so kế hoạch</small></header>
+        ${dates.length ? `<div class="tbl-wrap"><table class="matrix"><thead><tr><th>Khâu</th>${dates.map((t) => `<th>${APP.date(new Date(t))}</th>`).join("")}</tr></thead><tbody>
+        ${o.route.map((id) => `<tr><td><b>${DB.dept(id).code}</b></td>${dates.map((t) => {
+          const r = (o.daily[id] || []).find((x) => x.date.getTime() === t);
           if (!r) return `<td style="color:var(--rule)">·</td>`;
-          const pc = Math.round((r.actual / r.plan) * 100);
-          return `<td title="KH ${APP.fmt(r.plan)}">${APP.short(r.actual)}<br><span class="pct ${APP.pctCls(pc)}" style="font-size:11px;padding:0 4px">${pc}%</span></td>`;
-        }).join("")}</tr>`).join("")}</tbody></table></div></section>`;
+          const pc = r.plan ? Math.round((r.actual / r.plan) * 100) : null;
+          return `<td title="Kế hoạch ${APP.fmt(r.plan)} · nhập bởi ${APP.esc(r.by)}">${APP.fmt(r.actual)}<br><span class="pct ${APP.pctCls(pc)}" style="font-size:11px;padding:0 4px">${pc == null ? "—" : pc + "%"}</span></td>`;
+        }).join("")}</tr>`).join("")}</tbody></table></div>` : `<div class="empty">Chưa có khâu nào nhập sản lượng.</div>`}</section>`;
     }
     document.getElementById("body").outerHTML = html;
   }
 
-}},"orders":{t:"\u0110\u01a1n h\u00e0ng \u00b7 X\u01b0\u1edfng C\u00fac",css:"",html:"<div id=\"app\">\n  <section class=\"card\">\n    <div class=\"filters\">\n      <label class=\"f\" style=\"flex:1;min-width:200px\">T\u00ecm \u0111\u01a1n / kh\u00e1ch h\u00e0ng<input id=\"q\" type=\"search\" placeholder=\"VD: DH-2610-003, Ph\u01b0\u01a1ng Nam\"></label>\n      <label class=\"f\">Kh\u00e2u \u0111ang ch\u1ea1y<select id=\"st\"><option value=\"\">T\u1ea5t c\u1ea3 kh\u00e2u</option></select></label>\n      <label class=\"f\">H\u1ea1n giao tr\u01b0\u1edbc<input id=\"due\" type=\"date\"></label>\n      <button class=\"btn ghost\" id=\"exp\" type=\"button\">Xu\u1ea5t Excel</button>\n    </div>\n    <div class=\"filters\" style=\"padding-top:10px\"><div class=\"chips\" id=\"chips\"></div></div>\n    <div class=\"tbl-wrap\">\n      <table class=\"stack\">\n        <thead><tr><th>M\u00e3 \u0111\u01a1n</th><th>Kh\u00e1ch h\u00e0ng \u00b7 s\u1ea3n ph\u1ea9m</th><th class=\"n\">S\u1ed1 l\u01b0\u1ee3ng</th><th>H\u1ea1n giao</th><th>Kh\u00e2u</th><th class=\"n\">Xong K5</th><th>Tr\u1ea1ng th\u00e1i</th></tr></thead>\n        <tbody id=\"rows\"></tbody>\n      </table>\n    </div>\n    <div class=\"empty\" id=\"none\" hidden>Kh\u00f4ng c\u00f3 \u0111\u01a1n n\u00e0o kh\u1edbp b\u1ed9 l\u1ecdc.</div>\n  </section>\n</div>",run:function(){
+}},"orders":{t:"\u0110\u01a1n h\u00e0ng \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .at { display: flex; flex-direction: column; gap: 4px; }\n  .at b { font-size: 13.5px; font-weight: 600; }\n",html:"<div id=\"app\">\n  <section class=\"card\">\n    <div class=\"filters\">\n      <label class=\"f\" style=\"flex:1;min-width:200px\">T\u00ecm m\u00e3 \u0111\u01a1n, kh\u00e1ch, t\u00ean h\u00e0ng<input id=\"q\" type=\"search\" placeholder=\"VD: Ph\u01b0\u01a1ng Nam, khuy b\u1ea5m\"></label>\n      <label class=\"f\">D\u00f2ng h\u00e0ng<select id=\"ln\"><option value=\"\">T\u1ea5t c\u1ea3 d\u00f2ng h\u00e0ng</option></select></label>\n      <label class=\"f\">Kh\u00e2u ch\u1eadm nh\u1ea5t<select id=\"st\"><option value=\"\">T\u1ea5t c\u1ea3 kh\u00e2u</option></select></label>\n      <button class=\"btn ghost\" id=\"exp\" type=\"button\">T\u1ea3i file Excel</button>\n    </div>\n    <div class=\"filters\" style=\"padding-top:10px\"><div class=\"chips\" id=\"chips\"></div></div>\n    <div class=\"tbl-wrap\">\n      <table class=\"stack\">\n        <thead><tr><th>M\u00e3 \u0111\u01a1n</th><th>Kh\u00e1ch h\u00e0ng \u00b7 h\u00e0ng</th><th class=\"n\">S\u1ed1 l\u01b0\u1ee3ng</th><th>H\u1ea1n giao</th><th>Kh\u00e2u ch\u1eadm nh\u1ea5t</th><th class=\"n\">\u0110\u00e3 xong</th><th>Tr\u1ea1ng th\u00e1i</th></tr></thead>\n        <tbody id=\"rows\"></tbody>\n      </table>\n    </div>\n    <div class=\"empty\" id=\"none\" hidden>Kh\u00f4ng c\u00f3 \u0111\u01a1n n\u00e0o kh\u1edbp b\u1ed9 l\u1ecdc. <button class=\"btn ghost\" id=\"clear\" type=\"button\">B\u1ecf l\u1ecdc</button></div>\n  </section>\n</div>",run:function(){
   const me = APP.user();
   const u = APP.shell({ title: "Đơn hàng", actions: me && APP.can.editOrder(me) ? `<a class="btn thread" href="#order-new">${APP.icon("plus")}<span>Tạo đơn</span></a>` : "" });
   if (u) {
-    const { ORDERS, DEPTS, STATUS } = DB;
-    DEPTS.forEach((d) => st.insertAdjacentHTML("beforeend", `<option value="${d.id}">${d.code} · ${d.name}</option>`));
-    let status = new URLSearchParams(location.search).get("status") || "";
-    const keys = ["", ...Object.keys(STATUS)];
+    const { ORDERS, DEPTS, PRODUCTS, STATUS } = DB;
+    DEPTS.forEach((d) => st.insertAdjacentHTML("beforeend", `<option value="${d.id}">${d.code} · ${APP.esc(d.name)}</option>`));
+    PRODUCTS.forEach((p) => ln.insertAdjacentHTML("beforeend", `<option value="${p.id}">${APP.esc(p.name)}</option>`));
+    if (APP.qs("k")) st.value = APP.qs("k");
+    let status = APP.qs("status") || "";
+    const keys = ["", "late", "risk", "running", "confirming", "estimating", "new", "done"];
+    const active = (o) => ["running", "risk", "late"].includes(o.status);
     function chips() {
       document.getElementById("chips").innerHTML = keys.map((k) => {
         const n = k ? ORDERS.filter((o) => o.status === k).length : ORDERS.length;
+        if (k && !n) return "";
         return `<button class="chip ${status === k ? "on" : ""}" data-k="${k}">${k ? STATUS[k].label : "Tất cả"} · ${n}</button>`;
       }).join("");
     }
@@ -860,105 +1132,245 @@ document.querySelector(".toggle").onclick = (e) => {
     function list() {
       const t = q.value.trim().toLowerCase();
       return ORDERS.filter((o) => (!status || o.status === status)
-        && (!t || (o.id + o.customer + o.product).toLowerCase().includes(t))
-        && (!st.value || (o.stage == st.value && ["running", "risk", "late"].includes(o.status)))
-        && (!due.value || o.due <= new Date(due.value)))
-        .sort((a, b) => a.due - b.due);
+        && (!t || (o.id + " " + o.customer + " " + o.item).toLowerCase().includes(t))
+        && (!ln.value || o.line === ln.value)
+        && (!st.value || (o.curDept == st.value && active(o))))
+        .sort((a, b) => (a.status === "done") - (b.status === "done") || a.due - b.due);
     }
     function render() {
       const l = list();
       none.hidden = !!l.length;
-      rows.innerHTML = l.map((o) => `
+      rows.innerHTML = l.map((o) => {
+        const d = DB.dept(o.curDept);
+        return `
         <tr class="link" data-id="${o.id}">
           <td class="head" data-l="Mã đơn"><a class="id" href="#order?id=${o.id}">${o.id}</a><span class="sub">tạo ${APP.date(o.created)}</span></td>
-          <td data-l="Khách hàng"><span>${APP.esc(o.customer)}<span class="sub">${APP.esc(o.product)} · ${APP.esc(o.color)}</span></span></td>
-          <td class="n" data-l="Số lượng">${APP.fmt(o.qty)}</td>
-          <td data-l="Hạn giao"><span class="mono">${APP.date(o.due)}</span> <small class="days ${o.daysLeft < 0 && o.status !== "done" ? "neg" : ""}" style="font-weight:500">${o.status === "done" ? "" : o.daysLeft < 0 ? "trễ " + -o.daysLeft + "n" : o.daysLeft + "n"}</small></td>
-          <td data-l="Khâu">${o.preState ? "—" : APP.holes(o)}</td>
-          <td class="n" data-l="Xong K5">${APP.fmt(o.finished)}<span class="sub">${Math.round((o.finished / o.qty) * 100)}%</span></td>
+          <td data-l="Khách hàng"><span>${APP.esc(o.customer)}<span class="sub">${APP.esc(o.item)} · ${APP.esc(o.color)}</span></span></td>
+          <td class="n" data-l="Số lượng">${APP.fmt(o.qty)}<span class="sub">${APP.esc(o.unit)}</span></td>
+          <td data-l="Hạn giao"><span class="mono">${APP.date(o.due)}</span> <small class="days ${o.daysLeft < 0 && o.status !== "done" ? "neg" : ""}" style="font-weight:500">${o.status === "done" ? "" : o.daysLeft < 0 ? "trễ " + -o.daysLeft + " ngày" : "còn " + o.daysLeft + " ngày"}</small></td>
+          <td data-l="Khâu chậm nhất">${o.preState ? `<span class="sub" style="display:inline">${o.preState === "confirming" ? "Chờ quản lý chốt" : "Chờ các khâu ước tính"}</span>` : o.status === "done" ? `<span class="sub" style="display:inline">Đã xong</span>` : `<span class="at"><b>${d.code} · ${APP.esc(d.name)} <span style="font-weight:400;color:var(--ink-3)">${Math.round(o.done[o.stage - 1] / o.qty * 100)}%</span></b>${APP.holes(o)}</span>`}</td>
+          <td class="n" data-l="Đã xong">${Math.round((o.finished / o.qty) * 100)}%<span class="sub">${APP.fmt(o.finished)}</span></td>
           <td data-l="Trạng thái">${APP.badge(o.status)}</td>
-        </tr>`).join("");
+        </tr>`;
+      }).join("");
     }
     rows.onclick = (e) => { const tr = e.target.closest("tr"); if (tr && !e.target.closest("a")) location.href = "#order?id=" + tr.dataset.id; };
-    [q, st, due].forEach((el) => el.addEventListener("input", render));
+    [q, st, ln].forEach((el) => el.addEventListener("input", render));
+    clear.onclick = () => { q.value = ""; st.value = ""; ln.value = ""; status = ""; chips(); render(); };
     exp.onclick = () => {
-      const csv = ["Mã đơn,Khách hàng,Sản phẩm,Số lượng,Hạn giao,Khâu,Xong K5,Trạng thái",
-        ...list().map((o) => [o.id, o.customer, o.product, o.qty, APP.dateY(o.due), "K" + o.stage, o.finished, STATUS[o.status].label].map((x) => `"${x}"`).join(","))].join("\n");
+      const csv = ["Mã đơn,Khách hàng,Dòng hàng,Tên hàng,Màu,Số lượng,Đơn vị,Hạn giao,Đang ở khâu,Đã xong,Trạng thái",
+        ...list().map((o) => [o.id, o.customer, DB.product(o.line).name, o.item, o.color, o.qty, o.unit, APP.dateY(o.due), o.preState ? "" : DB.dept(o.curDept).name, o.finished, STATUS[o.status].label].map((x) => `"${String(x).replace(/"/g, '""')}"`).join(","))].join("\n");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
       a.download = "don-hang.csv"; a.click();
-      APP.toast("Đã xuất " + list().length + " đơn ra tệp CSV (mở bằng Excel)");
+      APP.toast("Đã tải " + list().length + " đơn (mở bằng Excel)", "ok");
     };
     chips(); render();
   }
 
-}},"plan":{t:"\u01af\u1edbc t\u00ednh & ch\u1ed1t k\u1ebf ho\u1ea1ch \u00b7 X\u01b0\u1edfng C\u00fac",css:"\n  .pick { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; }\n  .pick a { flex: none; text-decoration: none; border: 1px solid var(--rule); background: var(--card); border-radius: var(--r); padding: 12px 14px; min-width: 210px; }\n  .pick a.on { border: 1.5px solid var(--ink); box-shadow: inset 0 -3px 0 var(--thread); }\n  .pick b { font-family: var(--mono); font-size: 13px; }\n  .pick small { display: block; color: var(--ink-3); font-size: 12.5px; }\n  .est input { width: 80px; text-align: right; font-family: var(--mono); min-height: 38px; }\n  .gantt { position: relative; height: 18px; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 30 - 1px), var(--rule-2) calc(100% / 30 - 1px) calc(100% / 30)); border-radius: 4px; min-width: 200px; }\n  .gantt b { position: absolute; top: 3px; bottom: 3px; border-radius: 3px; }\n  .gantt .due { position: absolute; top: -4px; bottom: -4px; border-left: 2px dashed var(--thread); }\n  .lock { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 16px 20px; border-top: 1px dashed var(--rule); }\n",html:"<div id=\"app\">\n  <div class=\"pick\" id=\"pick\"></div>\n  <section class=\"card mt\" id=\"sheet\"></section>\n</div>",run:function(){
-  const u = APP.shell({ title: "Ước tính & chốt kế hoạch", allow: APP.can.estimate });
+}},"plan":{t:"L\u1eadp k\u1ebf ho\u1ea1ch \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .pick { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; }\n  .pick a { flex: none; text-decoration: none; border: 1px solid var(--rule); background: var(--card); border-radius: var(--r); padding: 12px 14px; min-width: 220px; position: relative; }\n  .pick a.on { border: 1.5px solid var(--ink); box-shadow: inset 0 -3px 0 var(--thread); }\n  .pick b { font-family: var(--mono); font-size: 13px; }\n  .pick small { display: block; color: var(--ink-3); font-size: 12.5px; }\n  .pick .me-flag { display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--thread); }\n  .est input { width: 84px; text-align: right; font-family: var(--mono); min-height: 42px; }\n  .est input.need { border-color: var(--thread); background: var(--thread-soft); }\n  .gantt { position: relative; height: 18px; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 30 - 1px), var(--rule-2) calc(100% / 30 - 1px) calc(100% / 30)); border-radius: 4px; min-width: 200px; }\n  .gantt b { position: absolute; top: 3px; bottom: 3px; border-radius: 3px; }\n  .gantt .due { position: absolute; top: -4px; bottom: -4px; border-left: 2px dashed var(--thread); }\n  .lock { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 16px 20px; border-top: 1px dashed var(--rule); }\n  .route { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); }\n  .route i { color: var(--ink-3); font-style: normal; }\n  td .unitday { color: var(--ink-3); font-size: 12px; margin-left: 4px; }\n",html:"<div id=\"app\">\n  <div class=\"pick\" id=\"pick\"></div>\n  <section class=\"card mt\" id=\"sheet\"></section>\n</div>",run:function(){
+  const u = APP.shell({ title: "Lập kế hoạch", allow: APP.can.estimate });
   if (u) {
-    const { ORDERS, DEPTS, TODAY, DAY } = DB;
-    const queue = ORDERS.filter((o) => o.preState && o.preState !== "new").concat(ORDERS.filter((o) => o.preState === "new"));
-    let cur = ORDERS.find((o) => o.id === APP.qs("id")) || queue[0];
-    if (!cur.preState && !queue.includes(cur)) queue.unshift(cur);
-
-    pick.innerHTML = queue.map((o) => `<a href="#plan?id=${o.id}" class="${o === cur ? "on" : ""}"><b>${o.id}</b> ${APP.badge(o.status)}<small>${APP.esc(o.customer)}</small><small>${APP.fmt(o.qty)} cúc · hạn ${APP.date(o.due)}</small></a>`).join("");
-
+    const { ORDERS, TODAY, DAY } = DB;
     const isMgr = APP.can.confirm(u);
-    const rows = cur.plan.map((p, i) => ({ ...p, estimate: p.estimate ?? null, days: p.days ?? p.estimate ?? null, lag: i * 2 }));
-    const daysLeft = Math.round((cur.due - TODAY) / DAY);
+    const mineOf = (o) => u.role === "dept" ? o.route.includes(u.dept) : true;
+    const waitingMe = (o) => u.role === "dept" ? o.plan[o.route.indexOf(u.dept)]?.estimate == null : isMgr ? o.preState === "confirming" : false;
+    const queue = ORDERS.filter((o) => o.preState && mineOf(o)).sort((a, b) => (waitingMe(b) - waitingMe(a)) || (a.due - b.due));
+    let cur = DB.order(APP.qs("id")) || queue[0];
+    if (cur && !queue.includes(cur)) queue.unshift(cur);
+
+    if (!cur) {
+      sheet.outerHTML = `<section class="card"><div class="empty">${APP.icon("check")}<br>Không có đơn nào đang chờ lập kế hoạch.<br><a class="btn ghost" style="margin-top:14px" href="#orders">Xem danh sách đơn</a></div></section>`;
+    } else {
+      pick.innerHTML = queue.map((o) => `<a href="#plan?id=${o.id}" class="${o === cur ? "on" : ""}"><b>${o.id}</b> ${APP.badge(o.status)}<small>${APP.esc(o.customer)}</small><small>${APP.qtyU(o.qty, o.unit)} · hạn ${APP.date(o.due)}</small>${waitingMe(o) ? `<span class="me-flag">● Đang chờ anh/chị</span>` : ""}</a>`).join("");
+
+      const editable = !!cur.preState;
+      const rows = cur.plan.map((p, i) => ({ dept: p.dept, estimate: p.estimate ?? null, days: p.days ?? null, lag: p.lag ?? i * 2 }));
+      const daysLeft = Math.round((cur.due - TODAY) / DAY);
+      const daysOf = (r) => r.days || r.estimate;
+
+      function render() {
+        let end = 0;
+        rows.forEach((r) => { if (daysOf(r)) end = Math.max(end, r.lag + daysOf(r)); });
+        const span = Math.max(30, daysLeft + 4, end + 2);
+        const body = rows.map((r, i) => {
+          const d = DB.dept(r.dept);
+          const canEst = editable && (u.role === "admin" || (u.role === "dept" && u.dept === d.id));
+          const days = daysOf(r);
+          const per = days ? Math.ceil(cur.qty / days / 100) * 100 : null;
+          return `<tr>
+            <td class="head" data-l="Khâu"><b>${d.code}</b> · ${APP.esc(d.name)}<span class="sub">${APP.esc(d.lead)}</span></td>
+            <td class="n est" data-l="Khâu ước tính (ngày)">${canEst ? `<input type="number" min="1" max="120" inputmode="numeric" class="${r.estimate == null ? "need" : ""}" data-i="${i}" data-k="estimate" value="${r.estimate ?? ""}" aria-label="Số ngày ${d.code} ước tính">` : r.estimate == null ? `<span class="badge t-brass">Chưa ước tính</span>` : r.estimate + " ngày"}</td>
+            <td class="n est" data-l="Quản lý chốt (ngày)">${isMgr && editable ? `<input type="number" min="1" max="120" inputmode="numeric" data-i="${i}" data-k="days" value="${r.days ?? ""}" placeholder="${r.estimate ?? ""}" aria-label="Số ngày chốt ${d.code}">` : (r.days ?? "—")}</td>
+            <td class="n est" data-l="Bắt đầu sau (ngày)">${isMgr && editable ? `<input type="number" min="0" max="120" inputmode="numeric" data-i="${i}" data-k="lag" value="${r.lag}" aria-label="${d.code} bắt đầu sau bao nhiêu ngày">` : r.lag}</td>
+            <td class="n" data-l="Mỗi ngày cần làm">${per ? APP.fmt(per) + `<span class="unitday">${APP.esc(cur.unit)}</span>` : "—"}</td>
+            <td data-l="Lịch" style="min-width:220px"><div class="gantt">${days ? `<b style="left:${(r.lag / span) * 100}%;width:${(days / span) * 100}%;background:${d.color}" title="Ngày ${r.lag + 1} → ${r.lag + days}"></b>` : ""}<span class="due" style="left:${(daysLeft / span) * 100}%"></span></div></td>
+          </tr>`;
+        }).join("");
+        const missing = rows.filter((r) => !daysOf(r)).length;
+        const over = end > daysLeft;
+        const route = cur.route.map((id) => DB.dept(id).code + " " + APP.esc(DB.dept(id).name)).join(` <i>→</i> `);
+        sheet.innerHTML = `
+          <header><h2>${cur.id} · ${APP.esc(cur.item)}</h2><small>${APP.esc(cur.customer)} · ${APP.qtyU(cur.qty, cur.unit)} · còn ${daysLeft} ngày đến hạn</small></header>
+          <div class="body" style="padding-bottom:4px">
+            <div class="route"><b>Quy trình ${APP.esc(DB.product(cur.line).name)}:</b> ${route}</div>
+            <p class="note" style="margin:12px 0 0">${editable
+              ? (u.role === "dept" ? `Anh/chị ghi số ngày khâu mình cần để làm hết ${APP.qtyU(cur.qty, cur.unit)}, rồi bấm <b>Lưu ước tính</b>. Quản lý sẽ xem và chốt.` : `Các khâu ghi số ngày cần làm. Quản lý chỉnh số ngày và ngày bắt đầu (khâu sau gối đầu khâu trước), xem thanh lịch không vượt nét đỏ hạn giao rồi bấm <b>Chốt kế hoạch</b>.`)
+              : `Kế hoạch đơn này đã chốt${cur.lockedBy ? " bởi " + APP.esc(cur.lockedBy) : ""}. Muốn đổi, quản lý sửa ở đây sẽ được ghi vào lịch sử.`}</p>
+          </div>
+          <div class="tbl-wrap"><table class="stack"><thead><tr><th>Khâu</th><th class="n">Khâu ước tính (ngày)</th><th class="n">Quản lý chốt (ngày)</th><th class="n">Bắt đầu sau (ngày)</th><th class="n">Mỗi ngày cần làm</th><th>Lịch · nét đứt đỏ là hạn giao</th></tr></thead><tbody>${body}</tbody></table></div>
+          <div class="lock">
+            <div>${missing ? `<span class="badge t-brass">Còn ${missing} khâu chưa ước tính</span>` : over ? `<span class="badge t-red">Dự kiến xong ngày thứ ${end}, trễ ${end - daysLeft} ngày so với hạn</span>` : `<span class="badge t-green">Kịp hạn · xong ngày thứ ${end}, dư ${daysLeft - end} ngày</span>`}</div>
+            ${editable ? `<div style="display:flex;gap:8px;flex-wrap:wrap">
+              ${isMgr ? `<button class="btn ghost" id="auto" type="button" title="Khâu sau bắt đầu khi khâu trước làm được khoảng 1/4">Xếp lịch gợi ý</button>` : ""}
+              <button class="btn ${isMgr ? "ghost" : "thread"}" id="save" type="button">Lưu ước tính</button>
+              ${isMgr ? `<button class="btn thread" id="lock" type="button" ${missing ? "disabled title='Cần đủ số ngày của mọi khâu'" : ""}>Chốt kế hoạch</button>` : ""}
+            </div>` : ""}
+          </div>`;
+        if (!editable) return;
+        document.getElementById("save").onclick = saveEst;
+        const au = document.getElementById("auto");
+        if (au) au.onclick = () => {
+          rows.forEach((r, i) => { r.lag = i === 0 ? 0 : rows[i - 1].lag + Math.max(1, Math.round((daysOf(rows[i - 1]) || 4) / 4)); });
+          render(); APP.toast("Đã xếp lịch gợi ý, anh/chị chỉnh thêm nếu cần");
+        };
+        const lk = document.getElementById("lock");
+        if (lk) lk.onclick = lockPlan;
+      }
+
+      function saveEst() {
+        let changed = 0;
+        rows.forEach((r, i) => {
+          const p = cur.plan[i];
+          if (p.estimate !== r.estimate) { DB.log({ who: u.name, order: cur.id, dept: r.dept, field: "Ước tính số ngày", from: p.estimate ?? "—", to: r.estimate ?? "—", reason: "Khâu ước tính" }); changed++; }
+          p.estimate = r.estimate;
+          if (isMgr) { p.days = r.days; p.lag = r.lag; }
+        });
+        const allEst = cur.plan.every((p) => p.estimate != null);
+        if (cur.preState === "new" || cur.preState === "estimating") cur.preState = allEst ? "confirming" : "estimating";
+        DB.refresh(cur); DB.save();
+        APP.toast(changed ? (allEst ? "Đã lưu · đủ ước tính, chuyển quản lý chốt" : "Đã lưu ước tính") : "Không có gì thay đổi", "ok");
+        setTimeout(() => location.reload(), 900);
+      }
+
+      function lockPlan() {
+        cur.plan.forEach((p, i) => {
+          const r = rows[i];
+          p.estimate = r.estimate; p.days = daysOf(r); p.lag = r.lag;
+          p.perDay = Math.max(100, Math.ceil(cur.qty / p.days / 100) * 100);
+        });
+        cur.start = new Date(TODAY); cur.preState = null; cur.lockedBy = u.name;
+        DB.refresh(cur);
+        DB.log({ who: u.name, order: cur.id, dept: null, field: "Kế hoạch", from: "Chờ chốt", to: "Đã chốt, bắt đầu " + APP.date(TODAY), reason: "Chốt kế hoạch" });
+        DB.save();
+        APP.toast(`Đã chốt ${cur.id} · khâu đầu bắt đầu nhập sản lượng từ hôm nay`, "ok");
+        setTimeout(() => (location.href = "#order?id=" + cur.id), 1000);
+      }
+
+      sheet.addEventListener("change", (e) => {
+        const el = e.target; if (!el.dataset.k) return;
+        let v = el.value === "" ? null : Math.round(+el.value);
+        if (v != null && (Number.isNaN(v) || v < (el.dataset.k === "lag" ? 0 : 1))) { APP.toast("Số ngày phải là số dương", "bad"); v = null; }
+        rows[el.dataset.i][el.dataset.k] = el.dataset.k === "lag" ? (v ?? 0) : v;
+        render();
+      });
+      render();
+    }
+  }
+
+}},"settings":{t:"C\u00e0i \u0111\u1eb7t x\u01b0\u1edfng \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .set-tbl td { vertical-align: top; }\n  .set-tbl input { width: 100%; min-width: 0; }\n  .code-c { width: 34px; height: 34px; border-radius: 50%; display: inline-grid; place-items: center; color: #fff; font: 600 12px var(--mono); }\n  .route-pick { display: flex; gap: 6px; flex-wrap: wrap; }\n  .route-pick button { border: 1px solid var(--rule); background: transparent; border-radius: 999px; padding: 6px 12px; font: 500 13px var(--sans); cursor: pointer; min-height: 38px; color: var(--ink-3); }\n  .route-pick button.on { background: var(--ink); border-color: var(--ink); color: #fff; }\n  .route-txt { font-size: 12.5px; color: var(--ink-2); margin-top: 6px; }\n  .row-act { display: flex; gap: 8px; padding: 14px 20px; border-top: 1px dashed var(--rule); flex-wrap: wrap; }\n  .del { background: none; border: 0; color: var(--ink-3); cursor: pointer; min-height: 40px; padding: 0 8px; font-size: 13px; }\n  .del:hover { color: var(--red); }\n  .del[disabled] { opacity: .4; cursor: not-allowed; }\n  .savebar { position: sticky; bottom: 0; z-index: 4; margin-top: 18px; display: flex; justify-content: flex-end; gap: 10px; align-items: center; padding: 12px 0; background: linear-gradient(transparent, var(--paper) 30%); }\n  @media (max-width: 860px) { .savebar { bottom: 64px; } }\n",html:"<div id=\"app\">\n  <p class=\"note\" style=\"margin:0 0 16px\">X\u01b0\u1edfng l\u00e0m nhi\u1ec1u lo\u1ea1i h\u00e0ng. M\u1ed7i <b>d\u00f2ng h\u00e0ng</b> c\u00f3 \u0111\u01a1n v\u1ecb t\u00ednh v\u00e0 <b>quy tr\u00ecnh</b> ri\u00eang: \u0111i qua nh\u1eefng kh\u00e2u n\u00e0o, theo th\u1ee9 t\u1ef1 n\u00e0o. Khi t\u1ea1o \u0111\u01a1n, ch\u1ecdn d\u00f2ng h\u00e0ng l\u00e0 \u0111\u01a1n t\u1ef1 \u0111i \u0111\u00fang c\u00e1c kh\u00e2u \u0111\u00f3.</p>\n\n  <section class=\"card\">\n    <header><h2>D\u00f2ng h\u00e0ng v\u00e0 quy tr\u00ecnh</h2><small>B\u1ea5m t\u00ean kh\u00e2u \u0111\u1ec3 b\u1eadt / t\u1eaft \u00b7 th\u1ee9 t\u1ef1 theo s\u1ed1 kh\u00e2u</small></header>\n    <div class=\"tbl-wrap\"><table class=\"stack set-tbl\"><thead><tr><th style=\"width:24%\">D\u00f2ng h\u00e0ng</th><th style=\"width:12%\">\u0110\u01a1n v\u1ecb t\u00ednh</th><th>C\u00e1c kh\u00e2u \u0111i qua</th><th></th></tr></thead><tbody id=\"prods\"></tbody></table></div>\n    <div class=\"row-act\"><button class=\"btn ghost\" id=\"addP\" type=\"button\">+ Th\u00eam d\u00f2ng h\u00e0ng</button></div>\n  </section>\n\n  <section class=\"card mt\">\n    <header><h2>C\u00e1c kh\u00e2u s\u1ea3n xu\u1ea5t</h2><small>T\u00ean kh\u00e2u v\u00e0 tr\u01b0\u1edfng kh\u00e2u hi\u1ec7n tr\u00ean m\u1ecdi m\u00e0n</small></header>\n    <div class=\"tbl-wrap\"><table class=\"stack set-tbl\"><thead><tr><th style=\"width:60px\">M\u00e3</th><th>T\u00ean kh\u00e2u</th><th>Tr\u01b0\u1edfng kh\u00e2u</th><th class=\"n\">D\u00f2ng h\u00e0ng d\u00f9ng</th><th></th></tr></thead><tbody id=\"depts\"></tbody></table></div>\n    <div class=\"row-act\"><button class=\"btn ghost\" id=\"addD\" type=\"button\">+ Th\u00eam kh\u00e2u</button></div>\n  </section>\n\n  <datalist id=\"units\"><option value=\"c\u00e1i\"><option value=\"b\u1ed9\"><option value=\"chi\u1ebfc\"><option value=\"\u0111\u00f4i\"><option value=\"kg\"><option value=\"m\u00e9t\"><option value=\"cu\u1ed9n\"><option value=\"th\u00f9ng\"></datalist>\n  <div class=\"savebar\"><span id=\"dirty\" style=\"color:var(--ink-2);font-size:14px\"></span><button class=\"btn thread\" id=\"save\" type=\"button\" disabled>L\u01b0u c\u00e0i \u0111\u1eb7t</button></div>\n</div>",run:function(){
+  const u = APP.shell({ title: "Cài đặt xưởng", allow: APP.can.settings });
+  if (u) {
+    const COLORS = ["#B5452B", "#C78A2C", "#4F7A5A", "#3D6A8C", "#5B4E7A", "#7A5B3D", "#2F6670", "#8C3D63"];
+    let depts = DB.DEPTS.map((d) => ({ ...d }));
+    let prods = DB.PRODUCTS.map((p) => ({ ...p, route: p.route.slice() }));
+    let changed = false;
+    const used = (pid) => DB.ORDERS.filter((o) => o.line === pid).length;
+    const markDirty = () => { changed = true; save.disabled = false; dirty.textContent = "Có thay đổi chưa lưu"; };
 
     function render() {
-      let end = 0;
-      const span = Math.max(30, daysLeft + 4);
-      const body = rows.map((r, i) => {
-        const d = DEPTS[i];
-        const mine = u.role === "admin" || (u.role === "dept" && u.dept === d.id);
-        const days = r.days || r.estimate;
-        const per = days ? Math.round(cur.qty / days) : null;
-        const fin = days ? r.lag + days : null;
-        if (fin) end = Math.max(end, fin);
-        return `<tr>
-          <td class="head" data-l="Khâu"><b>${d.code}</b> · ${d.name}<span class="sub">${d.lead}</span></td>
-          <td class="n est" data-l="Phòng ước tính">${mine ? `<input type="number" min="1" data-i="${i}" data-k="estimate" value="${r.estimate ?? ""}" aria-label="Số ngày ${d.code} ước tính">` : r.estimate == null ? `<span class="badge t-brass">Chưa nhập</span>` : r.estimate + " ngày"}</td>
-          <td class="n est" data-l="Quản lý chốt">${isMgr ? `<input type="number" min="1" data-i="${i}" data-k="days" value="${r.days ?? ""}" aria-label="Số ngày chốt ${d.code}">` : (r.days ?? "—")}</td>
-          <td class="n est" data-l="Bắt đầu sau">${isMgr ? `<input type="number" min="0" data-i="${i}" data-k="lag" value="${r.lag}" aria-label="Gối đầu ${d.code}">` : r.lag} <small style="color:var(--ink-3)">ngày</small></td>
-          <td class="n" data-l="KH/ngày">${APP.fmt(per)}</td>
-          <td data-l="Lịch" style="min-width:220px"><div class="gantt">${days ? `<b style="left:${(r.lag / span) * 100}%;width:${(days / span) * 100}%;background:${d.color}"></b>` : ""}<span class="due" style="left:${(daysLeft / span) * 100}%"></span></div></td>
-        </tr>`;
+      prods.forEach((p) => p.route.sort((a, b) => a - b));
+      document.getElementById("prods").innerHTML = prods.map((p, i) => `<tr data-i="${i}">
+        <td class="head" data-l="Dòng hàng"><input data-p="name" value="${APP.esc(p.name)}" aria-label="Tên dòng hàng" placeholder="VD: Cúc nhựa"></td>
+        <td data-l="Đơn vị"><input data-p="unit" value="${APP.esc(p.unit)}" list="units" aria-label="Đơn vị tính" style="max-width:120px"></td>
+        <td data-l="Các khâu"><div style="text-align:left"><div class="route-pick">${depts.map((d) => `<button type="button" data-r="${d.id}" class="${p.route.includes(d.id) ? "on" : ""}" aria-pressed="${p.route.includes(d.id)}">${d.code} ${APP.esc(d.name)}</button>`).join("")}</div>
+          <div class="route-txt">${p.route.length ? p.route.map((id) => depts.find((d) => d.id === id)?.code).join(" → ") : `<span style="color:var(--red)">Chưa chọn khâu nào</span>`}</div></div></td>
+        <td data-l=""><button class="del" type="button" data-delp="${i}" ${used(p.id) ? `disabled title="Đã có ${used(p.id)} đơn dùng dòng hàng này"` : ""}>Xoá</button></td></tr>`).join("");
+      document.getElementById("depts").innerHTML = depts.map((d, i) => {
+        const n = prods.filter((p) => p.route.includes(d.id)).length;
+        return `<tr data-j="${i}">
+          <td class="head" data-l="Mã"><span class="code-c" style="background:${d.color}">${d.code}</span></td>
+          <td data-l="Tên khâu"><input data-d="name" value="${APP.esc(d.name)}" aria-label="Tên khâu ${d.code}"></td>
+          <td data-l="Trưởng khâu"><input data-d="lead" value="${APP.esc(d.lead)}" aria-label="Trưởng khâu ${d.code}"></td>
+          <td class="n" data-l="Dòng hàng dùng">${n}</td>
+          <td data-l=""><button class="del" type="button" data-deld="${i}" ${n || DB.ORDERS.some((o) => o.route.includes(d.id)) ? `disabled title="Khâu đang có dòng hàng hoặc đơn dùng"` : ""}>Xoá</button></td></tr>`;
       }).join("");
-      const missing = rows.filter((r) => !(r.days || r.estimate)).length;
-      const over = end > daysLeft;
-      sheet.innerHTML = `
-        <header><h2>${cur.id} · ${APP.esc(cur.product)}</h2><small>${APP.fmt(cur.qty)} cúc · còn ${daysLeft} ngày đến hạn · nét đứt đỏ = hạn giao</small></header>
-        <div class="tbl-wrap"><table class="stack"><thead><tr><th>Khâu</th><th class="n">Phòng ước tính</th><th class="n">Quản lý chốt</th><th class="n">Bắt đầu sau</th><th class="n">KH/ngày</th><th>Lịch (30 ngày)</th></tr></thead><tbody>${body}</tbody></table></div>
-        <div class="lock">
-          <div>${missing ? `<span class="badge t-brass">Còn ${missing} phòng chưa ước tính</span>` : over ? `<span class="badge t-red">Dự kiến xong ngày thứ ${end}, trễ ${end - daysLeft} ngày so với hạn</span>` : `<span class="badge t-green">Kịp hạn · xong ngày thứ ${end}, dư ${daysLeft - end} ngày</span>`}</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn ghost" id="save">Lưu ước tính</button>
-            ${isMgr ? `<button class="btn thread" id="lock" ${missing ? "disabled" : ""}>Chốt kế hoạch</button>` : ""}
-          </div>
-        </div>`;
-      document.getElementById("save").onclick = () => APP.toast("Đã lưu ước tính (demo)");
-      const lk = document.getElementById("lock");
-      if (lk) lk.onclick = () => APP.toast(`Đã chốt kế hoạch ${cur.id} · đơn chuyển sang Đang sản xuất (demo)`);
     }
-    sheet.addEventListener("change", (e) => {
-      const el = e.target; if (!el.dataset.k) return;
-      rows[el.dataset.i][el.dataset.k] = el.value === "" ? null : +el.value;
-      render();
+
+    document.getElementById("app").addEventListener("input", (e) => {
+      const t = e.target;
+      if (t.dataset.p) { prods[+t.closest("tr").dataset.i][t.dataset.p] = t.value; markDirty(); }
+      if (t.dataset.d) { depts[+t.closest("tr").dataset.j][t.dataset.d] = t.value; markDirty(); }
     });
+    document.getElementById("app").addEventListener("click", (e) => {
+      const r = e.target.closest("[data-r]");
+      if (r) { const p = prods[+r.closest("tr").dataset.i], id = +r.dataset.r; p.route = p.route.includes(id) ? p.route.filter((x) => x !== id) : [...p.route, id]; markDirty(); render(); }
+      const dp = e.target.closest("[data-delp]");
+      if (dp && !dp.disabled) { prods.splice(+dp.dataset.delp, 1); markDirty(); render(); }
+      const dd = e.target.closest("[data-deld]");
+      if (dd && !dd.disabled) { depts.splice(+dd.dataset.deld, 1); markDirty(); render(); }
+    });
+    addP.onclick = () => {
+      const n = Math.max(0, ...prods.map((p) => +p.id.slice(1) || 0)) + 1;
+      prods.push({ id: "P" + n, name: "", unit: "cái", route: [depts[0].id, depts[depts.length - 1].id] });
+      markDirty(); render();
+      document.querySelector(`#prods tr:last-child input`).focus();
+    };
+    addD.onclick = () => {
+      const id = Math.max(0, ...depts.map((d) => d.id)) + 1;
+      depts.push({ id, code: "K" + id, name: "", lead: "", color: COLORS[(id - 1) % COLORS.length] });
+      markDirty(); render();
+      document.querySelector(`#depts tr:last-child input`).focus();
+    };
+    save.onclick = () => {
+      const bad = prods.find((p) => !p.name.trim() || !p.unit.trim() || !p.route.length) ? "Dòng hàng nào cũng cần tên, đơn vị và ít nhất 1 khâu."
+        : depts.find((d) => !d.name.trim()) ? "Khâu nào cũng cần có tên." : "";
+      if (bad) return APP.toast(bad, "bad");
+      depts.forEach((d) => { d.name = d.name.trim(); d.lead = d.lead.trim() || "—"; });
+      prods.forEach((p) => { p.name = p.name.trim(); p.unit = p.unit.trim(); });
+      // khâu mới có tài khoản phòng để đăng nhập thử
+      depts.forEach((d) => { if (!DB.USERS.some((x) => x.dept === d.id)) DB.USERS.push({ username: "phong" + d.id, password: "123456", name: d.lead, role: "dept", dept: d.id, canView: [] }); });
+      DB.DEPTS.splice(0, DB.DEPTS.length, ...depts);
+      DB.PRODUCTS.splice(0, DB.PRODUCTS.length, ...prods);
+      DB.log({ who: u.name, order: "—", dept: null, field: "Cài đặt xưởng", from: "—", to: `${depts.length} khâu, ${prods.length} dòng hàng`, reason: "Cập nhật khâu / dòng hàng" });
+      DB.save();
+      changed = false; save.disabled = true; dirty.textContent = "";
+      APP.toast("Đã lưu cài đặt · đơn tạo mới sẽ theo quy trình này", "ok");
+    };
+    window.addEventListener("beforeunload", (e) => { if (changed) { e.preventDefault(); e.returnValue = ""; } });
     render();
   }
 
-}},"users":{t:"T\u00e0i kho\u1ea3n & ph\u00e2n quy\u1ec1n \u00b7 X\u01b0\u1edfng C\u00fac",css:"\n  .sw { position: relative; display: inline-block; width: 40px; height: 24px; }\n  .sw input { opacity: 0; width: 100%; height: 100%; margin: 0; position: absolute; cursor: pointer; z-index: 1; min-height: 0; }\n  .sw span { position: absolute; inset: 0; background: var(--rule); border-radius: 999px; transition: .15s; }\n  .sw span::after { content: \"\"; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: .15s; }\n  .sw input:checked + span { background: var(--ink); }\n  .sw input:checked + span::after { transform: translateX(16px); }\n  .sw input:disabled + span { opacity: .35; }\n  .matrix th, .matrix td { text-align: center; }\n  .matrix th:first-child, .matrix td:first-child { text-align: left; }\n  .yes { color: var(--green); font-weight: 600; } .no { color: var(--ink-3); }\n",html:"<div id=\"app\">\n  <section class=\"card\">\n    <header><h2>T\u00e0i kho\u1ea3n</h2><small>M\u1eadt kh\u1ea9u demo: admin123 / 123456</small></header>\n    <div class=\"tbl-wrap\"><table class=\"stack\"><thead><tr><th>Ng\u01b0\u1eddi d\u00f9ng</th><th>T\u00ean \u0111\u0103ng nh\u1eadp</th><th>Vai tr\u00f2</th><th>Ph\u00f2ng</th><th>Tr\u1ea1ng th\u00e1i</th></tr></thead><tbody id=\"ulist\"></tbody></table></div>\n  </section>\n\n  <section class=\"card mt\">\n    <header><h2>Quy\u1ec1n xem ph\u00f2ng kh\u00e1c</h2><small>M\u1ed7i ph\u00f2ng ch\u1ec9 s\u1eeda s\u1ed1 c\u1ee7a ph\u00f2ng m\u00ecnh \u00b7 b\u1eadt \u0111\u1ec3 cho xem th\u00eam</small></header>\n    <div class=\"tbl-wrap\"><table class=\"matrix\"><thead><tr><th>Ph\u00f2ng \u0111\u01b0\u1ee3c xem \u2192</th><th>K1</th><th>K2</th><th>K3</th><th>K4</th><th>K5</th></tr></thead><tbody id=\"vm\"></tbody></table></div>\n  </section>\n\n  <section class=\"card mt\">\n    <header><h2>Ma tr\u1eadn vai tr\u00f2</h2><small>Theo \u0111\u1eb7c t\u1ea3</small></header>\n    <div class=\"tbl-wrap\"><table class=\"stack\"><thead><tr><th>Vai tr\u00f2</th><th>T\u1ea1o, s\u1eeda \u0111\u01a1n</th><th>\u01af\u1edbc t\u00ednh</th><th>Ch\u1ed1t k\u1ebf ho\u1ea1ch</th><th>Nh\u1eadp s\u1ea3n l\u01b0\u1ee3ng</th><th>Xem</th></tr></thead><tbody>\n      <tr><td class=\"head\" data-l=\"Vai tr\u00f2\"><b>Marketing</b></td><td data-l=\"T\u1ea1o, s\u1eeda \u0111\u01a1n\" class=\"yes\">C\u00f3</td><td data-l=\"\u01af\u1edbc t\u00ednh\" class=\"no\">Kh\u00f4ng</td><td data-l=\"Ch\u1ed1t\" class=\"no\">Kh\u00f4ng</td><td data-l=\"Nh\u1eadp\" class=\"no\">Kh\u00f4ng</td><td data-l=\"Xem\">\u0110\u01a1n v\u00e0 ti\u1ebfn \u0111\u1ed9</td></tr>\n      <tr><td class=\"head\" data-l=\"Vai tr\u00f2\"><b>Ph\u00f2ng s\u1ea3n xu\u1ea5t</b></td><td data-l=\"T\u1ea1o, s\u1eeda \u0111\u01a1n\" class=\"no\">Kh\u00f4ng</td><td data-l=\"\u01af\u1edbc t\u00ednh\">Ph\u00f2ng m\u00ecnh</td><td data-l=\"Ch\u1ed1t\" class=\"no\">Kh\u00f4ng</td><td data-l=\"Nh\u1eadp\">Ph\u00f2ng m\u00ecnh</td><td data-l=\"Xem\">Ph\u00f2ng m\u00ecnh + \u0111\u01b0\u1ee3c c\u1ea5p</td></tr>\n      <tr><td class=\"head\" data-l=\"Vai tr\u00f2\"><b>Qu\u1ea3n l\u00fd s\u1ea3n xu\u1ea5t</b></td><td data-l=\"T\u1ea1o, s\u1eeda \u0111\u01a1n\" class=\"no\">Kh\u00f4ng</td><td data-l=\"\u01af\u1edbc t\u00ednh\">\u0110i\u1ec1u ch\u1ec9nh c\u1ea3 5 ph\u00f2ng</td><td data-l=\"Ch\u1ed1t\" class=\"yes\">C\u00f3</td><td data-l=\"Nh\u1eadp\">S\u1eeda khi c\u00f3 l\u00fd do</td><td data-l=\"Xem\">T\u1ea5t c\u1ea3</td></tr>\n      <tr><td class=\"head\" data-l=\"Vai tr\u00f2\"><b>Qu\u1ea3n tr\u1ecb vi\u00ean</b></td><td data-l=\"T\u1ea1o, s\u1eeda \u0111\u01a1n\" class=\"yes\">C\u00f3</td><td data-l=\"\u01af\u1edbc t\u00ednh\" class=\"yes\">C\u00f3</td><td data-l=\"Ch\u1ed1t\" class=\"yes\">C\u00f3</td><td data-l=\"Nh\u1eadp\" class=\"yes\">C\u00f3</td><td data-l=\"Xem\">T\u1ea5t c\u1ea3, qu\u1ea3n l\u00fd t\u00e0i kho\u1ea3n</td></tr>\n    </tbody></table></div>\n  </section>\n</div>",run:function(){
-  const u = APP.shell({ title: "Tài khoản & phân quyền", allow: APP.can.users, actions: `<button class="btn thread" onclick="APP.toast('Form thêm tài khoản (demo)')">${APP.icon("plus")}<span>Thêm tài khoản</span></button>` });
+}},"users":{t:"T\u00e0i kho\u1ea3n & ph\u00e2n quy\u1ec1n \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .sw { position: relative; display: inline-block; width: 40px; height: 24px; }\n  .sw input { opacity: 0; width: 100%; height: 100%; margin: 0; position: absolute; cursor: pointer; z-index: 1; min-height: 0; }\n  .sw span { position: absolute; inset: 0; background: var(--rule); border-radius: 999px; transition: .15s; }\n  .sw span::after { content: \"\"; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: .15s; }\n  .sw input:checked + span { background: var(--ink); }\n  .sw input:checked + span::after { transform: translateX(16px); }\n  .sw input:disabled + span { opacity: .35; }\n  .matrix th, .matrix td { text-align: center; }\n  .matrix th:first-child, .matrix td:first-child { text-align: left; }\n  .yes { color: var(--green); font-weight: 600; } .no { color: var(--ink-3); }\n",html:"<div id=\"app\">\n  <section class=\"card\">\n    <header><h2>T\u00e0i kho\u1ea3n</h2><small>M\u1eadt kh\u1ea9u demo: admin123 / 123456</small></header>\n    <div class=\"tbl-wrap\"><table class=\"stack\"><thead><tr><th>Ng\u01b0\u1eddi d\u00f9ng</th><th>T\u00ean \u0111\u0103ng nh\u1eadp</th><th>Vai tr\u00f2</th><th>Kh\u00e2u</th><th>Tr\u1ea1ng th\u00e1i</th></tr></thead><tbody id=\"ulist\"></tbody></table></div>\n  </section>\n\n  <section class=\"card mt\">\n    <header><h2>Quy\u1ec1n xem kh\u00e2u kh\u00e1c</h2><small>M\u1ed7i kh\u00e2u ch\u1ec9 nh\u1eadp s\u1ed1 c\u1ee7a kh\u00e2u m\u00ecnh \u00b7 b\u1eadt \u0111\u1ec3 cho xem th\u00eam kh\u00e2u kh\u00e1c</small></header>\n    <div class=\"tbl-wrap\"><table class=\"matrix\"><thead id=\"vmh\"></thead><tbody id=\"vm\"></tbody></table></div>\n  </section>\n\n  <section class=\"card mt\">\n    <header><h2>Ma tr\u1eadn vai tr\u00f2</h2><small>Theo \u0111\u1eb7c t\u1ea3</small></header>\n    <div class=\"tbl-wrap\"><table class=\"stack\"><thead><tr><th>Vai tr\u00f2</th><th>T\u1ea1o, s\u1eeda \u0111\u01a1n</th><th>\u01af\u1edbc t\u00ednh</th><th>Ch\u1ed1t k\u1ebf ho\u1ea1ch</th><th>Nh\u1eadp s\u1ea3n l\u01b0\u1ee3ng</th><th>Xem</th></tr></thead><tbody>\n      <tr><td class=\"head\" data-l=\"Vai tr\u00f2\"><b>Marketing</b></td><td data-l=\"T\u1ea1o, s\u1eeda \u0111\u01a1n\" class=\"yes\">C\u00f3</td><td data-l=\"\u01af\u1edbc t\u00ednh\" class=\"no\">Kh\u00f4ng</td><td data-l=\"Ch\u1ed1t\" class=\"no\">Kh\u00f4ng</td><td data-l=\"Nh\u1eadp\" class=\"no\">Kh\u00f4ng</td><td data-l=\"Xem\">\u0110\u01a1n v\u00e0 ti\u1ebfn \u0111\u1ed9</td></tr>\n      <tr><td class=\"head\" data-l=\"Vai tr\u00f2\"><b>Kh\u00e2u s\u1ea3n xu\u1ea5t</b></td><td data-l=\"T\u1ea1o, s\u1eeda \u0111\u01a1n\" class=\"no\">Kh\u00f4ng</td><td data-l=\"\u01af\u1edbc t\u00ednh\">Kh\u00e2u m\u00ecnh</td><td data-l=\"Ch\u1ed1t\" class=\"no\">Kh\u00f4ng</td><td data-l=\"Nh\u1eadp\">Kh\u00e2u m\u00ecnh</td><td data-l=\"Xem\">Kh\u00e2u m\u00ecnh + \u0111\u01b0\u1ee3c c\u1ea5p</td></tr>\n      <tr><td class=\"head\" data-l=\"Vai tr\u00f2\"><b>Qu\u1ea3n l\u00fd s\u1ea3n xu\u1ea5t</b></td><td data-l=\"T\u1ea1o, s\u1eeda \u0111\u01a1n\" class=\"no\">Kh\u00f4ng</td><td data-l=\"\u01af\u1edbc t\u00ednh\">\u0110i\u1ec1u ch\u1ec9nh m\u1ecdi kh\u00e2u</td><td data-l=\"Ch\u1ed1t\" class=\"yes\">C\u00f3</td><td data-l=\"Nh\u1eadp\">S\u1eeda khi c\u00f3 l\u00fd do</td><td data-l=\"Xem\">T\u1ea5t c\u1ea3</td></tr>\n      <tr><td class=\"head\" data-l=\"Vai tr\u00f2\"><b>Qu\u1ea3n tr\u1ecb vi\u00ean</b></td><td data-l=\"T\u1ea1o, s\u1eeda \u0111\u01a1n\" class=\"yes\">C\u00f3</td><td data-l=\"\u01af\u1edbc t\u00ednh\" class=\"yes\">C\u00f3</td><td data-l=\"Ch\u1ed1t\" class=\"yes\">C\u00f3</td><td data-l=\"Nh\u1eadp\" class=\"yes\">C\u00f3</td><td data-l=\"Xem\">T\u1ea5t c\u1ea3, qu\u1ea3n l\u00fd t\u00e0i kho\u1ea3n</td></tr>\n    </tbody></table></div>\n  </section>\n</div>",run:function(){
+  const u = APP.shell({ title: "Tài khoản & phân quyền", allow: APP.can.users });
   if (u) {
     const { USERS, ROLES, DEPTS } = DB;
-    ulist.innerHTML = USERS.map((x) => `<tr><td class="head" data-l="Người dùng"><b>${APP.esc(x.name)}</b></td><td data-l="Tên đăng nhập" class="mono">${x.username}</td><td data-l="Vai trò">${ROLES[x.role]}</td><td data-l="Phòng">${x.dept ? DEPTS[x.dept - 1].code + " · " + DEPTS[x.dept - 1].name : "—"}</td><td data-l="Trạng thái"><span class="badge t-green">Hoạt động</span></td></tr>`).join("");
+    ulist.innerHTML = USERS.map((x) => `<tr><td class="head" data-l="Người dùng"><b>${APP.esc(x.name)}</b></td><td data-l="Tên đăng nhập" class="mono">${x.username}</td><td data-l="Vai trò">${ROLES[x.role]}</td><td data-l="Khâu">${x.dept ? DB.dept(x.dept).code + " · " + APP.esc(DB.dept(x.dept).name) : "—"}</td><td data-l="Trạng thái"><span class="badge t-green">Hoạt động</span></td></tr>`).join("");
+    vmh.innerHTML = `<tr><th>Khâu được xem →</th>${DEPTS.map((t) => `<th>${t.code}</th>`).join("")}</tr>`;
     vm.innerHTML = DEPTS.map((d) => {
       const acc = USERS.find((x) => x.dept === d.id);
-      return `<tr><td><b>${d.code}</b> · ${d.name.replace(" (chờ đặt tên)", "")}</td>${DEPTS.map((t) => `<td><label class="sw"><input type="checkbox" ${t.id === d.id ? "checked disabled" : (acc.canView || []).includes(t.id) ? "checked" : ""} aria-label="${d.code} xem ${t.code}"><span></span></label></td>`).join("")}</tr>`;
+      return `<tr><td><b>${d.code}</b> · ${APP.esc(d.name)}</td>${DEPTS.map((t) => `<td><label class="sw"><input type="checkbox" data-u="${acc ? acc.username : ""}" data-t="${t.id}" ${t.id === d.id ? "checked disabled" : acc && (acc.canView || []).includes(t.id) ? "checked" : ""} ${acc ? "" : "disabled"} aria-label="${d.code} xem ${t.code}"><span></span></label></td>`).join("")}</tr>`;
     }).join("");
-    vm.onchange = () => APP.toast("Đã cập nhật quyền xem · ghi vào lịch sử sửa (demo)");
+    vm.onchange = (e) => {
+      const cb = e.target, acc = USERS.find((x) => x.username === cb.dataset.u); if (!acc) return;
+      const before = (acc.canView || []).map((id) => DB.dept(id).code).join(", ") || "—";
+      const t = +cb.dataset.t;
+      acc.canView = cb.checked ? [...new Set([...(acc.canView || []), t])] : (acc.canView || []).filter((x) => x !== t);
+      const after = acc.canView.map((id) => DB.dept(id).code).join(", ") || "—";
+      DB.log({ who: u.name, order: "—", dept: null, field: "Quyền xem", from: `${DB.dept(acc.dept).code}: ${before}`, to: `${DB.dept(acc.dept).code}: ${after}`, reason: "Quản trị viên đổi quyền" });
+      DB.save();
+      APP.toast(`Đã lưu · ${DB.dept(acc.dept).code} ${cb.checked ? "được" : "không còn"} xem ${DB.dept(t).code}`, "ok");
+    };
   }
 
 }}};

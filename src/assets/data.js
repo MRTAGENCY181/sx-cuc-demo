@@ -1,9 +1,13 @@
-/* Mock data — Hệ thống quản lý tiến độ sản xuất cúc áo.
-   Mọi số liệu sinh ngẫu nhiên có seed, ổn định giữa các lần tải. */
+/* Dữ liệu mẫu + lưu trong trình duyệt — Sổ tiến độ sản xuất.
+   Xưởng làm nhiều dòng hàng; mỗi dòng hàng đi qua một chuỗi khâu riêng (quy trình).
+   Mọi thao tác (tạo đơn, ước tính, chốt, nhập sản lượng, cài đặt) ghi vào localStorage. */
 (function () {
-  const TODAY = new Date(2026, 11, 22); // 22/12/2026
+  const TODAY = new Date(2026, 11, 22); // 22/12/2026 — ngày cố định của bản demo
   const DAY = 86400000;
+  const KEY = "sx_db_v2";
   const d = (off) => new Date(TODAY.getTime() + off * DAY);
+  const sum = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
+  const same = (a, b) => a.toDateString() === b.toDateString();
 
   function rng(seed) {
     return function () {
@@ -14,12 +18,25 @@
     };
   }
 
-  const DEPTS = [
-    { id: 1, code: "K1", name: "Ép phôi", lead: "Trần Văn Hùng", color: "#B5452B" },
-    { id: 2, code: "K2", name: "Tiện & khoan lỗ", lead: "Lê Thị Mai", color: "#C78A2C" },
-    { id: 3, code: "K3", name: "Mài bóng", lead: "Phạm Quốc Bảo", color: "#4F7A5A" },
-    { id: 4, code: "K4", name: "Khâu 4 (chờ đặt tên)", lead: "Nguyễn Thu Hà", color: "#3D6A8C" },
-    { id: 5, code: "K5", name: "Khâu 5 (chờ đặt tên)", lead: "Đỗ Minh Khang", color: "#5B4E7A" },
+  const COLORS = ["#B5452B", "#C78A2C", "#4F7A5A", "#3D6A8C", "#5B4E7A", "#7A5B3D", "#2F6670", "#8C3D63"];
+
+  const SEED_DEPTS = [
+    { id: 1, code: "K1", name: "Tạo phôi", lead: "Trần Văn Hùng" },
+    { id: 2, code: "K2", name: "Định hình", lead: "Lê Thị Mai" },
+    { id: 3, code: "K3", name: "Khắc laser", lead: "Phạm Quốc Bảo" },
+    { id: 4, code: "K4", name: "Mạ, nhuộm màu", lead: "Nguyễn Thu Hà" },
+    { id: 5, code: "K5", name: "Mài bóng", lead: "Đỗ Minh Khang" },
+    { id: 6, code: "K6", name: "Kiểm hàng, đóng gói", lead: "Bùi Thị Lan" },
+  ].map((x, i) => ({ ...x, color: COLORS[i] }));
+
+  // Dòng hàng: tên, đơn vị tính, quy trình (các khâu theo thứ tự)
+  const SEED_PRODUCTS = [
+    { id: "P1", name: "Cúc nhựa", unit: "cái", route: [1, 2, 5, 6] },
+    { id: "P2", name: "Cúc khắc logo", unit: "cái", route: [1, 2, 3, 5, 6] },
+    { id: "P3", name: "Cúc kim loại", unit: "cái", route: [1, 2, 4, 5, 6] },
+    { id: "P4", name: "Khuy bấm, đinh tán", unit: "bộ", route: [1, 2, 4, 6] },
+    { id: "P5", name: "Khoá, móc kim loại", unit: "cái", route: [1, 2, 4, 6] },
+    { id: "P6", name: "Nhãn cao su in logo", unit: "cái", route: [1, 3, 6] },
   ];
 
   const STATUS = {
@@ -32,123 +49,156 @@
     done: { label: "Hoàn thành", tone: "green" },
   };
 
-  const USERS = [
-    { username: "admin", password: "admin123", name: "Quản trị hệ thống", role: "admin", dept: null },
-    { username: "quanly", password: "123456", name: "Vũ Đức Thành", role: "manager", dept: null },
-    { username: "marketing", password: "123456", name: "Hoàng Ngọc Lan", role: "marketing", dept: null },
-    ...DEPTS.map((x) => ({ username: "phong" + x.id, password: "123456", name: x.lead, role: "dept", dept: x.id, canView: x.id === 2 ? [1, 3] : [] })),
-  ];
-
-  const ROLES = {
-    admin: "Quản trị viên",
-    manager: "Quản lý sản xuất",
-    marketing: "Marketing",
-    dept: "Phòng sản xuất",
-  };
+  const ROLES = { admin: "Quản trị viên", manager: "Quản lý sản xuất", marketing: "Marketing", dept: "Phòng sản xuất" };
 
   const SEED_ORDERS = [
-    ["Công ty May Phương Nam", "Cúc nhựa 4 lỗ 18L", "Trắng ngà", 1200000, -16, 9, null, 0.7],
-    ["Thời trang Hạ Long", "Cúc sừng giả 2 lỗ 24L", "Nâu cà phê", 600000, -12, 4, null],
-    ["Garment Tân Bình", "Cúc polyester 4 lỗ 20L", "Xanh navy", 900000, -20, -1, null, 0.62],
-    ["Xưởng Sơ mi An Phú", "Cúc trai giả 18L", "Ngọc trai", 450000, -9, 12, null],
-    ["May Việt Tiến Đông", "Cúc nhựa chân 28L", "Đen bóng", 750000, -14, 3, null],
-    ["Công ty Đồng Phục Sao Mai", "Cúc 4 lỗ khắc logo 20L", "Xanh rêu", 300000, -24, -6, null],
-    ["Thời trang Lụa Hà Đông", "Cúc bọc vải 16L", "Đỏ đô", 200000, -7, 15, null],
-    ["Garment Bình Dương 3", "Cúc nhựa 4 lỗ 16L", "Trắng", 1500000, -11, 10, null, 0.72],
-    ["Công ty Jean Miền Tây", "Cúc kim loại giả 27L", "Đồng cổ", 500000, -27, -4, null, 0.5],
-    ["May Mặc Hòa Bình", "Cúc 2 lỗ 22L", "Xám tro", 350000, -3, 20, null],
-    ["Thời trang Trẻ Gen Z", "Cúc nhựa trong 18L", "Trong suốt", 800000, 0, 24, "confirming"],
-    ["Đồng phục Học đường Minh Anh", "Cúc 4 lỗ 20L", "Trắng", 650000, 0, 28, "estimating"],
-    ["Công ty Áo khoác Bắc Ninh", "Cúc chân 30L", "Đen mờ", 400000, 0, 31, "new"],
-    ["Xưởng Vest Hàng Đào", "Cúc sừng 4 lỗ 24L", "Nâu đậm", 250000, -30, -9, null],
+    // khách, dòng hàng, tên hàng / quy cách, màu, số lượng, bắt đầu (ngày so với hôm nay), hạn, trạng thái chờ, tốc độ
+    ["Công ty May Phương Nam", "P1", "Cúc nhựa 4 lỗ 18L", "Trắng ngà", 1200000, -16, 9, null, 0.7],
+    ["Thời trang Hạ Long", "P3", "Cúc kim loại 20L", "Đồng cổ", 600000, -12, 4, null],
+    ["Garment Tân Bình", "P1", "Cúc polyester 4 lỗ 20L", "Xanh navy", 900000, -20, -1, null, 0.62],
+    ["Công ty Jean Miền Tây", "P4", "Khuy bấm jean 17mm", "Bạc", 300000, -14, 3, null],
+    ["Công ty Đồng Phục Sao Mai", "P2", "Cúc 4 lỗ khắc logo 20L", "Xanh rêu", 300000, -24, -6, null, 0.8],
+    ["Thời trang Lụa Hà Đông", "P1", "Cúc bọc vải 16L", "Đỏ đô", 200000, -7, 15, null],
+    ["Garment Bình Dương 3", "P1", "Cúc nhựa 4 lỗ 16L", "Trắng", 1500000, -11, 10, null, 0.72],
+    ["Túi xách Vĩnh Phát", "P5", "Khoá móc túi 25mm", "Vàng mờ", 80000, -27, -4, null, 0.5],
+    ["May Mặc Hòa Bình", "P6", "Nhãn cao su in logo 4cm", "Đen", 120000, -3, 20, null],
+    ["Xưởng Vest Hàng Đào", "P2", "Cúc sừng khắc chữ 24L", "Nâu đậm", 250000, -30, -9, null, 1.5],
+    ["Xưởng Sơ mi An Phú", "P3", "Cúc kim loại chân 18L", "Bạc", 450000, -9, 12, null],
+    ["Thời trang Trẻ Gen Z", "P1", "Cúc nhựa trong 18L", "Trong suốt", 800000, 0, 24, "confirming"],
+    ["Đồng phục Học đường Minh Anh", "P2", "Cúc khắc tên trường 20L", "Trắng", 650000, 0, 28, "estimating"],
+    ["Balo Bắc Ninh", "P5", "Móc khoá balo 30mm", "Đen mờ", 150000, 0, 31, "new"],
   ];
 
-  function buildOrder(row, idx) {
-    const [customer, product, color, qty, startOff, dueOff, preState, slow = 1] = row;
-    const r = rng(idx * 977 + 13);
-    const id = "DH-26" + String(10 + Math.floor(idx / 9)).padStart(2, "0") + "-" + String(idx + 1).padStart(3, "0");
-    const created = d(startOff - 3);
-    const due = d(dueOff);
-    const totalSpan = Math.max(dueOff - startOff, 8);
-    const order = { id, customer, product, color, qty, created, due, start: d(startOff), plan: [], daily: {}, note: "", preState };
+  const pad = (n, w) => String(n).padStart(w, "0");
+  const makeId = (created, seq) => `DH-${pad(created.getFullYear() % 100, 2)}${pad(created.getMonth() + 1, 2)}-${pad(seq, 3)}`;
 
-    // Estimated days per dept (dept estimate) & manager-adjusted days
-    DEPTS.forEach((dep, i) => {
+  function buildOrder(row, idx, depts, products) {
+    const [customer, line, item, color, qty, startOff, dueOff, preState, slow = 1] = row;
+    const r = rng(idx * 977 + 13);
+    const prod = products.find((p) => p.id === line);
+    const route = prod.route.slice();
+    const created = d(startOff - 3);
+    const totalSpan = Math.max(dueOff - startOff, 8);
+    const order = { id: makeId(created, idx + 1), seq: idx + 1, customer, line, item, color, qty, unit: prod.unit, route,
+      created, due: d(dueOff), start: d(startOff), plan: [], daily: {}, note: "", preState, lockedBy: null };
+
+    route.forEach((dep, i) => {
       const est = Math.max(3, Math.round(totalSpan * (0.42 + r() * 0.18)));
       const adj = Math.max(3, est + (r() < 0.35 ? -1 : 0));
-      const lag = Math.round(i * (1 + r() * 1.4));
-      order.plan.push({ dept: dep.id, estimate: est, days: adj, startOff: startOff + lag, perDay: Math.round(qty / adj) });
+      order.plan.push({ dept: dep, estimate: est, days: adj, lag: Math.round(i * (1 + r() * 1.4)), perDay: Math.round(qty / adj / 100) * 100 });
     });
     if (preState === "new") order.plan.forEach((p) => { p.estimate = null; p.days = null; });
-    if (preState === "estimating") order.plan.forEach((p, i) => { if (i > 1) { p.estimate = null; p.days = null; } });
+    if (preState === "estimating") order.plan.forEach((p, i) => { if (i > 1) p.estimate = null; p.days = null; });
+    if (preState === "confirming") order.plan.forEach((p, i) => { p.days = null; p.lag = i * 2; });
     if (preState) return order;
 
-    // Daily actuals with overlap constraint
-    const cum = [0, 0, 0, 0, 0];
-    const skill = DEPTS.map(() => (0.8 + r() * 0.28) * slow);
+    const lead = (id) => depts.find((x) => x.id === id).lead;
+    const cum = route.map(() => 0);
+    const skill = route.map(() => (0.8 + r() * 0.28) * slow);
     for (let day = startOff; day <= 0; day++) {
-      DEPTS.forEach((dep, i) => {
+      route.forEach((dep, i) => {
         const p = order.plan[i];
-        if (day < p.startOff) return;
+        if (day < startOff + p.lag) return;
         const avail = (i === 0 ? qty : cum[i - 1]) - cum[i];
         if (avail <= 0 || cum[i] >= qty) return;
-        let actual = Math.round(p.perDay * (skill[i] + (r() - 0.5) * 0.22));
-        if (day === 0 && r() < 0.35) return; // chưa nhập hôm nay
-        actual = Math.max(0, Math.min(actual, avail, qty - cum[i]));
-        actual = Math.round(actual / 100) * 100;
+        if (day === 0 && r() < 0.4) return; // hôm nay chưa nhập
+        let actual = Math.round(Math.min(p.perDay, avail) * (skill[i] + (r() - 0.5) * 0.22));
+        actual = Math.round(Math.max(0, Math.min(actual, avail, qty - cum[i])) / 100) * 100;
+        // khâu trước đã xong hết mà phần lẻ còn lại nhỏ thì làm nốt trong ngày
+        if ((i === 0 || cum[i - 1] >= qty) && avail - actual < p.perDay * 0.4) actual = avail;
         cum[i] += actual;
-        (order.daily[dep.id] = order.daily[dep.id] || []).push({
-          date: d(day), plan: p.perDay, actual, by: DEPTS[i].lead,
-        });
+        // kế hoạch ngày không vượt số khâu trước đã giao
+        const planDay = Math.max(100, Math.min(p.perDay, Math.round(avail / 100) * 100));
+        (order.daily[dep] = order.daily[dep] || []).push({ date: d(day), plan: planDay, actual, by: lead(dep) });
       });
     }
     return order;
   }
 
-  const ORDERS = SEED_ORDERS.map(buildOrder);
+  function seed() {
+    const depts = SEED_DEPTS.map((x) => ({ ...x }));
+    const products = SEED_PRODUCTS.map((x) => ({ ...x, route: x.route.slice() }));
+    const orders = SEED_ORDERS.map((row, i) => buildOrder(row, i, depts, products));
+    const A = (y, m, dd, h, mi, who, order, dept, field, from, to, reason) => ({ at: new Date(y, m, dd, h, mi), who, order, dept, field, from, to, reason });
+    const o = (i) => orders[i].id;
+    const audit = [
+      A(2026, 11, 22, 9, 14, "Vũ Đức Thành", o(2), 5, "Sản lượng 21/12", 96000, 104000, "Phòng nhập thiếu 1 ca tối"),
+      A(2026, 11, 21, 17, 42, "Đỗ Minh Khang", o(0), 5, "Sản lượng 21/12", 0, 142000, "Nhập cuối ngày"),
+      A(2026, 11, 21, 17, 30, "Lê Thị Mai", o(4), 2, "Sản lượng 21/12", 0, 61000, "Nhập cuối ngày"),
+      A(2026, 11, 21, 10, 5, "Vũ Đức Thành", o(6), 1, "Số ngày kế hoạch", 8, 7, "Thêm 1 máy ép từ đơn khác"),
+      A(2026, 11, 20, 18, 2, "Trần Văn Hùng", o(1), 1, "Sản lượng 20/12", 58000, 52000, "Gõ nhầm số"),
+      A(2026, 11, 20, 8, 50, "Quản trị hệ thống", "—", null, "Quyền xem", "Phòng K2: —", "Phòng K2: K1, K3", "K2 cần theo dõi phôi đầu vào"),
+      A(2026, 11, 19, 16, 11, "Hoàng Ngọc Lan", o(5), null, "Hạn giao", "03/01/2027", "06/01/2027", "Khách lùi lịch nhận"),
+    ];
+    const users = [
+      { username: "admin", password: "admin123", name: "Quản trị hệ thống", role: "admin", dept: null },
+      { username: "quanly", password: "123456", name: "Vũ Đức Thành", role: "manager", dept: null },
+      { username: "marketing", password: "123456", name: "Hoàng Ngọc Lan", role: "marketing", dept: null },
+      ...depts.map((x) => ({ username: "phong" + x.id, password: "123456", name: x.lead, role: "dept", dept: x.id, canView: x.id === 2 ? [1, 3] : [] })),
+    ];
+    return { depts, products, orders, audit, users };
+  }
 
-  function sum(arr, f) { return arr.reduce((a, x) => a + f(x), 0); }
+  // ---- lưu / đọc ----
+  const DATE_KEYS = ["created", "due", "start", "date", "at"];
+  function revive(k, v) { return DATE_KEYS.includes(k) && typeof v === "string" ? new Date(v) : v; }
+  function load() {
+    try { const s = localStorage.getItem(KEY); if (s) { const x = JSON.parse(s, revive); if (x && x.v === 2) return x; } } catch (e) {}
+    return null;
+  }
+  const state = load() || seed();
+  const DB = {
+    TODAY, DAY, STATUS, ROLES, same, sum,
+    DEPTS: state.depts, PRODUCTS: state.products, ORDERS: state.orders, AUDIT: state.audit, USERS: state.users,
+  };
 
-  // Derived metrics
+  DB.dept = (id) => DB.DEPTS.find((x) => x.id === +id) || { id, code: "K?", name: "Khâu đã xoá", lead: "—", color: "#999" };
+  DB.product = (id) => DB.PRODUCTS.find((x) => x.id === id) || { id, name: "—", unit: "cái", route: [] };
+  DB.order = (id) => DB.ORDERS.find((x) => x.id === id);
+
+  // ---- số liệu suy ra ----
   function metrics(o) {
-    const done = DEPTS.map((dep) => sum(o.daily[dep.id] || [], (x) => x.actual));
-    const finished = done[4];
-    let stage = 0;
-    done.forEach((v, i) => { if (v > 0 && v < o.qty) stage = stage || i + 1; });
-    if (!stage) stage = done.findIndex((v) => v < o.qty) + 1 || 5;
-    let status;
+    const n = o.route.length;
+    const done = o.route.map((dep) => sum(o.daily[dep] || [], (x) => x.actual));
+    const finished = done[n - 1];
+    // khâu chậm nhất = khâu đầu tiên chưa làm xong (các khâu chạy gối đầu nên đây là khâu đang giữ cả đơn)
+    const stage = done.findIndex((v) => v < o.qty) + 1 || n;
     const daysLeft = Math.round((o.due - TODAY) / DAY);
+    let status;
     if (o.preState) status = o.preState;
     else if (finished >= o.qty) status = "done";
     else if (daysLeft < 0) status = "late";
     else {
-      const k5 = o.daily[5] || [];
-      const recent = k5.slice(-3);
-      const rate = recent.length ? sum(recent, (x) => x.actual) / recent.length : o.plan[4].perDay * 0.8;
-      const need = (o.qty - finished) / Math.max(rate, 1);
-      const k5Start = Math.max(0, Math.round((o.plan[4].startOff)));
-      status = need + Math.max(0, k5Start) > daysLeft + 0.5 ? "risk" : "running";
+      const last = o.daily[o.route[n - 1]] || [];
+      const recent = last.slice(-3);
+      const lp = o.plan[n - 1];
+      const rate = recent.length ? sum(recent, (x) => x.actual) / recent.length : lp.perDay * 0.85;
+      const lastStart = Math.max(0, Math.round((o.start.getTime() + lp.lag * DAY - TODAY) / DAY));
+      status = (o.qty - finished) / Math.max(rate, 1) + lastStart > daysLeft + 0.5 ? "risk" : "running";
     }
-    const pct = DEPTS.map((dep) => {
-      const rows = o.daily[dep.id] || [];
+    const pct = o.route.map((dep) => {
+      const rows = o.daily[dep] || [];
       const p = sum(rows, (x) => x.plan), a = sum(rows, (x) => x.actual);
       return p ? Math.round((a / p) * 100) : null;
     });
-    return { done, finished, stage, status, daysLeft, pct };
+    // ngày dự kiến xong theo kế hoạch đã chốt
+    const planEnd = o.preState ? null : new Date(o.start.getTime() + Math.max(...o.plan.map((p) => (p.lag || 0) + (p.days || 0))) * DAY);
+    return { done, finished, stage, curDept: o.route[stage - 1], status, daysLeft, pct, planEnd };
   }
+  DB.metrics = metrics;
+  DB.refresh = (o) => Object.assign(o, metrics(o));
+  DB.ORDERS.forEach(DB.refresh);
 
-  ORDERS.forEach((o) => Object.assign(o, metrics(o)));
+  DB.save = function () {
+    const strip = (o) => { const { done, finished, stage, curDept, status, daysLeft, pct, planEnd, ...rest } = o; return rest; };
+    localStorage.setItem(KEY, JSON.stringify({ v: 2, depts: DB.DEPTS, products: DB.PRODUCTS, orders: DB.ORDERS.map(strip), audit: DB.AUDIT, users: DB.USERS }));
+  };
+  DB.reset = function () { localStorage.removeItem(KEY); };
+  DB.log = function (entry) { DB.AUDIT.unshift({ at: new Date(), ...entry }); };
+  DB.nextId = function () {
+    const seq = Math.max(0, ...DB.ORDERS.map((o) => o.seq || 0)) + 1;
+    return { seq, id: makeId(TODAY, seq) };
+  };
 
-  const AUDIT = [
-    { at: new Date(2026, 11, 22, 9, 14), who: "Vũ Đức Thành", order: "DH-2610-003", dept: 3, field: "Sản lượng 21/12", from: 96000, to: 104000, reason: "Phòng 3 nhập thiếu 1 ca tối" },
-    { at: new Date(2026, 11, 21, 17, 42), who: "Phạm Quốc Bảo", order: "DH-2610-001", dept: 3, field: "Sản lượng 21/12", from: 0, to: 142000, reason: "Nhập cuối ngày" },
-    { at: new Date(2026, 11, 21, 17, 30), who: "Lê Thị Mai", order: "DH-2610-005", dept: 2, field: "Sản lượng 21/12", from: 0, to: 61000, reason: "Nhập cuối ngày" },
-    { at: new Date(2026, 11, 21, 10, 5), who: "Vũ Đức Thành", order: "DH-2610-008", dept: 1, field: "Số ngày kế hoạch", from: 8, to: 7, reason: "Thêm 1 máy ép từ đơn 006" },
-    { at: new Date(2026, 11, 20, 18, 2), who: "Trần Văn Hùng", order: "DH-2610-002", dept: 1, field: "Sản lượng 20/12", from: 58000, to: 52000, reason: "Gõ nhầm số" },
-    { at: new Date(2026, 11, 20, 8, 50), who: "Quản trị hệ thống", order: "—", dept: null, field: "Quyền xem", from: "Phòng 2: —", to: "Phòng 2: P1, P3", reason: "Phòng 2 cần theo dõi phôi đầu vào" },
-    { at: new Date(2026, 11, 19, 16, 11), who: "Hoàng Ngọc Lan", order: "DH-2610-007", dept: null, field: "Hạn giao", from: "03/01/2027", to: "06/01/2027", reason: "Khách lùi lịch nhận" },
-    { at: new Date(2026, 11, 18, 17, 55), who: "Nguyễn Thu Hà", order: "DH-2610-003", dept: 4, field: "Sản lượng 18/12", from: 70000, to: 74000, reason: "Bổ sung lô kiểm lại" },
-  ];
-
-  window.DB = { TODAY, DAY, DEPTS, STATUS, USERS, ROLES, ORDERS, AUDIT, metrics };
+  window.DB = DB;
 })();

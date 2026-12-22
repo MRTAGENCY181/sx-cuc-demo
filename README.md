@@ -1,6 +1,6 @@
-# Xưởng Cúc · Sổ tiến độ (demo UI)
+# Sổ Tiến Độ · quản lý đơn qua từng khâu (demo UI)
 
-Bản demo giao diện hệ thống quản lý tiến độ sản xuất cúc áo, dữ liệu mẫu.
+Bản demo hệ thống quản lý tiến độ sản xuất nhiều dòng hàng, mỗi dòng hàng một quy trình (khâu) riêng. Dữ liệu mẫu, thao tác lưu trong trình duyệt (localStorage).
 
 - `index.html`: toàn bộ ứng dụng trong 1 file (mở bằng Live Server hoặc GitHub Pages).
 - `src/`: mã nguồn từng trang. Sửa xong chạy `python3 build.py` để gộp lại `index.html`.

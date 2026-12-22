@@ -3,19 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ước tính & chốt kế hoạch · Xưởng Cúc</title>
+<title>Lập kế hoạch · Sổ Tiến Độ</title>
 <link rel="stylesheet" href="assets/app.css">
 <style>
   .pick { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; }
-  .pick a { flex: none; text-decoration: none; border: 1px solid var(--rule); background: var(--card); border-radius: var(--r); padding: 12px 14px; min-width: 210px; }
+  .pick a { flex: none; text-decoration: none; border: 1px solid var(--rule); background: var(--card); border-radius: var(--r); padding: 12px 14px; min-width: 220px; position: relative; }
   .pick a.on { border: 1.5px solid var(--ink); box-shadow: inset 0 -3px 0 var(--thread); }
   .pick b { font-family: var(--mono); font-size: 13px; }
   .pick small { display: block; color: var(--ink-3); font-size: 12.5px; }
-  .est input { width: 80px; text-align: right; font-family: var(--mono); min-height: 38px; }
+  .pick .me-flag { display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--thread); }
+  .est input { width: 84px; text-align: right; font-family: var(--mono); min-height: 42px; }
+  .est input.need { border-color: var(--thread); background: var(--thread-soft); }
   .gantt { position: relative; height: 18px; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 30 - 1px), var(--rule-2) calc(100% / 30 - 1px) calc(100% / 30)); border-radius: 4px; min-width: 200px; }
   .gantt b { position: absolute; top: 3px; bottom: 3px; border-radius: 3px; }
   .gantt .due { position: absolute; top: -4px; bottom: -4px; border-left: 2px dashed var(--thread); }
   .lock { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 16px 20px; border-top: 1px dashed var(--rule); }
+  .route { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); }
+  .route i { color: var(--ink-3); font-style: normal; }
+  td .unitday { color: var(--ink-3); font-size: 12px; margin-left: 4px; }
 </style>
 </head>
 <body>
@@ -26,60 +31,113 @@
 <script src="assets/data.js"></script>
 <script src="assets/app.js"></script>
 <script>
-  const u = APP.shell({ title: "Ước tính & chốt kế hoạch", allow: APP.can.estimate });
+  const u = APP.shell({ title: "Lập kế hoạch", allow: APP.can.estimate });
   if (u) {
-    const { ORDERS, DEPTS, TODAY, DAY } = DB;
-    const queue = ORDERS.filter((o) => o.preState && o.preState !== "new").concat(ORDERS.filter((o) => o.preState === "new"));
-    let cur = ORDERS.find((o) => o.id === APP.qs("id")) || queue[0];
-    if (!cur.preState && !queue.includes(cur)) queue.unshift(cur);
-
-    pick.innerHTML = queue.map((o) => `<a href="plan.html?id=${o.id}" class="${o === cur ? "on" : ""}"><b>${o.id}</b> ${APP.badge(o.status)}<small>${APP.esc(o.customer)}</small><small>${APP.fmt(o.qty)} cúc · hạn ${APP.date(o.due)}</small></a>`).join("");
-
+    const { ORDERS, TODAY, DAY } = DB;
     const isMgr = APP.can.confirm(u);
-    const rows = cur.plan.map((p, i) => ({ ...p, estimate: p.estimate ?? null, days: p.days ?? p.estimate ?? null, lag: i * 2 }));
-    const daysLeft = Math.round((cur.due - TODAY) / DAY);
+    const mineOf = (o) => u.role === "dept" ? o.route.includes(u.dept) : true;
+    const waitingMe = (o) => u.role === "dept" ? o.plan[o.route.indexOf(u.dept)]?.estimate == null : isMgr ? o.preState === "confirming" : false;
+    const queue = ORDERS.filter((o) => o.preState && mineOf(o)).sort((a, b) => (waitingMe(b) - waitingMe(a)) || (a.due - b.due));
+    let cur = DB.order(APP.qs("id")) || queue[0];
+    if (cur && !queue.includes(cur)) queue.unshift(cur);
 
-    function render() {
-      let end = 0;
-      const span = Math.max(30, daysLeft + 4);
-      const body = rows.map((r, i) => {
-        const d = DEPTS[i];
-        const mine = u.role === "admin" || (u.role === "dept" && u.dept === d.id);
-        const days = r.days || r.estimate;
-        const per = days ? Math.round(cur.qty / days) : null;
-        const fin = days ? r.lag + days : null;
-        if (fin) end = Math.max(end, fin);
-        return `<tr>
-          <td class="head" data-l="Khâu"><b>${d.code}</b> · ${d.name}<span class="sub">${d.lead}</span></td>
-          <td class="n est" data-l="Phòng ước tính">${mine ? `<input type="number" min="1" data-i="${i}" data-k="estimate" value="${r.estimate ?? ""}" aria-label="Số ngày ${d.code} ước tính">` : r.estimate == null ? `<span class="badge t-brass">Chưa nhập</span>` : r.estimate + " ngày"}</td>
-          <td class="n est" data-l="Quản lý chốt">${isMgr ? `<input type="number" min="1" data-i="${i}" data-k="days" value="${r.days ?? ""}" aria-label="Số ngày chốt ${d.code}">` : (r.days ?? "—")}</td>
-          <td class="n est" data-l="Bắt đầu sau">${isMgr ? `<input type="number" min="0" data-i="${i}" data-k="lag" value="${r.lag}" aria-label="Gối đầu ${d.code}">` : r.lag} <small style="color:var(--ink-3)">ngày</small></td>
-          <td class="n" data-l="KH/ngày">${APP.fmt(per)}</td>
-          <td data-l="Lịch" style="min-width:220px"><div class="gantt">${days ? `<b style="left:${(r.lag / span) * 100}%;width:${(days / span) * 100}%;background:${d.color}"></b>` : ""}<span class="due" style="left:${(daysLeft / span) * 100}%"></span></div></td>
-        </tr>`;
-      }).join("");
-      const missing = rows.filter((r) => !(r.days || r.estimate)).length;
-      const over = end > daysLeft;
-      sheet.innerHTML = `
-        <header><h2>${cur.id} · ${APP.esc(cur.product)}</h2><small>${APP.fmt(cur.qty)} cúc · còn ${daysLeft} ngày đến hạn · nét đứt đỏ = hạn giao</small></header>
-        <div class="tbl-wrap"><table class="stack"><thead><tr><th>Khâu</th><th class="n">Phòng ước tính</th><th class="n">Quản lý chốt</th><th class="n">Bắt đầu sau</th><th class="n">KH/ngày</th><th>Lịch (30 ngày)</th></tr></thead><tbody>${body}</tbody></table></div>
-        <div class="lock">
-          <div>${missing ? `<span class="badge t-brass">Còn ${missing} phòng chưa ước tính</span>` : over ? `<span class="badge t-red">Dự kiến xong ngày thứ ${end}, trễ ${end - daysLeft} ngày so với hạn</span>` : `<span class="badge t-green">Kịp hạn · xong ngày thứ ${end}, dư ${daysLeft - end} ngày</span>`}</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn ghost" id="save">Lưu ước tính</button>
-            ${isMgr ? `<button class="btn thread" id="lock" ${missing ? "disabled" : ""}>Chốt kế hoạch</button>` : ""}
+    if (!cur) {
+      sheet.outerHTML = `<section class="card"><div class="empty">${APP.icon("check")}<br>Không có đơn nào đang chờ lập kế hoạch.<br><a class="btn ghost" style="margin-top:14px" href="orders.html">Xem danh sách đơn</a></div></section>`;
+    } else {
+      pick.innerHTML = queue.map((o) => `<a href="plan.html?id=${o.id}" class="${o === cur ? "on" : ""}"><b>${o.id}</b> ${APP.badge(o.status)}<small>${APP.esc(o.customer)}</small><small>${APP.qtyU(o.qty, o.unit)} · hạn ${APP.date(o.due)}</small>${waitingMe(o) ? `<span class="me-flag">● Đang chờ anh/chị</span>` : ""}</a>`).join("");
+
+      const editable = !!cur.preState;
+      const rows = cur.plan.map((p, i) => ({ dept: p.dept, estimate: p.estimate ?? null, days: p.days ?? null, lag: p.lag ?? i * 2 }));
+      const daysLeft = Math.round((cur.due - TODAY) / DAY);
+      const daysOf = (r) => r.days || r.estimate;
+
+      function render() {
+        let end = 0;
+        rows.forEach((r) => { if (daysOf(r)) end = Math.max(end, r.lag + daysOf(r)); });
+        const span = Math.max(30, daysLeft + 4, end + 2);
+        const body = rows.map((r, i) => {
+          const d = DB.dept(r.dept);
+          const canEst = editable && (u.role === "admin" || (u.role === "dept" && u.dept === d.id));
+          const days = daysOf(r);
+          const per = days ? Math.ceil(cur.qty / days / 100) * 100 : null;
+          return `<tr>
+            <td class="head" data-l="Khâu"><b>${d.code}</b> · ${APP.esc(d.name)}<span class="sub">${APP.esc(d.lead)}</span></td>
+            <td class="n est" data-l="Khâu ước tính (ngày)">${canEst ? `<input type="number" min="1" max="120" inputmode="numeric" class="${r.estimate == null ? "need" : ""}" data-i="${i}" data-k="estimate" value="${r.estimate ?? ""}" aria-label="Số ngày ${d.code} ước tính">` : r.estimate == null ? `<span class="badge t-brass">Chưa ước tính</span>` : r.estimate + " ngày"}</td>
+            <td class="n est" data-l="Quản lý chốt (ngày)">${isMgr && editable ? `<input type="number" min="1" max="120" inputmode="numeric" data-i="${i}" data-k="days" value="${r.days ?? ""}" placeholder="${r.estimate ?? ""}" aria-label="Số ngày chốt ${d.code}">` : (r.days ?? "—")}</td>
+            <td class="n est" data-l="Bắt đầu sau (ngày)">${isMgr && editable ? `<input type="number" min="0" max="120" inputmode="numeric" data-i="${i}" data-k="lag" value="${r.lag}" aria-label="${d.code} bắt đầu sau bao nhiêu ngày">` : r.lag}</td>
+            <td class="n" data-l="Mỗi ngày cần làm">${per ? APP.fmt(per) + `<span class="unitday">${APP.esc(cur.unit)}</span>` : "—"}</td>
+            <td data-l="Lịch" style="min-width:220px"><div class="gantt">${days ? `<b style="left:${(r.lag / span) * 100}%;width:${(days / span) * 100}%;background:${d.color}" title="Ngày ${r.lag + 1} → ${r.lag + days}"></b>` : ""}<span class="due" style="left:${(daysLeft / span) * 100}%"></span></div></td>
+          </tr>`;
+        }).join("");
+        const missing = rows.filter((r) => !daysOf(r)).length;
+        const over = end > daysLeft;
+        const route = cur.route.map((id) => DB.dept(id).code + " " + APP.esc(DB.dept(id).name)).join(` <i>→</i> `);
+        sheet.innerHTML = `
+          <header><h2>${cur.id} · ${APP.esc(cur.item)}</h2><small>${APP.esc(cur.customer)} · ${APP.qtyU(cur.qty, cur.unit)} · còn ${daysLeft} ngày đến hạn</small></header>
+          <div class="body" style="padding-bottom:4px">
+            <div class="route"><b>Quy trình ${APP.esc(DB.product(cur.line).name)}:</b> ${route}</div>
+            <p class="note" style="margin:12px 0 0">${editable
+              ? (u.role === "dept" ? `Anh/chị ghi số ngày khâu mình cần để làm hết ${APP.qtyU(cur.qty, cur.unit)}, rồi bấm <b>Lưu ước tính</b>. Quản lý sẽ xem và chốt.` : `Các khâu ghi số ngày cần làm. Quản lý chỉnh số ngày và ngày bắt đầu (khâu sau gối đầu khâu trước), xem thanh lịch không vượt nét đỏ hạn giao rồi bấm <b>Chốt kế hoạch</b>.`)
+              : `Kế hoạch đơn này đã chốt${cur.lockedBy ? " bởi " + APP.esc(cur.lockedBy) : ""}. Muốn đổi, quản lý sửa ở đây sẽ được ghi vào lịch sử.`}</p>
           </div>
-        </div>`;
-      document.getElementById("save").onclick = () => APP.toast("Đã lưu ước tính (demo)");
-      const lk = document.getElementById("lock");
-      if (lk) lk.onclick = () => APP.toast(`Đã chốt kế hoạch ${cur.id} · đơn chuyển sang Đang sản xuất (demo)`);
-    }
-    sheet.addEventListener("change", (e) => {
-      const el = e.target; if (!el.dataset.k) return;
-      rows[el.dataset.i][el.dataset.k] = el.value === "" ? null : +el.value;
+          <div class="tbl-wrap"><table class="stack"><thead><tr><th>Khâu</th><th class="n">Khâu ước tính (ngày)</th><th class="n">Quản lý chốt (ngày)</th><th class="n">Bắt đầu sau (ngày)</th><th class="n">Mỗi ngày cần làm</th><th>Lịch · nét đứt đỏ là hạn giao</th></tr></thead><tbody>${body}</tbody></table></div>
+          <div class="lock">
+            <div>${missing ? `<span class="badge t-brass">Còn ${missing} khâu chưa ước tính</span>` : over ? `<span class="badge t-red">Dự kiến xong ngày thứ ${end}, trễ ${end - daysLeft} ngày so với hạn</span>` : `<span class="badge t-green">Kịp hạn · xong ngày thứ ${end}, dư ${daysLeft - end} ngày</span>`}</div>
+            ${editable ? `<div style="display:flex;gap:8px;flex-wrap:wrap">
+              ${isMgr ? `<button class="btn ghost" id="auto" type="button" title="Khâu sau bắt đầu khi khâu trước làm được khoảng 1/4">Xếp lịch gợi ý</button>` : ""}
+              <button class="btn ${isMgr ? "ghost" : "thread"}" id="save" type="button">Lưu ước tính</button>
+              ${isMgr ? `<button class="btn thread" id="lock" type="button" ${missing ? "disabled title='Cần đủ số ngày của mọi khâu'" : ""}>Chốt kế hoạch</button>` : ""}
+            </div>` : ""}
+          </div>`;
+        if (!editable) return;
+        document.getElementById("save").onclick = saveEst;
+        const au = document.getElementById("auto");
+        if (au) au.onclick = () => {
+          rows.forEach((r, i) => { r.lag = i === 0 ? 0 : rows[i - 1].lag + Math.max(1, Math.round((daysOf(rows[i - 1]) || 4) / 4)); });
+          render(); APP.toast("Đã xếp lịch gợi ý, anh/chị chỉnh thêm nếu cần");
+        };
+        const lk = document.getElementById("lock");
+        if (lk) lk.onclick = lockPlan;
+      }
+
+      function saveEst() {
+        let changed = 0;
+        rows.forEach((r, i) => {
+          const p = cur.plan[i];
+          if (p.estimate !== r.estimate) { DB.log({ who: u.name, order: cur.id, dept: r.dept, field: "Ước tính số ngày", from: p.estimate ?? "—", to: r.estimate ?? "—", reason: "Khâu ước tính" }); changed++; }
+          p.estimate = r.estimate;
+          if (isMgr) { p.days = r.days; p.lag = r.lag; }
+        });
+        const allEst = cur.plan.every((p) => p.estimate != null);
+        if (cur.preState === "new" || cur.preState === "estimating") cur.preState = allEst ? "confirming" : "estimating";
+        DB.refresh(cur); DB.save();
+        APP.toast(changed ? (allEst ? "Đã lưu · đủ ước tính, chuyển quản lý chốt" : "Đã lưu ước tính") : "Không có gì thay đổi", "ok");
+        setTimeout(() => location.reload(), 900);
+      }
+
+      function lockPlan() {
+        cur.plan.forEach((p, i) => {
+          const r = rows[i];
+          p.estimate = r.estimate; p.days = daysOf(r); p.lag = r.lag;
+          p.perDay = Math.max(100, Math.ceil(cur.qty / p.days / 100) * 100);
+        });
+        cur.start = new Date(TODAY); cur.preState = null; cur.lockedBy = u.name;
+        DB.refresh(cur);
+        DB.log({ who: u.name, order: cur.id, dept: null, field: "Kế hoạch", from: "Chờ chốt", to: "Đã chốt, bắt đầu " + APP.date(TODAY), reason: "Chốt kế hoạch" });
+        DB.save();
+        APP.toast(`Đã chốt ${cur.id} · khâu đầu bắt đầu nhập sản lượng từ hôm nay`, "ok");
+        setTimeout(() => (location.href = "order.html?id=" + cur.id), 1000);
+      }
+
+      sheet.addEventListener("change", (e) => {
+        const el = e.target; if (!el.dataset.k) return;
+        let v = el.value === "" ? null : Math.round(+el.value);
+        if (v != null && (Number.isNaN(v) || v < (el.dataset.k === "lag" ? 0 : 1))) { APP.toast("Số ngày phải là số dương", "bad"); v = null; }
+        rows[el.dataset.i][el.dataset.k] = el.dataset.k === "lag" ? (v ?? 0) : v;
+        render();
+      });
       render();
-    });
-    render();
+    }
   }
 </script>
 </body>

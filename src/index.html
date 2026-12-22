@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Đăng nhập · Xưởng Cúc</title>
+<title>Đăng nhập · Sổ Tiến Độ</title>
 <link rel="stylesheet" href="assets/app.css">
 <style>
   body { display: grid; grid-template-columns: 1.1fr 1fr; min-height: 100vh; }
@@ -11,11 +11,13 @@
   .hero .brand { display: flex; gap: 12px; align-items: center; }
   .hero .brand svg { width: 44px; color: #ece5d6; }
   .hero .brand b { font: 600 22px var(--serif); }
-  .hero h2 { font-size: clamp(30px, 3.4vw, 46px); line-height: 1.15; max-width: 14ch; margin: 40px 0 18px; }
+  .hero > * { position: relative; z-index: 1; }
+  .hero h2 { font-size: clamp(30px, 3.2vw, 44px); line-height: 1.15; max-width: 15ch; margin: 40px 0 18px; }
   .hero h2 em { font-style: italic; color: #f0b9a8; }
   .hero p { color: #b3ad9f; max-width: 42ch; margin: 0; }
-  .big { position: absolute; right: -120px; top: 50%; transform: translateY(-50%); width: 460px; opacity: .9; }
-  .flow { display: flex; gap: 0; align-items: center; margin-top: 36px; flex-wrap: wrap; }
+  .hero > .big { position: absolute; z-index: 0; right: -150px; bottom: -150px; width: 420px; opacity: .16; }
+  .flow { display: flex; gap: 0; align-items: center; margin-top: 36px; flex-wrap: wrap; row-gap: 8px; }
+  .flow-note { color: #b3ad9f; font-size: 13px; margin-top: 12px; }
   .flow span { font: 600 12px var(--mono); border: 1.5px solid #ece5d6; border-radius: 50%; width: 42px; height: 42px; display: grid; place-items: center; }
   .flow i { width: 28px; border-top: 2px dashed var(--thread); }
   .form-side { display: grid; place-items: center; padding: 40px 24px; }
@@ -37,40 +39,40 @@
     body { grid-template-columns: 1fr; }
     .hero { padding: 28px 22px 32px; }
     .hero h2 { margin: 24px 0 10px; font-size: 28px; }
-    .big { width: 240px; right: -70px; top: 30px; transform: none; opacity: .35; }
+    .hero > .big { width: 220px; right: -80px; bottom: -80px; opacity: .14; }
     .flow { margin-top: 20px; }
+    .hero .demo-tag { margin-top: 18px; }
   }
 </style>
 </head>
 <body>
   <section class="hero">
-    <div class="brand"><span id="mk"></span><b>Xưởng Cúc</b></div>
+    <div class="brand"><span id="mk"></span><b>Sổ Tiến Độ</b></div>
     <div>
-      <h2>Mỗi đơn cúc, <em>năm khâu</em>, một sợi chỉ xuyên suốt.</h2>
-      <p>Lập kế hoạch, nhập sản lượng cuối ngày và biết ngay phòng nào đang chậm, đơn nào có nguy cơ trễ hạn.</p>
-      <div class="flow" aria-hidden="true"><span>K1</span><i></i><span>K2</span><i></i><span>K3</span><i></i><span>K4</span><i></i><span>K5</span></div>
+      <h2>Mỗi đơn hàng đi qua <em>từng khâu</em>, nhìn là biết đang ở đâu.</h2>
+      <p>Marketing tạo đơn, các khâu lập kế hoạch và nhập sản lượng cuối ngày. Quản lý biết ngay khâu nào đang chậm, đơn nào có nguy cơ trễ hạn.</p>
+      <div class="flow" aria-hidden="true"><span>K1</span><i></i><span>K2</span><i></i><span>K3</span><i></i><span>…</span></div>
+      <div class="flow-note">Mỗi dòng hàng một quy trình riêng: cúc nhựa, cúc kim loại, khuy bấm, khoá, nhãn…</div>
     </div>
-    <small style="color:#8f897c">Bản demo · dữ liệu mẫu</small>
+    <small class="demo-tag" style="color:#8f897c">Bản demo · dữ liệu mẫu, thao tác lưu trên máy này</small>
     <svg class="big" viewBox="0 0 200 200" aria-hidden="true">
       <circle cx="100" cy="100" r="92" fill="none" stroke="#ece5d6" stroke-width="5"/>
-      <circle cx="100" cy="100" r="74" fill="none" stroke="#ece5d6" stroke-width="1.5" stroke-dasharray="3 5"/>
-      <circle cx="82" cy="82" r="10" fill="#ece5d6"/><circle cx="118" cy="82" r="10" fill="#ece5d6"/>
-      <circle cx="82" cy="118" r="10" fill="#ece5d6"/><circle cx="118" cy="118" r="10" fill="#ece5d6"/>
-      <path d="M82 82 L118 118 M118 82 L82 118" stroke="#b8402a" stroke-width="4" stroke-linecap="round"/>
+      <path d="M40 140 L80 70 L120 120 L160 55" fill="none" stroke="#ece5d6" stroke-width="4" stroke-dasharray="8 6"/>
+      <circle cx="40" cy="140" r="11" fill="#ece5d6"/><circle cx="80" cy="70" r="11" fill="#ece5d6"/><circle cx="120" cy="120" r="11" fill="#ece5d6"/><circle cx="160" cy="55" r="11" fill="#ece5d6"/>
     </svg>
   </section>
 
   <main class="form-side">
     <form id="f" novalidate>
       <h1>Đăng nhập</h1>
-      <p>Dùng tài khoản được quản trị viên cấp.</p>
+      <p>Dùng tài khoản quản trị viên cấp cho anh/chị.</p>
       <label class="field">Tên đăng nhập <input id="u" autocomplete="username" required></label>
       <label class="field">Mật khẩu <input id="p" type="password" autocomplete="current-password" required></label>
       <div class="err" id="err" role="alert"></div>
       <button class="btn thread full" type="submit">Vào sổ tiến độ</button>
 
       <div class="demo">
-        <h3>Tài khoản demo, bấm để điền sẵn</h3>
+        <h3>Xem thử theo vai, bấm một lần là vào</h3>
         <div class="demo-grid" id="demo"></div>
       </div>
     </form>
@@ -80,25 +82,26 @@
 <script src="assets/app.js"></script>
 <script>
   document.getElementById("mk").innerHTML = APP.MARK;
-  if (APP.user()) location.href = APP.user().role === "dept" ? "input.html" : "dashboard.html";
+  if (APP.user()) location.href = APP.home(APP.user());
   const demo = [
     ["admin", "admin123", "Quản trị viên · toàn quyền", "admin"],
     ["quanly", "123456", "Quản lý sản xuất"],
     ["marketing", "123456", "Marketing"],
-    ["phong1", "123456", "Phòng K1 · Ép phôi"],
-    ["phong2", "123456", "Phòng K2 · xem thêm K1, K3"],
+    ["phong1", "123456", "Phòng K1 · Tạo phôi"],
+    ["phong2", "123456", "Phòng K2 · xem được K1, K3"],
   ];
   document.getElementById("demo").innerHTML = demo.map(([u, p, l, c]) =>
     `<button type="button" class="${c || ""}" data-u="${u}" data-p="${p}"><b>${l}</b><small>${u} / ${p}</small></button>`).join("");
   document.getElementById("demo").onclick = (e) => {
     const b = e.target.closest("button"); if (!b) return;
-    u.value = b.dataset.u; p.value = b.dataset.p; u.focus();
+    u.value = b.dataset.u; p.value = b.dataset.p;
+    document.getElementById("f").requestSubmit();
   };
   document.getElementById("f").onsubmit = (e) => {
     e.preventDefault();
     if (!u.value || !p.value) { err.textContent = "Nhập đủ tên đăng nhập và mật khẩu."; return; }
     if (!APP.login(u.value, p.value)) { err.textContent = "Sai tên đăng nhập hoặc mật khẩu."; p.select(); return; }
-    location.href = APP.user().role === "dept" ? "input.html" : "dashboard.html";
+    location.href = APP.home(APP.user());
   };
 </script>
 </body>

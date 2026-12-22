@@ -3,101 +3,194 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nhập sản lượng · Xưởng Cúc</title>
+<title>Nhập sản lượng · Sổ Tiến Độ</title>
 <link rel="stylesheet" href="assets/app.css">
 <style>
-  .bar-top { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 16px; }
+  .bar-top { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 14px; }
+  .summary { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); padding: 12px 16px; margin-bottom: 16px; }
+  .summary b { font: 600 20px var(--serif); }
+  .summary .grow { flex: 1; min-width: 200px; }
   .slips { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
   .slip { background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); box-shadow: var(--sh); position: relative; overflow: hidden; }
-  .slip::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: radial-gradient(circle at 6px 0, var(--paper) 4px, transparent 4.5px) 0 0 / 12px 6px repeat-x; }
+  .slip::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--brass); }
+  .slip.saved::before { background: var(--green); }
   .slip .hd { padding: 16px 18px 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
   .slip .hd b { font: 600 14px var(--mono); }
+  .slip .hd .item { display: block; font-weight: 600; font-size: 15px; margin-top: 2px; }
   .slip .hd small { display: block; color: var(--ink-3); font-size: 13px; }
   .facts { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px dashed var(--rule); border-bottom: 1px dashed var(--rule); }
   .facts div { padding: 10px 14px; border-right: 1px dashed var(--rule); }
   .facts div:last-child { border-right: 0; }
-  .facts small { color: var(--ink-3); font-size: 12px; display: block; }
-  .facts b { font: 600 15px var(--mono); }
-  .entry { padding: 14px 18px 18px; }
-  .entry label { font-weight: 500; font-size: 13.5px; display: flex; flex-direction: column; gap: 6px; }
-  .entry .row { display: flex; gap: 8px; }
-  .entry input.big { flex: 1; font: 600 22px var(--mono); text-align: right; min-height: 52px; }
-  .entry .live { display: flex; justify-content: space-between; margin-top: 10px; font-size: 13px; color: var(--ink-2); align-items: center; }
-  .entry .warn { color: var(--red); font-size: 13px; margin-top: 6px; min-height: 18px; }
-  .slip.saved { border-color: var(--green); }
+  .facts small { color: var(--ink-3); font-size: 12px; display: block; line-height: 1.3; }
+  .facts b { font: 600 14.5px var(--mono); }
+  .entry { padding: 14px 18px 18px; position: relative; }
+  .entry label { font-weight: 500; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
+  .entry .row { display: flex; gap: 8px; align-items: stretch; }
+  .entry .inwrap { flex: 1; position: relative; display: flex; }
+  .entry input.big { flex: 1; width: 100%; font: 600 22px var(--mono); text-align: right; min-height: 54px; padding-right: 52px; }
+  .entry .unit { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); font-size: 13px; pointer-events: none; }
+  .entry .btn { min-width: 84px; min-height: 54px; }
+  .entry .live { display: flex; justify-content: space-between; margin-top: 10px; font-size: 13.5px; color: var(--ink-2); align-items: center; }
+  .entry .warn { color: var(--red); font-size: 13.5px; margin-top: 6px; min-height: 18px; }
+  .entry .who { color: var(--green); font-size: 13px; margin-top: 2px; }
+  .stamp { display: none; position: absolute; right: 18px; top: 6px; transform: rotate(-6deg); border: 2px solid var(--green); color: var(--green); font: 700 12px var(--mono); padding: 2px 8px; border-radius: 4px; }
   .slip.saved .stamp { display: block; }
-  .entry { position: relative; }
-  .stamp { display: none; position: absolute; right: 18px; top: 8px; transform: rotate(-8deg); border: 2px solid var(--green); color: var(--green); font: 700 12px var(--mono); padding: 2px 8px; border-radius: 4px; }
   .quick { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-  .quick button { border: 1px solid var(--rule); background: transparent; border-radius: 6px; padding: 6px 10px; font: 12.5px var(--mono); cursor: pointer; min-height: 36px; }
+  .quick button { border: 1px solid var(--rule); background: transparent; border-radius: 6px; padding: 6px 12px; font: 13px var(--sans); cursor: pointer; min-height: 40px; color: var(--ink); }
+  .quick button:hover { border-color: var(--ink); }
+  .group-h { grid-column: 1 / -1; font: 600 14px var(--sans); color: var(--ink-2); margin: 6px 0 -4px; display: flex; gap: 8px; align-items: center; }
+  .savebar { position: sticky; bottom: 0; z-index: 4; margin-top: 18px; display: flex; justify-content: flex-end; gap: 10px; align-items: center; padding: 12px 0; background: linear-gradient(transparent, var(--paper) 30%); }
+  .savebar span { color: var(--ink-2); font-size: 14px; }
+  @media (max-width: 860px) { .savebar { bottom: 64px; } }
   @media (max-width: 400px) { .slips { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <div id="app">
   <div class="bar-top">
-    <label class="f" id="deptWrap">Phòng<select id="dept"></select></label>
-    <label class="f">Ngày<input type="date" value="2026-12-22" id="day"></label>
-    <p class="note" style="flex:1;min-width:240px;margin:0">Nhập số cúc làm xong trong ngày. Không được vượt số đã nhận từ khâu trước.</p>
+    <label class="f" id="deptWrap">Khâu của anh/chị<select id="dept"></select></label>
+    <label class="f">Ngày nhập<input type="date" id="day"></label>
   </div>
+  <div class="summary" id="sum"></div>
   <div class="slips" id="slips"></div>
+  <div class="savebar" id="savebar" hidden><span id="dirtyTxt"></span><button class="btn thread" id="saveAll" type="button">Lưu tất cả</button></div>
 </div>
 <script src="assets/data.js"></script>
 <script src="assets/app.js"></script>
 <script>
   const u = APP.shell({ title: "Nhập sản lượng cuối ngày", allow: APP.can.input });
   if (u) {
-    const { ORDERS, DEPTS, TODAY } = DB;
-    const sel = document.getElementById("dept");
-    sel.innerHTML = DEPTS.map((d) => `<option value="${d.id}">${d.code} · ${d.name}</option>`).join("");
+    const { ORDERS, DEPTS, TODAY, same } = DB;
+    const sel = document.getElementById("dept"), dayEl = document.getElementById("day");
+    sel.innerHTML = DEPTS.map((d) => `<option value="${d.id}">${d.code} · ${APP.esc(d.name)}</option>`).join("");
+    sel.value = APP.qs("k") || u.dept || DEPTS[0].id;
     if (u.role === "dept") { sel.value = u.dept; sel.disabled = true; }
+    dayEl.value = APP.iso(TODAY); dayEl.max = APP.iso(TODAY);
     const needReason = u.role === "manager";
 
+    function day() { const [y, m, d] = dayEl.value.split("-").map(Number); return new Date(y, m - 1, d); }
+
+    function rowsFor() {
+      const dep = +sel.value, dd = day();
+      return ORDERS.filter((o) => {
+        const i = o.route.indexOf(dep);
+        if (i < 0 || o.preState || o.start > dd) return false;
+        const rowDay = (o.daily[dep] || []).find((x) => same(x.date, dd));
+        if (rowDay) return true; // đã nhập ngày này thì vẫn hiện để sửa
+        const recv = i === 0 ? o.qty : o.done[i - 1];
+        return o.status !== "done" && o.done[i] < o.qty && recv > o.done[i];
+      }).map((o) => {
+        const i = o.route.indexOf(dep);
+        const recv = i === 0 ? o.qty : o.done[i - 1];
+        const row = (o.daily[dep] || []).find((x) => same(x.date, dd));
+        const doneBefore = o.done[i] - (row ? row.actual : 0);
+        return { o, i, recv, row, doneBefore, max: Math.min(recv, o.qty) - doneBefore, plan: o.plan[i].perDay };
+      }).sort((a, b) => (!!a.row - !!b.row) || (a.o.due - b.o.due));
+    }
+
+    function card(x) {
+      const { o, recv, row, doneBefore, max, plan } = x;
+      const late = o.daysLeft < 0;
+      return `<article class="slip ${row ? "saved" : ""}" data-id="${o.id}" data-max="${max}" data-plan="${plan}" data-old="${row ? row.actual : ""}">
+        <div class="hd"><div><b>${o.id}</b><span class="item">${APP.esc(o.item)}</span><small>${APP.esc(o.customer)} · hạn ${APP.date(o.due)}${late ? " (đã trễ)" : ""}</small></div>${APP.badge(o.status)}</div>
+        <div class="facts"><div><small>Khâu trước đã giao</small><b>${APP.fmt(recv)}</b></div><div><small>Mình đã làm trước đó</small><b>${APP.fmt(doneBefore)}</b></div><div><small>Kế hoạch mỗi ngày</small><b>${APP.fmt(plan)}</b></div></div>
+        <div class="entry"><span class="stamp">ĐÃ NHẬP</span>
+          <label>Làm xong trong ngày
+            <span class="row"><span class="inwrap"><input class="big" type="text" inputmode="numeric" autocomplete="off" value="${row ? APP.fmt(row.actual) : ""}" placeholder="0" aria-label="Sản lượng ${o.id}"><span class="unit">${APP.esc(o.unit)}</span></span><button class="btn" data-save type="button">Lưu</button></span>
+          </label>
+          <div class="quick"><button type="button" data-q="${Math.min(plan, max)}">Đúng kế hoạch</button><button type="button" data-q="0">Hôm nay không làm</button><button type="button" data-q="${max}">Làm hết phần còn lại</button></div>
+          ${needReason ? `<label style="margin-top:10px">Lý do sửa (quản lý bắt buộc ghi)<input data-reason placeholder="VD: phòng nhập thiếu ca tối"></label>` : ""}
+          <div class="live"><span>So với kế hoạch ngày</span><span class="pct" data-pct>—</span></div>
+          <div class="warn" data-warn role="alert"></div>
+          ${row ? `<div class="who">Đã nhập bởi ${APP.esc(row.by)}${row.at ? " lúc " + APP.time(row.at) : ""}</div>` : ""}
+        </div>
+      </article>`;
+    }
+
     function render() {
-      const di = +sel.value - 1, dep = DEPTS[di];
-      const list = ORDERS.filter((o) => !o.preState && o.status !== "done" && o.done[di] < o.qty && (di === 0 || o.done[di - 1] > o.done[di]));
-      slips.innerHTML = list.length ? list.map((o) => {
-        const recv = di === 0 ? o.qty : o.done[di - 1];
-        const todayRow = (o.daily[dep.id] || []).find((x) => x.date.toDateString() === TODAY.toDateString());
-        const doneBefore = o.done[di] - (todayRow ? todayRow.actual : 0);
-        const max = recv - doneBefore;
-        const plan = o.plan[di].perDay;
-        return `<article class="slip ${todayRow ? "saved" : ""}" data-max="${max}" data-plan="${plan}">
-                    <div class="hd"><div><b>${o.id}</b><small>${APP.esc(o.customer)}</small><small>${APP.esc(o.product)}</small></div>${APP.badge(o.status)}</div>
-          <div class="facts"><div><small>Đã nhận</small><b>${APP.short(recv)}</b></div><div><small>Đã làm</small><b>${APP.short(doneBefore)}</b></div><div><small>KH hôm nay</small><b>${APP.short(plan)}</b></div></div>
-          <div class="entry"><span class="stamp">ĐÃ NHẬP</span>
-            <label>Sản lượng hôm nay <span class="row"><input class="big" type="number" inputmode="numeric" min="0" step="100" max="${max}" value="${todayRow ? todayRow.actual : ""}" placeholder="0" aria-label="Sản lượng ${o.id}"><button class="btn" data-save>Lưu</button></span></label>
-            <div class="quick"><button data-q="${plan}">= KH ${APP.short(plan)}</button><button data-q="${Math.min(max, Math.round(plan * 0.9 / 100) * 100)}">90%</button><button data-q="${max}">Tối đa ${APP.short(max)}</button></div>
-            ${needReason ? `<label style="margin-top:10px">Lý do sửa (bắt buộc với quản lý)<input data-reason placeholder="VD: phòng nhập thiếu ca tối"></label>` : ""}
-            <div class="live"><span>% đạt kế hoạch</span><span class="pct" data-pct>—</span></div>
-            <div class="warn" data-warn role="alert"></div>
-          </div>
-        </article>`;
-      }).join("") : `<div class="card empty">Phòng ${dep.code} không có đơn nào đang chờ nhập.</div>`;
+      const list = rowsFor(), dep = DB.dept(sel.value), dd = day();
+      const todo = list.filter((x) => !x.row), done = list.filter((x) => x.row);
+      const isToday = same(dd, TODAY);
+      document.getElementById("sum").innerHTML = list.length
+        ? `<div class="grow">${todo.length ? `<b>${todo.length}</b> đơn ${isToday ? "hôm nay" : "ngày " + APP.date(dd)} chưa nhập` : `<b style="color:var(--green)">Đã nhập đủ</b> ${list.length} đơn`} · ${dep.code} ${APP.esc(dep.name)}</div><span style="color:var(--ink-3);font-size:13px">Gõ số rồi bấm Lưu hoặc phím Enter</span>`
+        : `<div class="grow">Khâu ${dep.code} không có đơn nào cần nhập ngày ${APP.date(dd)}.</div>`;
+      slips.innerHTML = (todo.length ? (done.length ? `<div class="group-h">Chưa nhập</div>` : "") + todo.map(card).join("") : "")
+        + (done.length ? `<div class="group-h">${APP.icon("check")} Đã nhập, bấm vào ô để sửa</div>` + done.map(card).join("") : "");
       slips.querySelectorAll(".slip").forEach(update);
+      dirty();
     }
-    function update(card) {
-      const inp = card.querySelector("input.big"), v = +inp.value, max = +card.dataset.max, plan = +card.dataset.plan;
-      const pc = inp.value ? Math.round((v / plan) * 100) : null;
-      const p = card.querySelector("[data-pct]");
+
+    const num = (s) => { const t = String(s).replace(/[.\s,]/g, ""); return t === "" ? null : /^-?\d+$/.test(t) ? +t : NaN; };
+    function check(c) {
+      const v = num(c.querySelector("input.big").value), max = +c.dataset.max;
+      if (v === null) return { v, err: "" };
+      if (Number.isNaN(v)) return { v, err: "Chỉ nhập số nguyên, không có chữ hay dấu phẩy." };
+      if (v < 0) return { v, err: "Không nhập số âm. Muốn bớt số đã nhập thì sửa lại con số đúng." };
+      if (v > max) return { v, err: `Vượt số khâu trước đã giao. Tối đa ${APP.fmt(max)}.` };
+      return { v, err: "" };
+    }
+    function update(c) {
+      const { v, err } = check(c), plan = +c.dataset.plan;
+      const pc = v == null || Number.isNaN(v) ? null : Math.round((v / plan) * 100);
+      const p = c.querySelector("[data-pct]");
       p.textContent = pc == null ? "—" : pc + "%"; p.className = "pct " + APP.pctCls(pc);
-      card.querySelector("[data-warn]").textContent = v > max ? `Vượt số đã nhận từ khâu trước. Tối đa ${APP.fmt(max)} cúc.` : "";
+      c.querySelector("[data-warn]").textContent = err;
     }
-    slips.addEventListener("input", (e) => { const c = e.target.closest(".slip"); if (c) { c.classList.remove("saved"); update(c); } });
+    function isDirty(c) { const v = num(c.querySelector("input.big").value); return v !== null && String(v) !== c.dataset.old; }
+    function dirty() {
+      const n = [...slips.querySelectorAll(".slip")].filter(isDirty).length;
+      savebar.hidden = !n; dirtyTxt.textContent = n + " đơn chưa lưu";
+    }
+
+    function saveCard(c, quiet) {
+      const inp = c.querySelector("input.big");
+      const { v, err } = check(c);
+      if (v === null) { inp.focus(); return quiet ? false : APP.toast("Chưa nhập số"); }
+      if (err) { inp.focus(); return quiet ? false : APP.toast("Chưa lưu: " + err, "bad"); }
+      const r = c.querySelector("[data-reason]");
+      if (r && !r.value.trim()) { r.focus(); return quiet ? false : APP.toast("Quản lý sửa số cần ghi lý do", "bad"); }
+      const o = DB.order(c.dataset.id), dep = +sel.value, dd = day();
+      const arr = (o.daily[dep] = o.daily[dep] || []);
+      const row = arr.find((x) => same(x.date, dd));
+      const old = row ? row.actual : 0;
+      if (row && old === v) return true;
+      const i = o.route.indexOf(dep);
+      if (row) Object.assign(row, { actual: v, by: u.name, at: new Date() });
+      else { arr.push({ date: dd, plan: o.plan[i].perDay, actual: v, by: u.name, at: new Date() }); arr.sort((a, b) => a.date - b.date); }
+      DB.refresh(o);
+      DB.log({ who: u.name, order: o.id, dept: dep, field: "Sản lượng " + APP.date(dd), from: old, to: v, reason: r ? r.value.trim() : row ? "Sửa số đã nhập" : "Nhập cuối ngày" });
+      DB.save();
+      return true;
+    }
+
+    slips.addEventListener("input", (e) => { const c = e.target.closest(".slip"); if (c && e.target.matches("input.big")) { c.classList.remove("saved"); update(c); dirty(); } });
+    slips.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("input.big")) { e.preventDefault(); e.target.closest(".slip").querySelector("[data-save]").click(); } });
     slips.addEventListener("click", (e) => {
       const c = e.target.closest(".slip"); if (!c) return;
       const inp = c.querySelector("input.big");
-      if (e.target.dataset.q) { inp.value = e.target.dataset.q; update(c); inp.focus(); }
+      if (e.target.dataset.q != null) { inp.value = APP.fmt(+e.target.dataset.q); c.classList.remove("saved"); update(c); dirty(); inp.focus(); }
       if (e.target.closest("[data-save]")) {
-        if (!inp.value) return inp.focus();
-        if (+inp.value > +c.dataset.max) return APP.toast("Không lưu được: vượt số lượng đã nhận");
-        const r = c.querySelector("[data-reason]");
-        if (r && !r.value.trim()) { r.focus(); return APP.toast("Quản lý sửa số liệu cần ghi lý do"); }
-        c.classList.add("saved");
-        APP.toast("Đã lưu · ghi lại người nhập, thời điểm, giá trị cũ và mới");
+        const id = c.dataset.id;
+        if (saveCard(c)) {
+          const o = DB.order(id);
+          render();
+          APP.toast(`Đã lưu ${id}: ${APP.qtyU(num(inp.value), o.unit)} · ghi vào lịch sử`, "ok");
+          const next = slips.querySelector(".slip:not(.saved) input.big");
+          if (next) next.focus({ preventScroll: false });
+        }
       }
     });
-    sel.onchange = render;
+    saveAll.onclick = () => {
+      const cards = [...slips.querySelectorAll(".slip")].filter(isDirty);
+      let ok = 0, bad = 0;
+      cards.forEach((c) => {
+        if (saveCard(c, true)) { ok++; c.classList.add("saved"); c.dataset.old = String(num(c.querySelector("input.big").value)); }
+        else { bad++; update(c); }
+      });
+      if (!bad) render(); else dirty();
+      APP.toast(bad ? `Đã lưu ${ok} đơn · ${bad} đơn có lỗi, xem dòng đỏ` : `Đã lưu ${ok} đơn`, bad ? "bad" : "ok");
+    };
+    sel.onchange = render; dayEl.onchange = () => { if (dayEl.value > APP.iso(TODAY)) dayEl.value = APP.iso(TODAY); render(); };
     render();
   }
 </script>

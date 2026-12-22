@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cài đặt xưởng · Sổ Tiến Độ</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .set-tbl td { vertical-align: top; }
+  .set-tbl input { width: 100%; min-width: 0; }
+  .code-c { width: 34px; height: 34px; border-radius: 50%; display: inline-grid; place-items: center; color: #fff; font: 600 12px var(--mono); }
+  .route-pick { display: flex; gap: 6px; flex-wrap: wrap; }
+  .route-pick button { border: 1px solid var(--rule); background: transparent; border-radius: 999px; padding: 6px 12px; font: 500 13px var(--sans); cursor: pointer; min-height: 38px; color: var(--ink-3); }
+  .route-pick button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .route-txt { font-size: 12.5px; color: var(--ink-2); margin-top: 6px; }
+  .row-act { display: flex; gap: 8px; padding: 14px 20px; border-top: 1px dashed var(--rule); flex-wrap: wrap; }
+  .del { background: none; border: 0; color: var(--ink-3); cursor: pointer; min-height: 40px; padding: 0 8px; font-size: 13px; }
+  .del:hover { color: var(--red); }
+  .del[disabled] { opacity: .4; cursor: not-allowed; }
+  .savebar { position: sticky; bottom: 0; z-index: 4; margin-top: 18px; display: flex; justify-content: flex-end; gap: 10px; align-items: center; padding: 12px 0; background: linear-gradient(transparent, var(--paper) 30%); }
+  @media (max-width: 860px) { .savebar { bottom: 64px; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <p class="note" style="margin:0 0 16px">Xưởng làm nhiều loại hàng. Mỗi <b>dòng hàng</b> có đơn vị tính và <b>quy trình</b> riêng: đi qua những khâu nào, theo thứ tự nào. Khi tạo đơn, chọn dòng hàng là đơn tự đi đúng các khâu đó.</p>
+
+  <section class="card">
+    <header><h2>Dòng hàng và quy trình</h2><small>Bấm tên khâu để bật / tắt · thứ tự theo số khâu</small></header>
+    <div class="tbl-wrap"><table class="stack set-tbl"><thead><tr><th style="width:24%">Dòng hàng</th><th style="width:12%">Đơn vị tính</th><th>Các khâu đi qua</th><th></th></tr></thead><tbody id="prods"></tbody></table></div>
+    <div class="row-act"><button class="btn ghost" id="addP" type="button">+ Thêm dòng hàng</button></div>
+  </section>
+
+  <section class="card mt">
+    <header><h2>Các khâu sản xuất</h2><small>Tên khâu và trưởng khâu hiện trên mọi màn</small></header>
+    <div class="tbl-wrap"><table class="stack set-tbl"><thead><tr><th style="width:60px">Mã</th><th>Tên khâu</th><th>Trưởng khâu</th><th class="n">Dòng hàng dùng</th><th></th></tr></thead><tbody id="depts"></tbody></table></div>
+    <div class="row-act"><button class="btn ghost" id="addD" type="button">+ Thêm khâu</button></div>
+  </section>
+
+  <datalist id="units"><option value="cái"><option value="bộ"><option value="chiếc"><option value="đôi"><option value="kg"><option value="mét"><option value="cuộn"><option value="thùng"></datalist>
+  <div class="savebar"><span id="dirty" style="color:var(--ink-2);font-size:14px"></span><button class="btn thread" id="save" type="button" disabled>Lưu cài đặt</button></div>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  const u = APP.shell({ title: "Cài đặt xưởng", allow: APP.can.settings });
+  if (u) {
+    const COLORS = ["#B5452B", "#C78A2C", "#4F7A5A", "#3D6A8C", "#5B4E7A", "#7A5B3D", "#2F6670", "#8C3D63"];
+    let depts = DB.DEPTS.map((d) => ({ ...d }));
+    let prods = DB.PRODUCTS.map((p) => ({ ...p, route: p.route.slice() }));
+    let changed = false;
+    const used = (pid) => DB.ORDERS.filter((o) => o.line === pid).length;
+    const markDirty = () => { changed = true; save.disabled = false; dirty.textContent = "Có thay đổi chưa lưu"; };
+
+    function render() {
+      prods.forEach((p) => p.route.sort((a, b) => a - b));
+      document.getElementById("prods").innerHTML = prods.map((p, i) => `<tr data-i="${i}">
+        <td class="head" data-l="Dòng hàng"><input data-p="name" value="${APP.esc(p.name)}" aria-label="Tên dòng hàng" placeholder="VD: Cúc nhựa"></td>
+        <td data-l="Đơn vị"><input data-p="unit" value="${APP.esc(p.unit)}" list="units" aria-label="Đơn vị tính" style="max-width:120px"></td>
+        <td data-l="Các khâu"><div style="text-align:left"><div class="route-pick">${depts.map((d) => `<button type="button" data-r="${d.id}" class="${p.route.includes(d.id) ? "on" : ""}" aria-pressed="${p.route.includes(d.id)}">${d.code} ${APP.esc(d.name)}</button>`).join("")}</div>
+          <div class="route-txt">${p.route.length ? p.route.map((id) => depts.find((d) => d.id === id)?.code).join(" → ") : `<span style="color:var(--red)">Chưa chọn khâu nào</span>`}</div></div></td>
+        <td data-l=""><button class="del" type="button" data-delp="${i}" ${used(p.id) ? `disabled title="Đã có ${used(p.id)} đơn dùng dòng hàng này"` : ""}>Xoá</button></td></tr>`).join("");
+      document.getElementById("depts").innerHTML = depts.map((d, i) => {
+        const n = prods.filter((p) => p.route.includes(d.id)).length;
+        return `<tr data-j="${i}">
+          <td class="head" data-l="Mã"><span class="code-c" style="background:${d.color}">${d.code}</span></td>
+          <td data-l="Tên khâu"><input data-d="name" value="${APP.esc(d.name)}" aria-label="Tên khâu ${d.code}"></td>
+          <td data-l="Trưởng khâu"><input data-d="lead" value="${APP.esc(d.lead)}" aria-label="Trưởng khâu ${d.code}"></td>
+          <td class="n" data-l="Dòng hàng dùng">${n}</td>
+          <td data-l=""><button class="del" type="button" data-deld="${i}" ${n || DB.ORDERS.some((o) => o.route.includes(d.id)) ? `disabled title="Khâu đang có dòng hàng hoặc đơn dùng"` : ""}>Xoá</button></td></tr>`;
+      }).join("");
+    }
+
+    document.getElementById("app").addEventListener("input", (e) => {
+      const t = e.target;
+      if (t.dataset.p) { prods[+t.closest("tr").dataset.i][t.dataset.p] = t.value; markDirty(); }
+      if (t.dataset.d) { depts[+t.closest("tr").dataset.j][t.dataset.d] = t.value; markDirty(); }
+    });
+    document.getElementById("app").addEventListener("click", (e) => {
+      const r = e.target.closest("[data-r]");
+      if (r) { const p = prods[+r.closest("tr").dataset.i], id = +r.dataset.r; p.route = p.route.includes(id) ? p.route.filter((x) => x !== id) : [...p.route, id]; markDirty(); render(); }
+      const dp = e.target.closest("[data-delp]");
+      if (dp && !dp.disabled) { prods.splice(+dp.dataset.delp, 1); markDirty(); render(); }
+      const dd = e.target.closest("[data-deld]");
+      if (dd && !dd.disabled) { depts.splice(+dd.dataset.deld, 1); markDirty(); render(); }
+    });
+    addP.onclick = () => {
+      const n = Math.max(0, ...prods.map((p) => +p.id.slice(1) || 0)) + 1;
+      prods.push({ id: "P" + n, name: "", unit: "cái", route: [depts[0].id, depts[depts.length - 1].id] });
+      markDirty(); render();
+      document.querySelector(`#prods tr:last-child input`).focus();
+    };
+    addD.onclick = () => {
+      const id = Math.max(0, ...depts.map((d) => d.id)) + 1;
+      depts.push({ id, code: "K" + id, name: "", lead: "", color: COLORS[(id - 1) % COLORS.length] });
+      markDirty(); render();
+      document.querySelector(`#depts tr:last-child input`).focus();
+    };
+    save.onclick = () => {
+      const bad = prods.find((p) => !p.name.trim() || !p.unit.trim() || !p.route.length) ? "Dòng hàng nào cũng cần tên, đơn vị và ít nhất 1 khâu."
+        : depts.find((d) => !d.name.trim()) ? "Khâu nào cũng cần có tên." : "";
+      if (bad) return APP.toast(bad, "bad");
+      depts.forEach((d) => { d.name = d.name.trim(); d.lead = d.lead.trim() || "—"; });
+      prods.forEach((p) => { p.name = p.name.trim(); p.unit = p.unit.trim(); });
+      // khâu mới có tài khoản phòng để đăng nhập thử
+      depts.forEach((d) => { if (!DB.USERS.some((x) => x.dept === d.id)) DB.USERS.push({ username: "phong" + d.id, password: "123456", name: d.lead, role: "dept", dept: d.id, canView: [] }); });
+      DB.DEPTS.splice(0, DB.DEPTS.length, ...depts);
+      DB.PRODUCTS.splice(0, DB.PRODUCTS.length, ...prods);
+      DB.log({ who: u.name, order: "—", dept: null, field: "Cài đặt xưởng", from: "—", to: `${depts.length} khâu, ${prods.length} dòng hàng`, reason: "Cập nhật khâu / dòng hàng" });
+      DB.save();
+      changed = false; save.disabled = true; dirty.textContent = "";
+      APP.toast("Đã lưu cài đặt · đơn tạo mới sẽ theo quy trình này", "ok");
+    };
+    window.addEventListener("beforeunload", (e) => { if (changed) { e.preventDefault(); e.returnValue = ""; } });
+    render();
+  }
+</script>
+</body>
+</html>

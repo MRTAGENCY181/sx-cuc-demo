@@ -18,7 +18,7 @@ out = f"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Xưởng Cúc</title>
+<title>Sổ Tiến Độ</title>
 <style>{css}</style>
 <style id="pagecss"></style>
 <script>{js}</script>

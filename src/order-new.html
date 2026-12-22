@@ -3,19 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tạo đơn · Xưởng Cúc</title>
+<title>Tạo đơn · Sổ Tiến Độ</title>
 <link rel="stylesheet" href="assets/app.css">
 <style>
   .form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
   .form .wide { grid-column: 1 / -1; }
   .form label { display: flex; flex-direction: column; gap: 6px; font-weight: 500; font-size: 14px; }
   .form .hint { font-weight: 400; color: var(--ink-3); font-size: 12.5px; }
-  .form .bad input { border-color: var(--red); }
-  .form .msg { color: var(--red); font-size: 12.5px; font-weight: 400; min-height: 0; }
-  .steps { list-style: none; padding: 0; margin: 0; counter-reset: s; }
-  .steps li { counter-increment: s; display: grid; grid-template-columns: 34px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--rule); font-size: 14px; }
-  .steps li::before { content: counter(s); width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--ink); display: grid; place-items: center; font: 600 13px var(--mono); }
-  .steps li.on::before { background: var(--thread); border-color: var(--thread); color: #fff; }
+  .form .bad input, .form .bad select { border-color: var(--red); }
+  .form .msg { color: var(--red); font-size: 12.5px; font-weight: 400; }
+  .inunit { position: relative; display: flex; }
+  .inunit input { flex: 1; width: 100%; padding-right: 54px; }
+  .inunit span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); font-size: 13px; }
+  .steps { list-style: none; padding: 0; margin: 0; }
+  .steps li { display: grid; grid-template-columns: 40px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--rule); font-size: 14px; align-items: center; }
+  .steps .code { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 600 12px var(--mono); }
+  .steps small { color: var(--ink-3); }
   @media (max-width: 640px) { .form { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -23,33 +26,25 @@
 <div id="app">
   <div class="grid g-2">
     <form class="card" id="f" novalidate>
-      <header><h2>Thông tin đơn</h2><small>Marketing nhập · trường có * là bắt buộc</small></header>
+      <header><h2>Thông tin đơn</h2><small>Ô có dấu * là bắt buộc</small></header>
       <div class="body form">
-        <label class="wide">Khách hàng *<input name="customer" required placeholder="Tên công ty / xưởng may"><span class="msg"></span></label>
-        <label>Loại cúc *<select name="product" required><option value="">Chọn loại</option><option>Cúc nhựa 4 lỗ</option><option>Cúc nhựa 2 lỗ</option><option>Cúc chân</option><option>Cúc sừng giả</option><option>Cúc trai giả</option><option>Cúc bọc vải</option></select><span class="msg"></span></label>
-        <label>Cỡ (L) *<input name="size" type="number" min="10" max="60" required placeholder="18"><span class="msg"></span></label>
+        <label class="wide">Khách hàng *<input name="customer" required placeholder="Tên công ty / xưởng" list="custs"><datalist id="custs"></datalist><span class="msg"></span></label>
+        <label>Dòng hàng *<select name="line" required id="line"></select><span class="hint">Quyết định đơn đi qua những khâu nào</span><span class="msg"></span></label>
+        <label>Tên hàng, quy cách *<input name="item" required placeholder="VD: Cúc nhựa 4 lỗ 18L"><span class="msg"></span></label>
         <label>Màu<input name="color" placeholder="VD: Trắng ngà"></label>
-        <label>Số lượng (cúc) *<input name="qty" type="number" min="1000" step="1000" required placeholder="1000000"><span class="hint">Tối thiểu 1.000 cúc</span><span class="msg"></span></label>
-        <label>Ngày tạo<input name="created" type="date" value="2026-12-22"></label>
-        <label>Hạn giao *<input name="due" type="date" required><span class="msg"></span></label>
-        <label class="wide">Ghi chú cho xưởng<textarea name="note" rows="3" placeholder="Yêu cầu khắc logo, đóng gói theo túi 1.000 cúc…"></textarea></label>
+        <label>Số lượng *<span class="inunit"><input name="qty" required inputmode="numeric" placeholder="VD: 1.000.000" autocomplete="off"><span id="unit">cái</span></span><span class="msg"></span></label>
+        <label>Hạn giao khách *<input name="due" type="date" required><span class="hint" id="dueHint"></span><span class="msg"></span></label>
+        <label class="wide">Ghi chú cho xưởng<textarea name="note" rows="3" placeholder="Yêu cầu khắc logo, đóng gói theo túi 1.000 cái…"></textarea></label>
         <div class="wide" style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
           <a class="btn ghost" href="orders.html">Huỷ</a>
-          <button class="btn thread" type="submit">Tạo đơn và gửi các phòng ước tính</button>
+          <button class="btn thread" type="submit">Tạo đơn, gửi các khâu ước tính</button>
         </div>
       </div>
     </form>
     <aside class="card">
-      <header><h2>Đơn đi qua đâu</h2></header>
-      <div class="body">
-        <ol class="steps">
-          <li class="on"><span><b>Mới tạo</b><br><small style="color:var(--ink-3)">Marketing nhập đơn</small></span></li>
-          <li><span><b>Chờ ước tính</b><br><small style="color:var(--ink-3)">5 phòng nhập số ngày cần làm</small></span></li>
-          <li><span><b>Chờ chốt</b><br><small style="color:var(--ink-3)">Quản lý điều chỉnh và chốt kế hoạch</small></span></li>
-          <li><span><b>Đang sản xuất</b><br><small style="color:var(--ink-3)">Phòng nhập sản lượng cuối ngày</small></span></li>
-          <li><span><b>Hoàn thành</b><br><small style="color:var(--ink-3)">Xong Khâu 5, giao khách</small></span></li>
-        </ol>
-      </div>
+      <header><h2>Đơn này sẽ đi qua</h2><small id="nsteps"></small></header>
+      <div class="body"><ol class="steps" id="steps"></ol>
+        <p class="note" style="margin-top:14px">Sau khi tạo, mỗi khâu ghi số ngày cần làm. Quản lý chốt kế hoạch, rồi các khâu nhập sản lượng cuối ngày.</p></div>
     </aside>
   </div>
 </div>
@@ -58,21 +53,47 @@
 <script>
   const u = APP.shell({ title: "Tạo đơn hàng", allow: APP.can.editOrder });
   if (u) {
-    const f = document.getElementById("f");
+    const f = document.getElementById("f"), line = document.getElementById("line");
+    line.innerHTML = `<option value="">Chọn dòng hàng</option>` + DB.PRODUCTS.map((p) => `<option value="${p.id}">${APP.esc(p.name)} (${APP.esc(p.unit)})</option>`).join("");
+    document.getElementById("custs").innerHTML = [...new Set(DB.ORDERS.map((o) => o.customer))].map((c) => `<option value="${APP.esc(c)}">`).join("");
+    const num = (s) => { const t = String(s).replace(/[.\s,]/g, ""); return /^\d+$/.test(t) ? +t : NaN; };
+
+    function preview() {
+      const p = DB.product(line.value);
+      document.getElementById("unit").textContent = line.value ? p.unit : "";
+      document.getElementById("nsteps").textContent = line.value ? p.route.length + " khâu" : "";
+      steps.innerHTML = line.value ? p.route.map((id) => { const d = DB.dept(id); return `<li><span class="code" style="background:${d.color}">${d.code}</span><span><b>${APP.esc(d.name)}</b><br><small>Trưởng khâu: ${APP.esc(d.lead)}</small></span></li>`; }).join("")
+        : `<li style="grid-template-columns:1fr;color:var(--ink-3)">Chọn dòng hàng để xem các khâu.</li>`;
+    }
+    line.onchange = preview; preview();
+    f.qty.addEventListener("blur", () => { const v = num(f.qty.value); if (!Number.isNaN(v)) f.qty.value = APP.fmt(v); });
+    f.due.addEventListener("change", () => {
+      const n = Math.round((new Date(f.due.value) - DB.TODAY) / DB.DAY);
+      dueHint.textContent = n > 0 ? `Còn ${n} ngày kể từ hôm nay` : "";
+    });
+
     f.onsubmit = (e) => {
       e.preventDefault();
       let ok = true;
       f.querySelectorAll("[required]").forEach((el) => {
         const lab = el.closest("label"), msg = lab.querySelector(".msg");
         let m = "";
-        if (!el.value) m = "Chưa nhập trường này.";
-        else if (el.name === "qty" && +el.value < 1000) m = "Số lượng tối thiểu 1.000.";
+        if (!el.value.trim()) m = "Chưa nhập ô này.";
+        else if (el.name === "qty" && (Number.isNaN(num(el.value)) || num(el.value) < 1)) m = "Số lượng phải là số nguyên lớn hơn 0.";
         else if (el.name === "due" && new Date(el.value) <= DB.TODAY) m = "Hạn giao phải sau hôm nay.";
         lab.classList.toggle("bad", !!m); msg.textContent = m; if (m && ok) { el.focus(); ok = false; }
       });
       if (!ok) return;
-      APP.toast("Đã tạo đơn DH-2611-015 · đã gửi 5 phòng ước tính (demo)");
-      setTimeout(() => (location.href = "orders.html?status=new"), 1400);
+      const p = DB.product(line.value), { id, seq } = DB.nextId();
+      const [y, m, d] = f.due.value.split("-").map(Number);
+      const o = { id, seq, customer: f.customer.value.trim(), line: p.id, item: f.item.value.trim(), color: f.color.value.trim() || "—", qty: num(f.qty.value), unit: p.unit,
+        route: p.route.slice(), created: new Date(DB.TODAY), due: new Date(y, m - 1, d), start: new Date(DB.TODAY),
+        plan: p.route.map((dep, i) => ({ dept: dep, estimate: null, days: null, lag: i * 2, perDay: 0 })), daily: {}, note: f.note.value.trim(), preState: "estimating", createdBy: u.name };
+      DB.ORDERS.push(o); DB.refresh(o);
+      DB.log({ who: u.name, order: id, dept: null, field: "Tạo đơn", from: "—", to: APP.qtyU(o.qty, o.unit), reason: o.customer });
+      DB.save();
+      APP.toast(`Đã tạo đơn ${id} · đã gửi ${p.route.length} khâu ước tính`, "ok");
+      setTimeout(() => (location.href = "order.html?id=" + id), 900);
     };
   }
 </script>

@@ -123,7 +123,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 600; letter-spacing: -.01em
 /* button-holes progress */
 .holes { display: inline-flex; gap: 5px; vertical-align: middle; }
 .holes i { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--ink-3); background: conic-gradient(var(--ink) var(--p), transparent 0); }
-.holes i.full { background: var(--ink); border-color: var(--ink); }
+.holes i.full { background: var(--green); border-color: var(--green); }
 .holes i.part { border-color: var(--ink); }
 
 /* tables */
@@ -136,7 +136,7 @@ tbody tr { transition: background .12s; }
 tbody tr.link { cursor: pointer; }
 tbody tr.link:hover { background: #f4eee2; }
 td .sub { display: block; color: var(--ink-3); font-size: 12.5px; }
-.id { font: 600 13px var(--mono); color: var(--ink); text-decoration: none; }
+.id { font: 600 13px var(--mono); color: var(--ink); text-decoration: none; white-space: nowrap; }
 .pct { font: 600 13px var(--mono); padding: 2px 8px; border-radius: 4px; }
 .pct.ok { color: var(--green); background: var(--green-soft); }
 .pct.warn { color: #8d4f05; background: var(--amber-soft); }
@@ -225,3 +225,21 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--thread); ou
   .card > header, .card .body, .filters { padding-left: 14px; padding-right: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ===== bổ sung 22/12: chấm việc chờ, làm lại dữ liệu, thông báo ===== */
+.nav a { position: relative; }
+.pend { margin-left: auto; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--thread); color: #fff; font: 600 12px/22px var(--mono); text-align: center; font-style: normal; }
+.tabbar a { position: relative; }
+.tabbar .pend { position: absolute; top: 2px; left: 54%; margin: 0; min-width: 18px; height: 18px; font-size: 11px; line-height: 18px; padding: 0 5px; }
+.reset { display: flex; align-items: center; gap: 10px; background: none; border: 1px dashed rgba(233, 227, 214, .25); color: #a9a294; border-radius: 8px; padding: 8px 12px; margin: 10px 0 12px; font: 500 13px var(--sans); cursor: pointer; min-height: 40px; }
+.reset:hover { color: #fff; border-color: rgba(233, 227, 214, .5); }
+.reset .ic { width: 16px; height: 16px; }
+.nav { overflow-y: auto; }
+.toast.ok { background: var(--green); }
+.toast.bad { background: var(--red); }
+.empty .ic { width: 28px; height: 28px; color: var(--green); }
+a.dept-row:hover { background: #f4eee2; }
+.pipeline { overflow-x: auto; }
+.pipeline .stage b { overflow-wrap: anywhere; }
+@media (max-width: 860px) { .pipeline { grid-template-columns: none; } }
+[hidden] { display: none !important; }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lịch sử sửa · Xưởng Cúc</title>
+<title>Lịch sử sửa · Sổ Tiến Độ</title>
 <link rel="stylesheet" href="assets/app.css">
 <style>
   .log { list-style: none; margin: 0; padding: 8px 20px 20px; position: relative; }
@@ -21,7 +21,7 @@
 <body>
 <div id="app">
   <section class="card">
-    <header><h2>Mọi lần sửa số liệu</h2><small>Người sửa · thời điểm · giá trị cũ → mới · lý do</small></header>
+    <header><h2>Mọi lần nhập và sửa số liệu</h2><small>Ai · lúc nào · số cũ → số mới · lý do</small></header>
     <ol class="log" id="log"></ol>
   </section>
 </div>
@@ -33,7 +33,7 @@
     const v = (x) => (typeof x === "number" ? APP.fmt(x) : APP.esc(x));
     log.innerHTML = DB.AUDIT.map((a) => `<li><span class="knot"></span><div>
       <div class="when">${APP.dateY(a.at)} · ${APP.time(a.at)}</div>
-      <div><b>${APP.esc(a.who)}</b> sửa <b>${a.field}</b>${a.order !== "—" ? ` của <a class="id" href="order.html?id=${a.order}">${a.order}</a>` : ""}${a.dept ? ` · ${DB.DEPTS[a.dept - 1].code}` : ""}</div>
+      <div><b>${APP.esc(a.who)}</b> · <b>${APP.esc(a.field)}</b>${a.order !== "—" && DB.order(a.order) ? ` của <a class="id" href="order.html?id=${a.order}">${a.order}</a>` : ""}${a.dept ? ` · ${DB.dept(a.dept).code}` : ""}</div>
       <div class="diff"><s>${v(a.from)}</s> → <ins>${v(a.to)}</ins></div>
       <div class="why">Lý do: ${APP.esc(a.reason)}</div></div></li>`).join("");
   }
