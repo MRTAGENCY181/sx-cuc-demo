@@ -33,7 +33,7 @@
     return true;
   }
   function logout() { localStorage.removeItem(KEY); location.href = "index.html"; }
-  const home = (u) => (u.role === "dept" ? "input.html" : "dashboard.html");
+  const home = (u) => (u.role === "dept" ? "input.html" : "orders.html");
 
   const can = {
     editOrder: (u) => ["admin", "marketing"].includes(u.role),
@@ -68,18 +68,18 @@
 
   // tab: nhãn ngắn trên thanh dưới điện thoại
   const NAV = [
-    { href: "dashboard.html", label: "Tổng quan", tab: "Tổng quan", ic: "dash", show: (u) => u.role !== "dept" },
-    { href: "input.html", label: "Nhập sản lượng", tab: "Nhập", ic: "input", show: (u) => can.input(u), first: (u) => u.role === "dept" },
-    { href: "orders.html", label: "Bảng tiến độ", tab: "Tiến độ", ic: "orders", show: () => true },
-    { href: "plan.html", label: "Lập kế hoạch", tab: "Kế hoạch", ic: "plan", show: (u) => can.estimate(u) },
-    { href: "departments.html", label: "Theo khâu", tab: "Khâu", ic: "dept", show: () => true },
-    { href: "audit.html", label: "Lịch sử sửa", tab: "Lịch sử", ic: "audit", show: (u) => can.audit(u) },
-    { href: "settings.html", label: "Cài đặt xưởng", tab: "Cài đặt", ic: "cog", show: (u) => can.settings(u) },
-    { href: "users.html", label: "Tài khoản", tab: "Tài khoản", ic: "users", show: (u) => can.users(u) },
-    { href: "logos.html", label: "Mẫu logo", tab: "Logo", ic: "logo", show: (u) => u.role === "admin" },
+    { href: "orders.html", label: "Toàn cảnh đơn hàng", tab: "Toàn cảnh", ic: "orders", show: () => true, g: "sx" },
+    { href: "dashboard.html", label: "Hôm nay của xưởng", tab: "Hôm nay", ic: "dash", show: (u) => u.role !== "dept", g: "sx" },
+    { href: "input.html", label: "Nhập sản lượng", tab: "Nhập", ic: "input", show: (u) => can.input(u), first: (u) => u.role === "dept", g: "sx" },
+    { href: "plan.html", label: "Lập kế hoạch", tab: "Kế hoạch", ic: "plan", show: (u) => can.estimate(u), g: "sx" },
+    { href: "departments.html", label: "Theo công đoạn", tab: "Công đoạn", ic: "dept", show: () => true, g: "sx" },
+    { href: "settings.html", label: "Cài đặt", tab: "Cài đặt", ic: "cog", show: (u) => can.settings(u), g: "ht" },
+    { href: "users.html", label: "Tài khoản", tab: "Tài khoản", ic: "users", show: (u) => can.users(u), g: "ht" },
+    { href: "audit.html", label: "Lịch sử sửa", tab: "Lịch sử", ic: "audit", show: (u) => can.audit(u), g: "ht" },
+    { href: "logos.html", label: "Mẫu logo", tab: "Logo", ic: "logo", show: (u) => u.role === "admin", g: "ht" },
   ];
 
-  const MARK = `<svg viewBox="0 0 32 32" class="mark" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#101214"/><path d="M8 20.5h4.5l3-9h3.5l2.5 5H24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="8" cy="20.5" r="2.2" fill="#fff"/><circle cx="15.5" cy="11.5" r="2.2" fill="#fff"/><circle cx="24" cy="16.5" r="2.6" fill="#2B59FF"/></svg>`;
+  const MARK = `<svg viewBox="0 0 32 32" class="mark" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2B59FF"/><path d="M8 20.5h4.5l3-9h3.5l2.5 5H24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="8" cy="20.5" r="2.2" fill="#fff"/><circle cx="15.5" cy="11.5" r="2.2" fill="#fff"/><circle cx="24" cy="16.5" r="2.6" fill="#fff"/></svg>`;
   const BRAND = "Sổ Tiến Độ";
 
   function pendingFor(u) {
@@ -106,7 +106,11 @@
     const pend = pendingFor(u);
     const dot = (h) => (pend[h] ? `<em class="pend" title="${pend[h]} việc đang chờ">${pend[h]}</em>` : "");
     const deptLabel = u.dept ? ` · ${DB.dept(u.dept).code} ${DB.dept(u.dept).name}` : "";
-    const navHtml = items.map((n) => `<a href="${n.href}" class="${page === n.href ? "on" : ""}">${icon(n.ic)}<span>${n.label}</span>${dot(n.href)}</a>`).join("");
+    const link = (n) => `<a href="${n.href}" class="${page === n.href ? "on" : ""}">${icon(n.ic)}<span>${n.label}</span>${dot(n.href)}</a>`;
+    const navHtml = [["sx", "Sản xuất"], ["ht", "Hệ thống"]].map(([g, t]) => {
+      const its = items.filter((n) => n.g === g);
+      return its.length ? `<div class="nav-g">${t}</div>${its.map(link).join("")}` : "";
+    }).join("");
     const root = document.getElementById("app");
     const content = root.innerHTML;
     root.innerHTML = `
@@ -158,7 +162,7 @@
     if (o.status === "done") return "Đã xong tất cả các khâu";
     if (o.preState === "new" || o.preState === "estimating") return "Đang chờ các khâu ước tính số ngày";
     if (o.preState === "confirming") return "Đang chờ quản lý chốt kế hoạch";
-    return `Đang ở ${DB.dept(o.curDept).name} · cả đơn hàng ${o.overall}%`;
+    return `Đang ở ${DB.dept(o.curDept).name} · cả lệnh ${o.overall}%`;
   }
 
   // Đơn cần phòng này nhập sản lượng hôm nay (đã nhận hàng, chưa làm xong, hôm nay chưa nhập)

@@ -13,7 +13,7 @@
 
   /* khâu */
   .krow { display: grid; grid-template-columns: 44px minmax(0, 1.4fr) minmax(0, 1.1fr) 170px 150px 44px; gap: 12px; align-items: center; padding: 12px 22px; border-top: 1px solid var(--rule-2); }
-  .krow.hd { border-top: 1px solid var(--rule); background: #fafbfc; font-size: 12.5px; color: var(--ink-3); font-weight: 500; padding-top: 9px; padding-bottom: 9px; }
+  .krow.hd { border-top: 1px solid var(--rule); background: var(--card-2); font-size: 12.5px; color: var(--ink-3); font-weight: 500; padding-top: 9px; padding-bottom: 9px; }
   .krow.off > *:not(.tg-wrap) { opacity: .5; }
   .kcode { position: relative; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 500; font-size: 12.5px; cursor: pointer; overflow: hidden; }
   .kcode input { position: absolute; inset: 0; opacity: 0; cursor: pointer; min-height: 0; padding: 0; border: 0; }
@@ -23,7 +23,7 @@
   .capw span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); font-size: 13px; pointer-events: none; }
   .tg { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13.5px; color: var(--ink-2); user-select: none; min-height: 40px; }
   .tg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-  .tg i { width: 36px; height: 22px; border-radius: 999px; background: #d6d9de; position: relative; transition: background .15s; flex: none; }
+  .tg i { width: 36px; height: 22px; border-radius: 999px; background: #3a4047; position: relative; transition: background .15s; flex: none; }
   .tg i::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
   .tg input:checked + i { background: var(--green); }
   .tg input:checked + i::after { transform: translateX(14px); }
@@ -44,11 +44,11 @@
   .step button { border: 0; background: none; width: 28px; height: 28px; border-radius: 999px; cursor: pointer; color: var(--ink-3); display: grid; place-items: center; font-size: 15px; line-height: 1; }
   .step button:hover:not([disabled]) { background: var(--card); color: var(--ink); }
   .step button[disabled] { opacity: .25; cursor: default; }
-  .flow .arr { color: #c3c6cb; }
+  .flow .arr { color: #4a5057; }
   .flow select { min-height: 36px; border-radius: 999px; padding: 0 12px; font-size: 13.5px; border-style: dashed; color: var(--ink-2); }
   .used { grid-column: 1 / -1; font-size: 13px; color: var(--ink-3); margin-top: -4px; }
   .row-act { padding: 14px 22px 18px; border-top: 1px solid var(--rule-2); }
-  .savebar { position: sticky; bottom: 0; z-index: 4; margin-top: 16px; display: flex; justify-content: flex-end; gap: 12px; align-items: center; padding: 12px 0; background: linear-gradient(rgba(245,246,248,0), var(--paper) 35%); }
+  .savebar { position: sticky; bottom: 0; z-index: 4; margin-top: 16px; display: flex; justify-content: flex-end; gap: 12px; align-items: center; padding: 12px 0; background: linear-gradient(rgba(21,23,26,0), var(--paper) 35%); }
   .savebar span { color: var(--ink-2); font-size: 14px; }
   @media (max-width: 960px) {
     .krow { grid-template-columns: 44px 1fr 44px; }
@@ -86,7 +86,7 @@
 <script src="assets/data.js"></script>
 <script src="assets/app.js"></script>
 <script>
-  const u = APP.shell({ title: "Cài đặt xưởng", allow: APP.can.settings });
+  const u = APP.shell({ title: "Cài đặt", allow: APP.can.settings });
   if (u) {
     const COLORS = ["#2B59FF", "#0E9F6E", "#D97706", "#7C3AED", "#DB2777", "#0891B2", "#65A30D", "#475569"];
     let depts, prods, changed = false;

@@ -35,7 +35,7 @@
   const o = DB.order(APP.qs("id")) || DB.ORDERS[0];
   const me = APP.user();
   const canPlan = o && o.preState && me && APP.can.estimate(me) && (me.role !== "dept" || o.route.includes(me.dept));
-  const u = APP.shell({ title: o ? "Đơn " + APP.title(o) : "Không tìm thấy đơn", actions: `<a class="btn ghost" href="orders.html">← Danh sách</a>` + (canPlan ? `<a class="btn thread" href="plan.html?id=${o.id}">Lập kế hoạch</a>` : "") });
+  const u = APP.shell({ title: o ? "Lệnh " + APP.title(o) : "Không tìm thấy lệnh", actions: `<a class="btn ghost" href="orders.html">← Toàn cảnh</a>` + (canPlan ? `<a class="btn thread" href="plan.html?id=${o.id}">Lập kế hoạch</a>` : "") });
   if (u && o) {
     const pct = o.preState ? 0 : o.overall;
     const C = 2 * Math.PI * 46;
@@ -62,7 +62,7 @@
         <circle cx="55" cy="55" r="46" fill="none" stroke="var(--rule-2)" stroke-width="9"/>
         <circle cx="55" cy="55" r="46" fill="none" stroke="var(--thread)" stroke-width="9" stroke-dasharray="${(C * pct) / 100} ${C}" transform="rotate(-90 55 55)" stroke-linecap="round"/>
         <text x="55" y="56" text-anchor="middle" font-family="Be Vietnam Pro" font-size="24" font-weight="500" fill="var(--ink)">${pct}%</text>
-        <text x="55" y="74" text-anchor="middle" font-size="10" fill="var(--ink-3)">cả đơn hàng</text>
+        <text x="55" y="74" text-anchor="middle" font-size="10" fill="var(--ink-3)">cả lệnh</text>
       </svg>
     </section>
     <section class="card mt"><div class="flowbar">${o.route.map((id, i) => {

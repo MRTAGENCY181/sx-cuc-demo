@@ -53,7 +53,7 @@
 <script src="assets/data.js"></script>
 <script src="assets/app.js"></script>
 <script>
-  const u = APP.shell({ title: "Tạo đơn hàng", allow: APP.can.editOrder });
+  const u = APP.shell({ title: "Tạo lệnh sản xuất", allow: APP.can.editOrder });
   if (u) {
     const f = document.getElementById("f"), line = document.getElementById("line");
     line.innerHTML = `<option value="">Chọn dòng hàng</option>` + DB.PRODUCTS.map((p) => `<option value="${p.id}">${APP.esc(p.name)} (${APP.esc(p.unit)})</option>`).join("");

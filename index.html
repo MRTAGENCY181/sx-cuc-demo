@@ -6,36 +6,38 @@
 <title>Sổ Tiến Độ</title>
 <style>@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&display=swap");
 
-/* Bảng màu: 2 màu chính (nền sáng + mực), 1 màu nhấn xanh, màu trạng thái dịu.
-   Không bóng đổ, không nét đứt trang trí, một họ chữ. */
+/* Nền tối theo màn khách đang dùng ở xưởng: tấm xám than trên nền gần đen,
+   chữ sáng, một màu nhấn xanh, màu trạng thái sáng vừa đủ đọc trên nền tối. */
 :root {
-  --paper: #f5f6f8;   /* nền app */
-  --paper-2: #eef0f3;
-  --card: #ffffff;
-  --ink: #101214;
-  --ink-2: #4b5058;
-  --ink-3: #8a8e95;
-  --rule: #e3e5e9;
-  --rule-2: #eef0f3;
-  --thread: #2b59ff;  /* màu nhấn */
-  --thread-soft: #eef2ff;
-  --brass: #b25e09;
-  --brass-soft: #fdf1e3;
-  --teal: #2b59ff;
-  --teal-soft: #eef2ff;
-  --green: #12805c;
-  --green-soft: #e6f4ee;
-  --amber: #b25e09;
-  --amber-soft: #fdf1e3;
-  --red: #c8322b;
-  --red-soft: #fcebea;
+  color-scheme: dark;
+  --paper: #15171a;   /* nền app */
+  --paper-2: #262a2f;
+  --card: #1d2024;
+  --card-2: #23272c;  /* hàng đang rê, đầu bảng */
+  --ink: #eceef1;
+  --ink-2: #b3b8bf;
+  --ink-3: #80868e;
+  --rule: #2e3338;
+  --rule-2: #272b30;
+  --thread: #5b82ff;  /* màu nhấn */
+  --thread-soft: rgba(91, 130, 255, .14);
+  --brass: #e0a24a;
+  --brass-soft: rgba(224, 162, 74, .14);
+  --teal: #4cc3e8;
+  --teal-soft: rgba(76, 195, 232, .14);
+  --green: #3ecf8e;
+  --green-soft: rgba(62, 207, 142, .14);
+  --amber: #f0a43c;
+  --amber-soft: rgba(240, 164, 60, .15);
+  --red: #f26b5e;
+  --red-soft: rgba(242, 107, 94, .15);
   --r: 12px;
   --r-s: 8px;
   --sh: none;
   --sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
   --serif: var(--sans);
   --mono: var(--sans);
-  --side: 240px;
+  --side: 236px;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -49,7 +51,7 @@ h1, h2, h3 { font-family: var(--sans); font-weight: 500; letter-spacing: -0.015e
 
 /* ===== khung ===== */
 #app { display: grid; grid-template-columns: var(--side) 1fr; min-height: 100vh; }
-.side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; background: var(--card); border-right: 1px solid var(--rule); padding: 18px 12px; }
+.side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; background: #1a1c20; border-right: 1px solid var(--rule); padding: 18px 12px; }
 .brand { display: flex; gap: 10px; align-items: center; text-decoration: none; padding: 4px 8px 18px; }
 .brand .mark { width: 32px; height: 32px; flex: none; }
 .brand b { font-size: 16px; font-weight: 600; display: block; line-height: 1.2; letter-spacing: -0.01em; }
@@ -57,23 +59,25 @@ h1, h2, h3 { font-family: var(--sans); font-weight: 500; letter-spacing: -0.015e
 .nav { display: flex; flex-direction: column; gap: 2px; flex: 1; overflow-y: auto; }
 .nav a { display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 8px; text-decoration: none; color: var(--ink-2); font-weight: 500; font-size: 14.5px; min-height: 42px; transition: background .12s, color .12s; position: relative; }
 .nav a .ic { color: var(--ink-3); }
-.nav a:hover { background: var(--paper); color: var(--ink); }
+.nav a:hover { background: var(--card-2); color: var(--ink); }
+.nav-g { font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); padding: 14px 12px 6px; }
+.nav-g:first-child { padding-top: 2px; }
 .nav a.on { background: var(--thread-soft); color: var(--thread); }
 .nav a.on .ic { color: var(--thread); }
 .me { display: flex; align-items: center; gap: 10px; padding: 14px 6px 0; border-top: 1px solid var(--rule); }
 .me b { display: block; font-size: 13.5px; font-weight: 500; }
 .me small { color: var(--ink-3); font-size: 12px; }
 .me > div:nth-child(2) { flex: 1; min-width: 0; }
-.avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: #fff; font-weight: 500; font-size: 14px; flex: none; }
+.avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--thread); color: #fff; font-weight: 500; font-size: 14px; flex: none; }
 .icon-btn { background: none; border: 0; color: var(--ink-2); width: 40px; height: 40px; display: grid; place-items: center; border-radius: 999px; cursor: pointer; }
-.icon-btn:hover { background: var(--paper); color: var(--ink); }
+.icon-btn:hover { background: var(--card-2); color: var(--ink); }
 .reset { display: flex; align-items: center; gap: 10px; background: none; border: 0; color: var(--ink-3); border-radius: 8px; padding: 0 12px; margin: 8px 0 10px; font: 500 13px var(--sans); cursor: pointer; min-height: 40px; }
-.reset:hover { color: var(--ink); background: var(--paper); }
+.reset:hover { color: var(--ink); background: var(--card-2); }
 .reset .ic { width: 16px; height: 16px; }
 .pend { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--thread); color: #fff; font: 500 11.5px/20px var(--sans); text-align: center; font-style: normal; }
 
 .main { min-width: 0; }
-.top { display: flex; align-items: center; gap: 12px; padding: 22px 36px 18px; position: sticky; top: 0; z-index: 5; background: rgba(245, 246, 248, .86); backdrop-filter: saturate(1.4) blur(12px); }
+.top { display: flex; align-items: center; gap: 12px; padding: 22px 36px 18px; position: sticky; top: 0; z-index: 5; background: rgba(21, 23, 26, .86); backdrop-filter: saturate(1.4) blur(12px); }
 .crumbs { flex: 1; min-width: 0; }
 .crumbs small { color: var(--ink-3); font-size: 13px; }
 .crumbs h1 { font-size: 26px; line-height: 1.2; letter-spacing: -0.02em; }
@@ -82,13 +86,13 @@ h1, h2, h3 { font-family: var(--sans); font-weight: 500; letter-spacing: -0.015e
 .only-m, .tabbar, .scrim { display: none; }
 
 /* ===== nút, thẻ ===== */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--ink); background: var(--ink); color: #fff; font: 500 14px var(--sans); text-decoration: none; cursor: pointer; transition: background .12s, border-color .12s, transform .08s; white-space: nowrap; }
-.btn:hover { background: #2a2e33; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--ink); background: var(--ink); color: #15171a; font: 500 14px var(--sans); text-decoration: none; cursor: pointer; transition: background .12s, border-color .12s, transform .08s; white-space: nowrap; }
+.btn:hover { background: #fff; }
 .btn:active { transform: scale(.98); }
-.btn.ghost { background: var(--card); color: var(--ink); border-color: var(--rule); }
-.btn.ghost:hover { border-color: var(--ink-3); background: var(--card); }
-.btn.thread { background: var(--thread); border-color: var(--thread); }
-.btn.thread:hover { background: #1f47e0; border-color: #1f47e0; }
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--rule); }
+.btn.ghost:hover { border-color: var(--ink-3); background: var(--card-2); }
+.btn.thread { background: var(--thread); border-color: var(--thread); color: #fff; }
+.btn.thread:hover { background: #7395ff; border-color: #7395ff; }
 .btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
 .btn .ic { width: 17px; height: 17px; }
 
@@ -116,7 +120,7 @@ h1, h2, h3 { font-family: var(--sans); font-weight: 500; letter-spacing: -0.015e
 .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .t-ink { background: var(--paper-2); color: var(--ink-2); }
 .t-brass { background: var(--brass-soft); color: var(--brass); }
-.t-teal { background: var(--thread-soft); color: var(--thread); }
+.t-teal { background: var(--teal-soft); color: var(--teal); }
 .t-amber { background: var(--amber-soft); color: var(--amber); }
 .t-red { background: var(--red-soft); color: var(--red); }
 .t-green { background: var(--green-soft); color: var(--green); }
@@ -124,19 +128,19 @@ h1, h2, h3 { font-family: var(--sans); font-weight: 500; letter-spacing: -0.015e
 /* tiến độ từng khâu: dải đoạn, mỗi đoạn một khâu */
 .holes { display: inline-flex; gap: 3px; vertical-align: middle; width: 120px; }
 .holes i { flex: 1; height: 6px; border-radius: 999px; background: var(--rule); position: relative; overflow: hidden; }
-.holes i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p); background: var(--ink); border-radius: 999px; }
+.holes i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p); background: var(--thread); border-radius: 999px; }
 .holes i.full::after { background: var(--green); }
 
 /* bảng */
 .tbl-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
-th { text-align: left; font-weight: 500; font-size: 12.5px; color: var(--ink-3); padding: 10px 16px; border-bottom: 1px solid var(--rule); border-top: 1px solid var(--rule); white-space: nowrap; background: #fafbfc; }
+th { text-align: left; font-weight: 500; font-size: 12.5px; color: var(--ink-3); padding: 10px 16px; border-bottom: 1px solid var(--rule); border-top: 1px solid var(--rule); white-space: nowrap; background: var(--card-2); }
 td { padding: 14px 16px; border-bottom: 1px solid var(--rule-2); vertical-align: middle; }
 tbody tr:last-child td { border-bottom: 0; }
 td.n, th.n { text-align: right; }
 tbody tr { transition: background .1s; }
 tbody tr.link { cursor: pointer; }
-tbody tr.link:hover { background: #fafbfc; }
+tbody tr.link:hover { background: var(--card-2); }
 td .sub { display: block; color: var(--ink-3); font-size: 13px; }
 .id { font-weight: 500; font-size: 13.5px; color: var(--ink); text-decoration: none; white-space: nowrap; }
 a.id:hover { color: var(--thread); }
@@ -146,31 +150,31 @@ a.id:hover { color: var(--thread); }
 .pct.bad { color: var(--red); background: var(--red-soft); }
 
 .bar { height: 6px; border-radius: 999px; background: var(--rule-2); overflow: hidden; position: relative; }
-.bar > b { position: absolute; inset: 0 auto 0 0; background: var(--ink); border-radius: 999px; }
+.bar > b { position: absolute; inset: 0 auto 0 0; background: var(--thread); border-radius: 999px; }
 
 /* bộ lọc, ô nhập */
 .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; padding: 16px 22px; }
 label.f { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--ink-2); font-weight: 500; }
-input, select, textarea { font: 15px var(--sans); color: var(--ink); background: var(--card); border: 1px solid var(--rule); border-radius: 8px; min-height: 40px; padding: 8px 12px; transition: border-color .12s, box-shadow .12s; }
-input:hover, select:hover, textarea:hover { border-color: #cfd3d9; }
-input:focus, select:focus, textarea:focus { outline: none; border-color: var(--thread); box-shadow: 0 0 0 3px rgba(43, 89, 255, .15); }
-input::placeholder, textarea::placeholder { color: #a9adb3; }
+input, select, textarea { font: 15px var(--sans); color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; min-height: 40px; padding: 8px 12px; transition: border-color .12s, box-shadow .12s; }
+input:hover, select:hover, textarea:hover { border-color: #444a51; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--thread); box-shadow: 0 0 0 3px rgba(91, 130, 255, .22); }
+input::placeholder, textarea::placeholder { color: #697078; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.chip { border: 1px solid var(--rule); background: var(--card); border-radius: 999px; padding: 0 14px; font: 500 13px var(--sans); cursor: pointer; color: var(--ink-2); min-height: 36px; }
+.chip { border: 1px solid var(--rule); background: transparent; border-radius: 999px; padding: 0 14px; font: 500 13px var(--sans); cursor: pointer; color: var(--ink-2); min-height: 36px; }
 .chip:hover { border-color: var(--ink-3); }
-.chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.chip.on { background: var(--ink); color: #15171a; border-color: var(--ink); }
 
 /* đơn đang chờ ở khâu nào */
 .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); overflow-x: auto; border-top: 1px solid var(--rule); }
 .stage { text-align: left; position: relative; padding: 16px 18px 18px; border-right: 1px solid var(--rule-2); min-width: 120px; transition: background .1s; }
 .stage:last-child { border-right: 0; }
-.stage:hover { background: #fafbfc; }
+.stage:hover { background: var(--card-2); }
 .stage .btnc { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; color: var(--ink-3); }
 .stage .btnc i { width: 8px; height: 8px; border-radius: 50%; }
 .stage b { display: block; font-size: 14px; font-weight: 500; margin-top: 4px; min-height: 3em; line-height: 1.5; }
 .stage small { color: var(--ink-3); font-size: 13px; }
 .stage .cnt { font-size: 32px; font-weight: 500; letter-spacing: -0.03em; display: inline-block; margin-right: 4px; line-height: 1.1; }
-.stage.zero .cnt { color: #c3c6cb; }
+.stage.zero .cnt { color: #4a5057; }
 
 /* danh sách */
 .risk-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
@@ -181,17 +185,17 @@ input::placeholder, textarea::placeholder { color: #a9adb3; }
 
 .dept-row { display: grid; grid-template-columns: 28px 1fr 56px; gap: 12px; align-items: center; padding: 11px 22px; }
 .dept-row .code { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: #fff; font: 500 11.5px var(--sans); }
-a.dept-row:hover { background: #fafbfc; }
+a.dept-row:hover { background: var(--card-2); }
 
 .empty { padding: 36px 24px; text-align: center; color: var(--ink-3); }
 .empty .ic { width: 26px; height: 26px; color: var(--green); }
 .note { font-size: 14px; color: var(--ink-2); background: var(--paper); border-radius: 8px; padding: 12px 14px; }
 
-.toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 16px); opacity: 0; background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 999px; font-weight: 500; font-size: 14px; transition: .2s; z-index: 50; pointer-events: none; max-width: calc(100vw - 32px); }
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 16px); opacity: 0; background: #2f343a; color: #fff; padding: 12px 18px; border-radius: 999px; font-weight: 500; font-size: 14px; transition: .2s; z-index: 50; pointer-events: none; max-width: calc(100vw - 32px); }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
-.toast.ok { background: var(--ink); }
+.toast.ok { background: #2f343a; }
 .toast.ok::before { content: "✓ "; color: #5ee0a8; }
-.toast.bad { background: var(--red); }
+.toast.bad { background: #b8372d; }
 
 .denied { min-height: 100vh; display: grid; place-content: center; text-align: center; gap: 12px; padding: 24px; }
 .denied .mark { width: 48px; margin: auto; }
@@ -207,13 +211,13 @@ a.dept-row:hover { background: #fafbfc; }
   #app { grid-template-columns: 1fr; }
   .side { position: fixed; z-index: 30; left: 0; top: 0; width: 280px; transform: translateX(-100%); transition: transform .22s ease-out; }
   .side.open { transform: none; }
-  .scrim { display: block; position: fixed; inset: 0; background: rgba(16, 18, 20, .35); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 25; }
+  .scrim { display: block; position: fixed; inset: 0; background: rgba(0, 0, 0, .55); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 25; }
   .scrim.on { opacity: 1; pointer-events: auto; }
   .only-m { display: grid; }
   .top { padding: 12px 14px; }
   .crumbs h1 { font-size: 21px; }
   .page { padding: 4px 14px 100px; }
-  .tabbar { display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; background: rgba(255, 255, 255, .94); backdrop-filter: blur(12px); border-top: 1px solid var(--rule); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); }
+  .tabbar { display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; background: rgba(26, 28, 32, .96); backdrop-filter: blur(12px); border-top: 1px solid var(--rule); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); }
   .tabbar a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; color: var(--ink-3); text-decoration: none; font-size: 11px; font-weight: 500; min-height: 48px; border-radius: 10px; position: relative; }
   .tabbar a.on { color: var(--thread); }
   .tabbar .pend { position: absolute; top: 2px; left: 54%; margin: 0; min-width: 18px; height: 18px; font-size: 11px; line-height: 18px; padding: 0 5px; }
@@ -245,7 +249,7 @@ a.dept-row:hover { background: #fafbfc; }
 (function () {
   const TODAY = new Date(2026, 11, 22); // 22/12/2026 — ngày cố định của bản demo
   const DAY = 86400000;
-  const KEY = "sx_db_v4";
+  const KEY = "sx_db_v5";
   const d = (off) => new Date(TODAY.getTime() + off * DAY);
   const sum = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
   const same = (a, b) => a.toDateString() === b.toDateString();
@@ -261,13 +265,13 @@ a.dept-row:hover { background: #fafbfc; }
 
   const COLORS = ["#2B59FF", "#0E9F6E", "#D97706", "#7C3AED", "#DB2777", "#0891B2", "#65A30D", "#475569"];
 
-  // 5 khâu theo cách xưởng đang theo dõi: tạo phôi → định hình → lựa → laser → giao hàng
+  // 5 khâu theo cách xưởng đang theo dõi: tạo phôi → định hình → lựa → laser → xuất hàng
   const SEED_DEPTS = [
     { id: 1, code: "K1", name: "Tạo phôi", lead: "Trần Văn Hùng", cap: 150000 },
     { id: 2, code: "K2", name: "Định hình", lead: "Lê Thị Mai", cap: 120000 },
     { id: 3, code: "K3", name: "Lựa hàng", lead: "Phạm Quốc Bảo", cap: 180000 },
     { id: 4, code: "K4", name: "Laser", lead: "Nguyễn Thu Hà", cap: 60000 },
-    { id: 5, code: "K5", name: "Giao hàng", lead: "Đỗ Minh Khang", cap: 300000 },
+    { id: 5, code: "K5", name: "Xuất hàng", lead: "Đỗ Minh Khang", cap: 300000 },
   ].map((x, i) => ({ ...x, color: COLORS[i], active: true }));
 
   // Dòng hàng: tên, đơn vị tính, quy trình (các khâu theo thứ tự). Hàng không khắc thì bỏ qua Laser.
@@ -283,10 +287,10 @@ a.dept-row:hover { background: #fafbfc; }
     new: { label: "Mới tạo", tone: "ink" },
     estimating: { label: "Chờ ước tính", tone: "brass" },
     confirming: { label: "Chờ chốt", tone: "brass" },
-    running: { label: "Đang sản xuất", tone: "teal" },
-    risk: { label: "Có nguy cơ trễ", tone: "amber" },
+    running: { label: "Kịp hạn", tone: "teal" },
+    risk: { label: "Nguy cơ trễ", tone: "amber" },
     late: { label: "Đã trễ hạn", tone: "red" },
-    done: { label: "Hoàn thành", tone: "green" },
+    done: { label: "Xong", tone: "green" },
   };
 
   const ROLES = { admin: "Quản trị viên", manager: "Quản lý sản xuất", marketing: "Marketing", dept: "Phòng sản xuất" };
@@ -300,8 +304,8 @@ a.dept-row:hover { background: #fafbfc; }
     ["Sao Mai Garment", "P1", "SMLPS-015V", "BK 20L", "Cúc nhựa 4 lỗ 20L, đen", 900000, -10, 6, null, 0.85],
     ["Sao Mai Garment", "P1", "SMLPS-015V", "NV 20L", "Cúc nhựa 4 lỗ 20L, xanh navy", 700000, -10, 6, null],
     ["Hạ Long Fashion", "P3", "HLMTL-008", "AB 20L", "Cúc kim loại 20L, đồng cổ", 300000, -12, 4, null],
-    ["Hạ Long Fashion", "P4", "HLSNP-011", "SV 17mm", "Khuy bấm jean 17mm, bạc", 250000, -9, 3, null],
-    ["Tân Bình Jeans", "P1", "TBEPS-031V", "BK 24L", "Cúc nhựa 2 lỗ 24L, đen", 1200000, -16, 9, null, 0.75],
+    ["Hạ Long Fashion", "P4", "HLSNP-011", "SV 17mm", "Khuy bấm jean 17mm, bạc", 250000, -9, 3, null, 0.7],
+    ["Tân Bình Jeans", "P1", "TBEPS-031V", "BK 24L", "Cúc nhựa 2 lỗ 24L, đen", 1200000, -16, 9, null, 0.6],
     ["Tân Bình Jeans", "P5", "TBLBL-004", "BK 4cm", "Nhãn cao su in logo 4cm", 120000, -3, 20, null],
     ["Minh Anh Uniform", "P1", "MAEPS-002V", "WT 18L", "Cúc nhựa 4 lỗ 18L, trắng", 400000, -30, -9, null, 1.5],
     ["Minh Anh Uniform", "P2", "MAEPS-003V", "WT 20L", "Cúc khắc tên trường 20L", 650000, 0, 28, "estimating"],
@@ -387,7 +391,7 @@ a.dept-row:hover { background: #fafbfc; }
   const DATE_KEYS = ["created", "due", "start", "date", "at"];
   function revive(k, v) { return DATE_KEYS.includes(k) && typeof v === "string" ? new Date(v) : v; }
   function load() {
-    try { const s = localStorage.getItem(KEY); if (s) { const x = JSON.parse(s, revive); if (x && x.v === 4) return x; } } catch (e) {}
+    try { const s = localStorage.getItem(KEY); if (s) { const x = JSON.parse(s, revive); if (x && x.v === 5) return x; } } catch (e) {}
     return null;
   }
   const state = load() || seed();
@@ -408,17 +412,19 @@ a.dept-row:hover { background: #fafbfc; }
     // khâu chậm nhất = khâu đầu tiên chưa làm xong (các khâu chạy gối đầu nên đây là khâu đang giữ cả đơn)
     const stage = done.findIndex((v) => v < o.qty) + 1 || n;
     const daysLeft = Math.round((o.due - TODAY) / DAY);
-    let status;
+    let status, eta = null, doneAt = null;
+    const last = o.daily[o.route[n - 1]] || [];
     if (o.preState) status = o.preState;
-    else if (finished >= o.qty) status = "done";
-    else if (daysLeft < 0) status = "late";
+    else if (finished >= o.qty) { status = "done"; doneAt = eta = last.filter((x) => x.actual > 0).slice(-1)[0]?.date || TODAY; }
     else {
-      const last = o.daily[o.route[n - 1]] || [];
-      const recent = last.slice(-3);
+      // dự kiến xong: phần còn lại ÷ tốc độ xuất 3 ngày gần nhất (chưa xuất thì theo kế hoạch)
+      const recent = last.filter((x) => x.actual > 0).slice(-3);
       const lp = o.plan[n - 1];
       const rate = recent.length ? sum(recent, (x) => x.actual) / recent.length : lp.perDay * 0.85;
       const lastStart = Math.max(0, Math.round((o.start.getTime() + lp.lag * DAY - TODAY) / DAY));
-      status = (o.qty - finished) / Math.max(rate, 1) + lastStart > daysLeft + 0.5 ? "risk" : "running";
+      const need = Math.max(0, Math.ceil((o.qty - finished) / Math.max(rate, 1) + lastStart) - 1);
+      eta = new Date(TODAY.getTime() + need * DAY);
+      status = daysLeft < 0 ? "late" : eta > o.due ? "risk" : "running";
     }
     const pct = o.route.map((dep) => {
       const rows = o.daily[dep] || [];
@@ -428,15 +434,15 @@ a.dept-row:hover { background: #fafbfc; }
     // ngày dự kiến xong theo kế hoạch đã chốt
     const planEnd = o.preState ? null : new Date(o.start.getTime() + Math.max(...o.plan.map((p) => (p.lag || 0) + (p.days || 0))) * DAY);
     const overall = Math.round(done.reduce((a, v) => a + Math.min(v / o.qty, 1), 0) / n * 100);
-    return { done, finished, stage, curDept: o.route[stage - 1], status, daysLeft, pct, planEnd, overall };
+    return { done, finished, stage, curDept: o.route[stage - 1], status, daysLeft, pct, planEnd, overall, eta, doneAt };
   }
   DB.metrics = metrics;
   DB.refresh = (o) => Object.assign(o, metrics(o));
   DB.ORDERS.forEach(DB.refresh);
 
   DB.save = function () {
-    const strip = (o) => { const { done, finished, stage, curDept, status, daysLeft, pct, planEnd, overall, ...rest } = o; return rest; };
-    localStorage.setItem(KEY, JSON.stringify({ v: 4, depts: DB.DEPTS, products: DB.PRODUCTS, orders: DB.ORDERS.map(strip), audit: DB.AUDIT, users: DB.USERS }));
+    const strip = (o) => { const { done, finished, stage, curDept, status, daysLeft, pct, planEnd, overall, eta, doneAt, ...rest } = o; return rest; };
+    localStorage.setItem(KEY, JSON.stringify({ v: 5, depts: DB.DEPTS, products: DB.PRODUCTS, orders: DB.ORDERS.map(strip), audit: DB.AUDIT, users: DB.USERS }));
   };
   DB.reset = function () { localStorage.removeItem(KEY); };
   DB.log = function (entry) { DB.AUDIT.unshift({ at: new Date(), ...entry }); };
@@ -483,7 +489,7 @@ a.dept-row:hover { background: #fafbfc; }
     return true;
   }
   function logout() { localStorage.removeItem(KEY); location.href = "#index"; }
-  const home = (u) => (u.role === "dept" ? "#input" : "#dashboard");
+  const home = (u) => (u.role === "dept" ? "#input" : "#orders");
 
   const can = {
     editOrder: (u) => ["admin", "marketing"].includes(u.role),
@@ -518,18 +524,18 @@ a.dept-row:hover { background: #fafbfc; }
 
   // tab: nhãn ngắn trên thanh dưới điện thoại
   const NAV = [
-    { href: "#dashboard", label: "Tổng quan", tab: "Tổng quan", ic: "dash", show: (u) => u.role !== "dept" },
-    { href: "#input", label: "Nhập sản lượng", tab: "Nhập", ic: "input", show: (u) => can.input(u), first: (u) => u.role === "dept" },
-    { href: "#orders", label: "Bảng tiến độ", tab: "Tiến độ", ic: "orders", show: () => true },
-    { href: "#plan", label: "Lập kế hoạch", tab: "Kế hoạch", ic: "plan", show: (u) => can.estimate(u) },
-    { href: "#departments", label: "Theo khâu", tab: "Khâu", ic: "dept", show: () => true },
-    { href: "#audit", label: "Lịch sử sửa", tab: "Lịch sử", ic: "audit", show: (u) => can.audit(u) },
-    { href: "#settings", label: "Cài đặt xưởng", tab: "Cài đặt", ic: "cog", show: (u) => can.settings(u) },
-    { href: "#users", label: "Tài khoản", tab: "Tài khoản", ic: "users", show: (u) => can.users(u) },
-    { href: "#logos", label: "Mẫu logo", tab: "Logo", ic: "logo", show: (u) => u.role === "admin" },
+    { href: "#orders", label: "Toàn cảnh đơn hàng", tab: "Toàn cảnh", ic: "orders", show: () => true, g: "sx" },
+    { href: "#dashboard", label: "Hôm nay của xưởng", tab: "Hôm nay", ic: "dash", show: (u) => u.role !== "dept", g: "sx" },
+    { href: "#input", label: "Nhập sản lượng", tab: "Nhập", ic: "input", show: (u) => can.input(u), first: (u) => u.role === "dept", g: "sx" },
+    { href: "#plan", label: "Lập kế hoạch", tab: "Kế hoạch", ic: "plan", show: (u) => can.estimate(u), g: "sx" },
+    { href: "#departments", label: "Theo công đoạn", tab: "Công đoạn", ic: "dept", show: () => true, g: "sx" },
+    { href: "#settings", label: "Cài đặt", tab: "Cài đặt", ic: "cog", show: (u) => can.settings(u), g: "ht" },
+    { href: "#users", label: "Tài khoản", tab: "Tài khoản", ic: "users", show: (u) => can.users(u), g: "ht" },
+    { href: "#audit", label: "Lịch sử sửa", tab: "Lịch sử", ic: "audit", show: (u) => can.audit(u), g: "ht" },
+    { href: "#logos", label: "Mẫu logo", tab: "Logo", ic: "logo", show: (u) => u.role === "admin", g: "ht" },
   ];
 
-  const MARK = `<svg viewBox="0 0 32 32" class="mark" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#101214"/><path d="M8 20.5h4.5l3-9h3.5l2.5 5H24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="8" cy="20.5" r="2.2" fill="#fff"/><circle cx="15.5" cy="11.5" r="2.2" fill="#fff"/><circle cx="24" cy="16.5" r="2.6" fill="#2B59FF"/></svg>`;
+  const MARK = `<svg viewBox="0 0 32 32" class="mark" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2B59FF"/><path d="M8 20.5h4.5l3-9h3.5l2.5 5H24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="8" cy="20.5" r="2.2" fill="#fff"/><circle cx="15.5" cy="11.5" r="2.2" fill="#fff"/><circle cx="24" cy="16.5" r="2.6" fill="#fff"/></svg>`;
   const BRAND = "Sổ Tiến Độ";
 
   function pendingFor(u) {
@@ -556,7 +562,11 @@ a.dept-row:hover { background: #fafbfc; }
     const pend = pendingFor(u);
     const dot = (h) => (pend[h] ? `<em class="pend" title="${pend[h]} việc đang chờ">${pend[h]}</em>` : "");
     const deptLabel = u.dept ? ` · ${DB.dept(u.dept).code} ${DB.dept(u.dept).name}` : "";
-    const navHtml = items.map((n) => `<a href="${n.href}" class="${page === n.href ? "on" : ""}">${icon(n.ic)}<span>${n.label}</span>${dot(n.href)}</a>`).join("");
+    const link = (n) => `<a href="${n.href}" class="${page === n.href ? "on" : ""}">${icon(n.ic)}<span>${n.label}</span>${dot(n.href)}</a>`;
+    const navHtml = [["sx", "Sản xuất"], ["ht", "Hệ thống"]].map(([g, t]) => {
+      const its = items.filter((n) => n.g === g);
+      return its.length ? `<div class="nav-g">${t}</div>${its.map(link).join("")}` : "";
+    }).join("");
     const root = document.getElementById("app");
     const content = root.innerHTML;
     root.innerHTML = `
@@ -608,7 +618,7 @@ a.dept-row:hover { background: #fafbfc; }
     if (o.status === "done") return "Đã xong tất cả các khâu";
     if (o.preState === "new" || o.preState === "estimating") return "Đang chờ các khâu ước tính số ngày";
     if (o.preState === "confirming") return "Đang chờ quản lý chốt kế hoạch";
-    return `Đang ở ${DB.dept(o.curDept).name} · cả đơn hàng ${o.overall}%`;
+    return `Đang ở ${DB.dept(o.curDept).name} · cả lệnh ${o.overall}%`;
   }
 
   // Đơn cần phòng này nhập sản lượng hôm nay (đã nhận hàng, chưa làm xong, hôm nay chưa nhập)
@@ -645,10 +655,10 @@ const PAGES = {"audit":{t:"L\u1ecbch s\u1eed s\u1eeda \u00b7 S\u1ed5 Ti\u1ebfn \
       <div class="why">Lý do: ${APP.esc(a.reason)}</div></div></li>`).join("");
   }
 
-}},"dashboard":{t:"T\u1ed5ng quan \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .todo { list-style: none; margin: 0; padding: 0; }\n  .todo { border-top: 1px solid var(--rule); }\n  .todo li a { display: grid; grid-template-columns: 44px 1fr auto; gap: 14px; align-items: center; padding: 13px 22px; border-bottom: 1px solid var(--rule-2); text-decoration: none; }\n  .todo li a b { font-weight: 500; }\n  .todo li:last-child a { border-bottom: 0; }\n  .todo li a:hover { background: #fafbfc; }\n  .todo li a:hover .go { color: var(--thread); transform: translateX(2px); }\n  .todo .go { transition: transform .12s; }\n  .todo .n { font-size: 20px; font-weight: 500; text-align: center; border-radius: 10px; padding: 6px 0; }\n  .todo .n.red { background: var(--red-soft); color: var(--red); } .todo .n.brass { background: var(--brass-soft); color: #7c5719; } .todo .n.ok { background: var(--green-soft); color: var(--green); }\n  .todo small { display: block; color: var(--ink-3); font-size: 13px; }\n  .todo .go { color: var(--ink-3); }\n",html:"<div id=\"app\">\n  <section class=\"grid g-2\">\n    <div class=\"card\"><header><h2>Vi\u1ec7c c\u1ea7n x\u1eed l\u00fd</h2><small>B\u1ea5m v\u00e0o t\u1eebng d\u00f2ng \u0111\u1ec3 l\u00e0m</small></header><ul class=\"todo\" id=\"todo\"></ul></div>\n    <section class=\"grid\" id=\"kpis\" style=\"grid-template-columns:1fr 1fr;gap:12px\"></section>\n  </section>\n\n  <section class=\"card mt\">\n    <header><h2>\u0110\u01a1n \u0111ang \u1edf kh\u00e2u n\u00e0o</h2><small>T\u00ednh theo kh\u00e2u \u0111\u1ea7u ti\u00ean ch\u01b0a xong \u00b7 b\u1ea5m \u0111\u1ec3 xem</small></header>\n    <div class=\"pipeline\" id=\"pipe\"></div>\n  </section>\n\n  <section class=\"grid g-2 mt\" style=\"align-items:start\">\n    <div class=\"card\">\n      <header><h2>\u0110\u01a1n tr\u1ec5 ho\u1eb7c c\u00f3 nguy c\u01a1 tr\u1ec5</h2><small id=\"riskCount\"></small></header>\n      <ul class=\"risk-list\" id=\"risk\"></ul>\n    </div>\n    <div class=\"card\">\n      <header><h2>H\u00f4m qua c\u00e1c kh\u00e2u \u0111\u1ea1t bao nhi\u00eau</h2><small>L\u00e0m \u0111\u01b0\u1ee3c / k\u1ebf ho\u1ea1ch</small></header>\n      <div id=\"depts\" style=\"padding:4px 0 10px;border-top:1px solid var(--rule)\"></div>\n    </div>\n  </section>\n\n  <section class=\"card mt\">\n    <header><h2>To\u00e0n x\u01b0\u1edfng \u0111\u1ea1t k\u1ebf ho\u1ea1ch theo ng\u00e0y</h2><small>14 ng\u00e0y g\u1ea7n nh\u1ea5t \u00b7 v\u1ea1ch xanh l\u00e0 100%</small></header>\n    <div class=\"body\"><svg class=\"spark\" id=\"chart\" style=\"height:auto\" viewBox=\"0 0 700 160\" role=\"img\" aria-label=\"Ph\u1ea7n tr\u0103m \u0111\u1ea1t k\u1ebf ho\u1ea1ch to\u00e0n x\u01b0\u1edfng theo ng\u00e0y\"></svg>\n      <div id=\"chartAxis\" style=\"display:flex;justify-content:space-between;font-size:12px;color:var(--ink-3);margin-top:8px\"></div></div>\n  </section>\n</div>",run:function(){
+}},"dashboard":{t:"T\u1ed5ng quan \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .todo { list-style: none; margin: 0; padding: 0; }\n  .todo { border-top: 1px solid var(--rule); }\n  .todo li a { display: grid; grid-template-columns: 44px 1fr auto; gap: 14px; align-items: center; padding: 13px 22px; border-bottom: 1px solid var(--rule-2); text-decoration: none; }\n  .todo li a b { font-weight: 500; }\n  .todo li:last-child a { border-bottom: 0; }\n  .todo li a:hover { background: var(--card-2); }\n  .todo li a:hover .go { color: var(--thread); transform: translateX(2px); }\n  .todo .go { transition: transform .12s; }\n  .todo .n { font-size: 20px; font-weight: 500; text-align: center; border-radius: 10px; padding: 6px 0; }\n  .todo .n.red { background: var(--red-soft); color: var(--red); } .todo .n.brass { background: var(--brass-soft); color: var(--brass); } .todo .n.ok { background: var(--green-soft); color: var(--green); }\n  .todo small { display: block; color: var(--ink-3); font-size: 13px; }\n  .todo .go { color: var(--ink-3); }\n",html:"<div id=\"app\">\n  <section class=\"grid g-2\">\n    <div class=\"card\"><header><h2>Vi\u1ec7c c\u1ea7n x\u1eed l\u00fd</h2><small>B\u1ea5m v\u00e0o t\u1eebng d\u00f2ng \u0111\u1ec3 l\u00e0m</small></header><ul class=\"todo\" id=\"todo\"></ul></div>\n    <section class=\"grid\" id=\"kpis\" style=\"grid-template-columns:1fr 1fr;gap:12px\"></section>\n  </section>\n\n  <section class=\"card mt\">\n    <header><h2>\u0110\u01a1n \u0111ang \u1edf kh\u00e2u n\u00e0o</h2><small>T\u00ednh theo kh\u00e2u \u0111\u1ea7u ti\u00ean ch\u01b0a xong \u00b7 b\u1ea5m \u0111\u1ec3 xem</small></header>\n    <div class=\"pipeline\" id=\"pipe\"></div>\n  </section>\n\n  <section class=\"grid g-2 mt\" style=\"align-items:start\">\n    <div class=\"card\">\n      <header><h2>\u0110\u01a1n tr\u1ec5 ho\u1eb7c c\u00f3 nguy c\u01a1 tr\u1ec5</h2><small id=\"riskCount\"></small></header>\n      <ul class=\"risk-list\" id=\"risk\"></ul>\n    </div>\n    <div class=\"card\">\n      <header><h2>H\u00f4m qua c\u00e1c kh\u00e2u \u0111\u1ea1t bao nhi\u00eau</h2><small>L\u00e0m \u0111\u01b0\u1ee3c / k\u1ebf ho\u1ea1ch</small></header>\n      <div id=\"depts\" style=\"padding:4px 0 10px;border-top:1px solid var(--rule)\"></div>\n    </div>\n  </section>\n\n  <section class=\"card mt\">\n    <header><h2>To\u00e0n x\u01b0\u1edfng \u0111\u1ea1t k\u1ebf ho\u1ea1ch theo ng\u00e0y</h2><small>14 ng\u00e0y g\u1ea7n nh\u1ea5t \u00b7 v\u1ea1ch xanh l\u00e0 100%</small></header>\n    <div class=\"body\"><svg class=\"spark\" id=\"chart\" style=\"height:auto\" viewBox=\"0 0 700 160\" role=\"img\" aria-label=\"Ph\u1ea7n tr\u0103m \u0111\u1ea1t k\u1ebf ho\u1ea1ch to\u00e0n x\u01b0\u1edfng theo ng\u00e0y\"></svg>\n      <div id=\"chartAxis\" style=\"display:flex;justify-content:space-between;font-size:12px;color:var(--ink-3);margin-top:8px\"></div></div>\n  </section>\n</div>",run:function(){
   const me = APP.user();
-  const u = APP.shell({ title: "Tổng quan sản xuất", allow: (u) => u.role !== "dept",
-    actions: `<a class="btn ghost" href="#orders">${APP.icon("orders")}<span>Bảng tiến độ</span></a>` + (me && APP.can.editOrder(me) ? `<a class="btn thread" href="#order-new">${APP.icon("plus")}<span>Tạo đơn</span></a>` : "") });
+  const u = APP.shell({ title: "Hôm nay của xưởng", allow: (u) => u.role !== "dept",
+    actions: `<a class="btn ghost" href="#orders">${APP.icon("orders")}<span>Toàn cảnh đơn hàng</span></a>` + (me && APP.can.editOrder(me) ? `<a class="btn thread" href="#order-new">${APP.icon("plus")}<span>Tạo đơn</span></a>` : "") });
   if (u) {
     const { ORDERS, DEPTS, TODAY, DAY, same } = DB;
     const active = ORDERS.filter((o) => ["running", "risk", "late"].includes(o.status));
@@ -669,7 +679,7 @@ const PAGES = {"audit":{t:"L\u1ecbch s\u1eed s\u1eeda \u00b7 S\u1ed5 Ti\u1ebfn \
 
     kpis.innerHTML = [
       ["Đơn đang sản xuất", active.length, `${waitEst.length + waitConfirm.length} đơn đang lập kế hoạch`, "teal"],
-      ["Có nguy cơ trễ", ORDERS.filter((o) => o.status === "risk").length, "Dự báo không kịp hạn", "amber", true],
+      ["Nguy cơ trễ", ORDERS.filter((o) => o.status === "risk").length, "Dự báo không kịp hạn", "amber", true],
       ["Đã trễ hạn", ORDERS.filter((o) => o.status === "late").length, "Quá hạn mà chưa xong", "red", true],
       ["Đã hoàn thành", ORDERS.filter((o) => o.status === "done").length, "Đơn xong tất cả các khâu", "green"],
     ].map(([l, v, s, c, a]) => `<div class="card kpi ${a && v ? "alert" : ""}"><small><span class="dot" style="color:var(--${c})"></span>${l}</small><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
@@ -706,12 +716,12 @@ const PAGES = {"audit":{t:"L\u1ecbch s\u1eed s\u1eeda \u00b7 S\u1ed5 Ti\u1ebfn \
     });
     const max = 130, W = 700, H = 160, bw = W / 14, y = (v) => H - (v / max) * H;
     chart.innerHTML = `<line x1="0" x2="${W}" y1="${y(100)}" y2="${y(100)}" stroke="var(--thread)" stroke-width="1.5"/>` +
-      pcs.map((v, i) => v == null ? "" : `<rect x="${i * bw + bw * 0.22}" y="${y(v)}" width="${bw * 0.56}" height="${H - y(v)}" rx="3" fill="${v >= 100 ? "var(--green)" : v >= 90 ? "#f2b968" : "#c9ccd2"}"><title>${APP.date(days[i])}: đạt ${v}% kế hoạch</title></rect><text x="${i * bw + bw / 2}" y="${Math.max(12, y(v) - 5)}" text-anchor="middle" font-size="11" font-family="Be Vietnam Pro" fill="var(--ink-3)">${v}%</text>`).join("");
+      pcs.map((v, i) => v == null ? "" : `<rect x="${i * bw + bw * 0.22}" y="${y(v)}" width="${bw * 0.56}" height="${H - y(v)}" rx="3" fill="${v >= 100 ? "var(--green)" : v >= 90 ? "var(--amber)" : "#4a5057"}"><title>${APP.date(days[i])}: đạt ${v}% kế hoạch</title></rect><text x="${i * bw + bw / 2}" y="${Math.max(12, y(v) - 5)}" text-anchor="middle" font-size="11" font-family="Be Vietnam Pro" fill="var(--ink-3)">${v}%</text>`).join("");
     chartAxis.innerHTML = days.filter((_, i) => i % 2 === 0).map((x) => `<span>${APP.date(x)}</span>`).join("");
   }
 
-}},"departments":{t:"Theo kh\u00e2u \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .dtabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }\n  .dtab { flex: none; display: flex; align-items: center; gap: 10px; border: 1px solid var(--rule); background: var(--card); border-radius: 999px; padding: 6px 16px 6px 6px; cursor: pointer; font: 500 14px var(--sans); color: var(--ink); min-height: 44px; }\n  .dtab .code { width: 28px; height: 28px; border-radius: 999px; display: grid; place-items: center; color: #fff; font-weight: 500; font-size: 11.5px; }\n  .dtab.on { border-color: var(--ink); background: var(--ink); color: #fff; }\n  .dtab[disabled] { opacity: .45; cursor: not-allowed; }\n",html:"<div id=\"app\">\n  <div class=\"dtabs\" id=\"tabs\" role=\"tablist\"></div>\n  <div id=\"view\"></div>\n</div>",run:function(){
-  const u = APP.shell({ title: "Theo khâu" });
+}},"departments":{t:"Theo kh\u00e2u \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .dtabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }\n  .dtab { flex: none; display: flex; align-items: center; gap: 10px; border: 1px solid var(--rule); background: var(--card); border-radius: 999px; padding: 6px 16px 6px 6px; cursor: pointer; font: 500 14px var(--sans); color: var(--ink); min-height: 44px; }\n  .dtab .code { width: 28px; height: 28px; border-radius: 999px; display: grid; place-items: center; color: #fff; font-weight: 500; font-size: 11.5px; }\n  .dtab.on { border-color: var(--ink); background: var(--ink); color: #15171a; }\n  .dtab[disabled] { opacity: .45; cursor: not-allowed; }\n",html:"<div id=\"app\">\n  <div class=\"dtabs\" id=\"tabs\" role=\"tablist\"></div>\n  <div id=\"view\"></div>\n</div>",run:function(){
+  const u = APP.shell({ title: "Theo công đoạn" });
   if (u) {
     const { ORDERS, DEPTS, TODAY, DAY, same } = DB;
     let cur = +APP.qs("k") || u.dept || DEPTS[0].id;
@@ -787,7 +797,7 @@ const PAGES = {"audit":{t:"L\u1ecbch s\u1eed s\u1eeda \u00b7 S\u1ed5 Ti\u1ebfn \
     location.href = APP.home(APP.user());
   };
 
-}},"input":{t:"Nh\u1eadp s\u1ea3n l\u01b0\u1ee3ng \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .bar-top { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 14px; }\n  .summary { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; padding: 4px 2px; margin-bottom: 14px; font-size: 15px; }\n  .summary b { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; }\n  .summary .grow { flex: 1; min-width: 200px; }\n  .slips { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }\n  .slip { background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); position: relative; transition: border-color .15s; }\n  .slip:focus-within { border-color: var(--thread); box-shadow: 0 0 0 3px rgba(43,89,255,.10); }\n  .slip .hd { padding: 16px 18px 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }\n  .slip .hd b { font-weight: 500; font-size: 13px; color: var(--ink-3); }\n  .slip .hd .item { display: block; font-weight: 500; font-size: 16px; margin-top: 2px; letter-spacing: -0.01em; }\n  .slip .hd small { display: block; color: var(--ink-3); font-size: 13px; }\n  .facts { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--rule-2); border-bottom: 1px solid var(--rule-2); }\n  .facts div { padding: 10px 14px; border-right: 1px solid var(--rule-2); }\n  .facts div:first-child { padding-left: 18px; }\n  .facts div:last-child { border-right: 0; }\n  .facts small { color: var(--ink-3); font-size: 12px; display: block; line-height: 1.3; }\n  .facts b { font-weight: 500; font-size: 15px; }\n  .entry { padding: 14px 18px 18px; position: relative; }\n  .entry label { font-weight: 500; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }\n  .entry .row { display: flex; gap: 8px; align-items: stretch; }\n  .entry .inwrap { flex: 1; position: relative; display: flex; }\n  .entry input.big { flex: 1; width: 100%; font: 500 22px var(--sans); letter-spacing: -0.01em; text-align: right; min-height: 54px; padding-right: 52px; border-radius: 10px; }\n  .entry .unit { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); font-size: 13px; pointer-events: none; }\n  .entry .btn { min-width: 84px; min-height: 54px; }\n  .entry .live { display: flex; justify-content: space-between; margin-top: 12px; font-size: 13.5px; color: var(--ink-2); align-items: center; }\n  .entry .warn { color: var(--red); font-size: 13.5px; margin-top: 6px; min-height: 18px; }\n  .entry .who { color: var(--green); font-size: 13px; margin-top: 2px; }\n  .stamp { color: var(--green); background: var(--green-soft); font-weight: 500; font-size: 12.5px; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }\n  .quick { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }\n  .quick button { border: 1px solid var(--rule); background: var(--card); border-radius: 999px; padding: 0 14px; font: 500 13px var(--sans); cursor: pointer; min-height: 36px; color: var(--ink-2); }\n  .quick button:hover { border-color: var(--ink); }\n  .group-h { grid-column: 1 / -1; font: 600 14px var(--sans); color: var(--ink-2); margin: 6px 0 -4px; display: flex; gap: 8px; align-items: center; }\n  .savebar { position: sticky; bottom: 0; z-index: 4; margin-top: 18px; display: flex; justify-content: flex-end; gap: 12px; align-items: center; padding: 12px 0; background: linear-gradient(rgba(245,246,248,0), var(--paper) 35%); }\n  .savebar span { color: var(--ink-2); font-size: 14px; }\n  @media (min-width: 1000px) {\n    .slips { grid-template-columns: 1fr; gap: 0; background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); overflow: hidden; }\n    .group-h { margin: 0; padding: 10px 22px; background: #fafbfc; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); font-size: 13px; font-weight: 500; color: var(--ink-3); }\n    .group-h:first-child { border-top: 0; }\n    .group-h .ic { width: 16px; height: 16px; color: var(--green); }\n    .slip { border: 0; border-radius: 0; border-top: 1px solid var(--rule-2); display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.25fr) minmax(0, 1.5fr); align-items: start; }\n    .group-h + .slip { border-top: 0; }\n    .slip:focus-within { box-shadow: none; background: #fafcff; }\n    .slip .hd { padding: 18px 16px 18px 22px; }\n    .facts { border: 0; padding: 14px 0; }\n    .facts div, .facts div:first-child { border: 0; padding: 4px 12px; }\n    .entry { padding: 16px 22px 14px 8px; }\n    .entry > label { font-size: 0; gap: 0; }\n    .entry > label .row { font-size: 15px; }\n    .entry input.big { min-height: 46px; font-size: 20px; }\n    .entry .btn { min-height: 46px; min-width: 76px; }\n    .quick { margin-top: 8px; }\n    .quick button { min-height: 32px; font-size: 12.5px; padding: 0 12px; }\n    .entry .live { margin-top: 8px; font-size: 13px; }\n    .entry .warn:empty { display: none; }\n    .slip.saved .quick { display: none; }\n    .slip.saved:focus-within .quick { display: flex; }\n    .entry .live { justify-content: flex-start; gap: 10px; }\n    .entry .who { display: inline; margin-left: 10px; color: var(--ink-3); }\n    .entry .who::before { content: \"\u00b7 \"; }\n  }\n  @media (max-width: 860px) { .savebar { bottom: 64px; } }\n  @media (max-width: 400px) { .slips { grid-template-columns: 1fr; } }\n",html:"<div id=\"app\">\n  <div class=\"bar-top\">\n    <label class=\"f\" id=\"deptWrap\">Kh\u00e2u c\u1ee7a anh/ch\u1ecb<select id=\"dept\"></select></label>\n    <label class=\"f\">Ng\u00e0y nh\u1eadp<input type=\"date\" id=\"day\"></label>\n  </div>\n  <div class=\"summary\" id=\"sum\"></div>\n  <div class=\"slips\" id=\"slips\"></div>\n  <div class=\"savebar\" id=\"savebar\" hidden><span id=\"dirtyTxt\"></span><button class=\"btn thread\" id=\"saveAll\" type=\"button\">L\u01b0u t\u1ea5t c\u1ea3</button></div>\n</div>",run:function(){
+}},"input":{t:"Nh\u1eadp s\u1ea3n l\u01b0\u1ee3ng \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .bar-top { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 14px; }\n  .summary { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; padding: 4px 2px; margin-bottom: 14px; font-size: 15px; }\n  .summary b { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; }\n  .summary .grow { flex: 1; min-width: 200px; }\n  .slips { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }\n  .slip { background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); position: relative; transition: border-color .15s; }\n  .slip:focus-within { border-color: var(--thread); box-shadow: 0 0 0 3px rgba(91,130,255,.2); }\n  .slip .hd { padding: 16px 18px 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }\n  .slip .hd b { font-weight: 500; font-size: 13px; color: var(--ink-3); }\n  .slip .hd .item { display: block; font-weight: 500; font-size: 16px; margin-top: 2px; letter-spacing: -0.01em; }\n  .slip .hd small { display: block; color: var(--ink-3); font-size: 13px; }\n  .facts { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--rule-2); border-bottom: 1px solid var(--rule-2); }\n  .facts div { padding: 10px 14px; border-right: 1px solid var(--rule-2); }\n  .facts div:first-child { padding-left: 18px; }\n  .facts div:last-child { border-right: 0; }\n  .facts small { color: var(--ink-3); font-size: 12px; display: block; line-height: 1.3; }\n  .facts b { font-weight: 500; font-size: 15px; }\n  .entry { padding: 14px 18px 18px; position: relative; }\n  .entry label { font-weight: 500; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }\n  .entry .row { display: flex; gap: 8px; align-items: stretch; }\n  .entry .inwrap { flex: 1; position: relative; display: flex; }\n  .entry input.big { flex: 1; width: 100%; font: 500 22px var(--sans); letter-spacing: -0.01em; text-align: right; min-height: 54px; padding-right: 52px; border-radius: 10px; }\n  .entry .unit { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); font-size: 13px; pointer-events: none; }\n  .entry .btn { min-width: 84px; min-height: 54px; }\n  .entry .live { display: flex; justify-content: space-between; margin-top: 12px; font-size: 13.5px; color: var(--ink-2); align-items: center; }\n  .entry .warn { color: var(--red); font-size: 13.5px; margin-top: 6px; min-height: 18px; }\n  .entry .who { color: var(--green); font-size: 13px; margin-top: 2px; }\n  .stamp { color: var(--green); background: var(--green-soft); font-weight: 500; font-size: 12.5px; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }\n  .quick { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }\n  .quick button { border: 1px solid var(--rule); background: var(--card); border-radius: 999px; padding: 0 14px; font: 500 13px var(--sans); cursor: pointer; min-height: 36px; color: var(--ink-2); }\n  .quick button:hover { border-color: var(--ink); }\n  .group-h { grid-column: 1 / -1; font: 600 14px var(--sans); color: var(--ink-2); margin: 6px 0 -4px; display: flex; gap: 8px; align-items: center; }\n  .savebar { position: sticky; bottom: 0; z-index: 4; margin-top: 18px; display: flex; justify-content: flex-end; gap: 12px; align-items: center; padding: 12px 0; background: linear-gradient(rgba(21,23,26,0), var(--paper) 35%); }\n  .savebar span { color: var(--ink-2); font-size: 14px; }\n  @media (min-width: 1000px) {\n    .slips { grid-template-columns: 1fr; gap: 0; background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); overflow: hidden; }\n    .group-h { margin: 0; padding: 10px 22px; background: var(--card-2); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); font-size: 13px; font-weight: 500; color: var(--ink-3); }\n    .group-h:first-child { border-top: 0; }\n    .group-h .ic { width: 16px; height: 16px; color: var(--green); }\n    .slip { border: 0; border-radius: 0; border-top: 1px solid var(--rule-2); display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.25fr) minmax(0, 1.5fr); align-items: start; }\n    .group-h + .slip { border-top: 0; }\n    .slip:focus-within { box-shadow: none; background: var(--card-2); }\n    .slip .hd { padding: 18px 16px 18px 22px; }\n    .facts { border: 0; padding: 14px 0; }\n    .facts div, .facts div:first-child { border: 0; padding: 4px 12px; }\n    .entry { padding: 16px 22px 14px 8px; }\n    .entry > label { font-size: 0; gap: 0; }\n    .entry > label .row { font-size: 15px; }\n    .entry input.big { min-height: 46px; font-size: 20px; }\n    .entry .btn { min-height: 46px; min-width: 76px; }\n    .quick { margin-top: 8px; }\n    .quick button { min-height: 32px; font-size: 12.5px; padding: 0 12px; }\n    .entry .live { margin-top: 8px; font-size: 13px; }\n    .entry .warn:empty { display: none; }\n    .slip.saved .quick { display: none; }\n    .slip.saved:focus-within .quick { display: flex; }\n    .entry .live { justify-content: flex-start; gap: 10px; }\n    .entry .who { display: inline; margin-left: 10px; color: var(--ink-3); }\n    .entry .who::before { content: \"\u00b7 \"; }\n  }\n  @media (max-width: 860px) { .savebar { bottom: 64px; } }\n  @media (max-width: 400px) { .slips { grid-template-columns: 1fr; } }\n",html:"<div id=\"app\">\n  <div class=\"bar-top\">\n    <label class=\"f\" id=\"deptWrap\">Kh\u00e2u c\u1ee7a anh/ch\u1ecb<select id=\"dept\"></select></label>\n    <label class=\"f\">Ng\u00e0y nh\u1eadp<input type=\"date\" id=\"day\"></label>\n  </div>\n  <div class=\"summary\" id=\"sum\"></div>\n  <div class=\"slips\" id=\"slips\"></div>\n  <div class=\"savebar\" id=\"savebar\" hidden><span id=\"dirtyTxt\"></span><button class=\"btn thread\" id=\"saveAll\" type=\"button\">L\u01b0u t\u1ea5t c\u1ea3</button></div>\n</div>",run:function(){
   const u = APP.shell({ title: "Nhập sản lượng cuối ngày", allow: APP.can.input });
   if (u) {
     const { ORDERS, DEPTS, TODAY, same } = DB;
@@ -984,7 +994,7 @@ document.querySelector(".toggle").onclick = (e) => {
 };
 
 }},"order-new":{t:"T\u1ea1o \u0111\u01a1n \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }\n  .form .wide { grid-column: 1 / -1; }\n  .form label { display: flex; flex-direction: column; gap: 6px; font-weight: 500; font-size: 14px; }\n  .form .hint { font-weight: 400; color: var(--ink-3); font-size: 12.5px; }\n  .form .bad input, .form .bad select { border-color: var(--red); }\n  .form .msg { color: var(--red); font-size: 12.5px; font-weight: 400; }\n  .inunit { position: relative; display: flex; }\n  .inunit input { flex: 1; width: 100%; padding-right: 54px; }\n  .inunit span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); font-size: 13px; }\n  .steps { list-style: none; padding: 0; margin: 0; }\n  .steps li { display: grid; grid-template-columns: 40px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule-2); font-size: 14px; align-items: center; }\n  .steps .code { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; color: #fff; font: 600 12px var(--mono); }\n  .steps small { color: var(--ink-3); }\n  @media (max-width: 640px) { .form { grid-template-columns: 1fr; } }\n",html:"<div id=\"app\">\n  <div class=\"grid g-2\">\n    <form class=\"card\" id=\"f\" novalidate>\n      <header><h2>Th\u00f4ng tin \u0111\u01a1n</h2><small>\u00d4 c\u00f3 d\u1ea5u * l\u00e0 b\u1eaft bu\u1ed9c</small></header>\n      <div class=\"body form\">\n        <label class=\"wide\">Kh\u00e1ch h\u00e0ng *<input name=\"customer\" required placeholder=\"T\u00ean c\u00f4ng ty / x\u01b0\u1edfng\" list=\"custs\"><datalist id=\"custs\"></datalist><span class=\"msg\"></span></label>\n        <label>D\u00f2ng h\u00e0ng *<select name=\"line\" required id=\"line\"></select><span class=\"hint\">Quy\u1ebft \u0111\u1ecbnh \u0111\u01a1n \u0111i qua nh\u1eefng kh\u00e2u n\u00e0o</span><span class=\"msg\"></span></label>\n        <label>M\u00e3 \u0111\u01a1n *<input name=\"ma\" required placeholder=\"VD: SMLPS-052V\" autocomplete=\"off\" style=\"text-transform:uppercase\"><span class=\"msg\"></span></label>\n        <label>Quy c\u00e1ch (m\u00e0u, c\u1ee1)<input name=\"quyCach\" placeholder=\"VD: WT 16L\"></label>\n        <label>S\u1ed1 ch\u1ec9 th\u1ecb<input name=\"chiThi\" id=\"chiThi\" inputmode=\"numeric\"><span class=\"hint\">T\u1ef1 \u0111\u1ec1 xu\u1ea5t, s\u1eeda \u0111\u01b0\u1ee3c</span></label>\n        <label>T\u00ean h\u00e0ng *<input name=\"item\" required placeholder=\"VD: C\u00fac nh\u1ef1a kh\u1eafc logo 16L, tr\u1eafng\"><span class=\"msg\"></span></label>\n        <label>S\u1ed1 l\u01b0\u1ee3ng *<span class=\"inunit\"><input name=\"qty\" required inputmode=\"numeric\" placeholder=\"VD: 1.000.000\" autocomplete=\"off\"><span id=\"unit\">c\u00e1i</span></span><span class=\"msg\"></span></label>\n        <label>H\u1ea1n giao kh\u00e1ch *<input name=\"due\" type=\"date\" required><span class=\"hint\" id=\"dueHint\"></span><span class=\"msg\"></span></label>\n        <label class=\"wide\">Ghi ch\u00fa cho x\u01b0\u1edfng<textarea name=\"note\" rows=\"3\" placeholder=\"Y\u00eau c\u1ea7u kh\u1eafc logo, \u0111\u00f3ng g\u00f3i theo t\u00fai 1.000 c\u00e1i\u2026\"></textarea></label>\n        <div class=\"wide\" style=\"display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap\">\n          <a class=\"btn ghost\" href=\"#orders\">Hu\u1ef7</a>\n          <button class=\"btn thread\" type=\"submit\">T\u1ea1o \u0111\u01a1n, g\u1eedi c\u00e1c kh\u00e2u \u01b0\u1edbc t\u00ednh</button>\n        </div>\n      </div>\n    </form>\n    <aside class=\"card\">\n      <header><h2>\u0110\u01a1n n\u00e0y s\u1ebd \u0111i qua</h2><small id=\"nsteps\"></small></header>\n      <div class=\"body\"><ol class=\"steps\" id=\"steps\"></ol>\n        <p class=\"note\" style=\"margin-top:14px\">Sau khi t\u1ea1o, m\u1ed7i kh\u00e2u ghi s\u1ed1 ng\u00e0y c\u1ea7n l\u00e0m. Qu\u1ea3n l\u00fd ch\u1ed1t k\u1ebf ho\u1ea1ch, r\u1ed3i c\u00e1c kh\u00e2u nh\u1eadp s\u1ea3n l\u01b0\u1ee3ng cu\u1ed1i ng\u00e0y.</p></div>\n    </aside>\n  </div>\n</div>",run:function(){
-  const u = APP.shell({ title: "Tạo đơn hàng", allow: APP.can.editOrder });
+  const u = APP.shell({ title: "Tạo lệnh sản xuất", allow: APP.can.editOrder });
   if (u) {
     const f = document.getElementById("f"), line = document.getElementById("line");
     line.innerHTML = `<option value="">Chọn dòng hàng</option>` + DB.PRODUCTS.map((p) => `<option value="${p.id}">${APP.esc(p.name)} (${APP.esc(p.unit)})</option>`).join("");
@@ -1039,7 +1049,7 @@ document.querySelector(".toggle").onclick = (e) => {
   const o = DB.order(APP.qs("id")) || DB.ORDERS[0];
   const me = APP.user();
   const canPlan = o && o.preState && me && APP.can.estimate(me) && (me.role !== "dept" || o.route.includes(me.dept));
-  const u = APP.shell({ title: o ? "Đơn " + APP.title(o) : "Không tìm thấy đơn", actions: `<a class="btn ghost" href="#orders">← Danh sách</a>` + (canPlan ? `<a class="btn thread" href="#plan?id=${o.id}">Lập kế hoạch</a>` : "") });
+  const u = APP.shell({ title: o ? "Lệnh " + APP.title(o) : "Không tìm thấy lệnh", actions: `<a class="btn ghost" href="#orders">← Toàn cảnh</a>` + (canPlan ? `<a class="btn thread" href="#plan?id=${o.id}">Lập kế hoạch</a>` : "") });
   if (u && o) {
     const pct = o.preState ? 0 : o.overall;
     const C = 2 * Math.PI * 46;
@@ -1066,7 +1076,7 @@ document.querySelector(".toggle").onclick = (e) => {
         <circle cx="55" cy="55" r="46" fill="none" stroke="var(--rule-2)" stroke-width="9"/>
         <circle cx="55" cy="55" r="46" fill="none" stroke="var(--thread)" stroke-width="9" stroke-dasharray="${(C * pct) / 100} ${C}" transform="rotate(-90 55 55)" stroke-linecap="round"/>
         <text x="55" y="56" text-anchor="middle" font-family="Be Vietnam Pro" font-size="24" font-weight="500" fill="var(--ink)">${pct}%</text>
-        <text x="55" y="74" text-anchor="middle" font-size="10" fill="var(--ink-3)">cả đơn hàng</text>
+        <text x="55" y="74" text-anchor="middle" font-size="10" fill="var(--ink-3)">cả lệnh</text>
       </svg>
     </section>
     <section class="card mt"><div class="flowbar">${o.route.map((id, i) => {
@@ -1109,93 +1119,122 @@ document.querySelector(".toggle").onclick = (e) => {
     document.getElementById("body").outerHTML = html;
   }
 
-}},"orders":{t:"B\u1ea3ng ti\u1ebfn \u0111\u1ed9 \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .board-wrap { overflow-x: auto; border-top: 1px solid var(--rule); }\n  table.board { border-collapse: separate; border-spacing: 0; min-width: 980px; }\n  .board th { position: sticky; top: 0; z-index: 2; background: #fafbfc; border-top: 0; padding: 10px 12px; font-size: 12.5px; }\n  .board th.k { text-align: left; min-width: 96px; white-space: nowrap; }\n  .board th.k i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }\n  .board td { padding: 12px; border-bottom: 1px solid var(--rule-2); vertical-align: middle; background: var(--card); }\n  .board .c-don { position: sticky; left: 0; z-index: 1; min-width: 220px; max-width: 250px; border-right: 1px solid var(--rule-2); padding-left: 22px; }\n  .board th.c-don { z-index: 3; background: #fafbfc; }\n  .board .ma { font-weight: 600; font-size: 14.5px; color: var(--ink); text-decoration: none; letter-spacing: -0.005em; }\n  .board .ma:hover { color: var(--thread); }\n  .tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 6px; background: var(--paper-2); color: var(--ink-2); font-size: 12px; font-weight: 500; line-height: 20px; vertical-align: 1px; }\n  .board .ct { display: block; font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }\n  .board .at { display: block; font-size: 13px; color: var(--thread); margin-top: 2px; }\n  .board .at.late { color: var(--red); }\n  .board .sl { font-weight: 500; white-space: nowrap; }\n  .board .sl small, .board .hg small { display: block; color: var(--ink-3); font-weight: 400; font-size: 12px; }\n  .board .hg { white-space: nowrap; font-weight: 500; }\n  .board .hg small.neg { color: var(--red); }\n  /* \u00f4 kh\u00e2u */\n  .cell { min-width: 96px; }\n  .ctop b { white-space: nowrap; }\n  .cell .ctop { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }\n  .cell .ctop b { font-weight: 600; }\n  .cell .ctop span { color: var(--ink-3); font-size: 12.5px; }\n  .cell .bar { margin-top: 7px; height: 5px; }\n  .cell .bar > b { background: var(--thread); }\n  td.cell.ok .ctop b { color: var(--green); }\n  td.cell.ok .bar > b { background: var(--green); }\n  td.cell.late { background: #fdf3f2; }\n  td.cell.late .bar > b { background: var(--red); }\n  td.cell.late .ctop b { color: var(--red); }\n  td.cell.zero .ctop b, td.cell.zero .ctop span { color: var(--ink-3); font-weight: 400; }\n  td.cell.na { color: #c3c6cb; font-size: 12.5px; text-align: center; background: repeating-linear-gradient(135deg, transparent 0 6px, #f6f7f9 6px 7px), var(--card); }\n  td.cell.wait { color: var(--ink-3); font-size: 12.5px; }\n  .board tr.grp td { background: var(--paper); padding: 9px 22px; font-size: 13px; color: var(--ink-2); border-bottom: 1px solid var(--rule); position: sticky; left: 0; }\n  .board tr.grp b { color: var(--ink); font-weight: 600; text-transform: uppercase; letter-spacing: .02em; margin-right: 6px; }\n  .board tr.row { cursor: pointer; }\n  .board tr.row:hover td { background: #fafbfc; }\n  .board tr.row:hover td.cell.late { background: #fbeceb; }\n  .legend { display: flex; gap: 16px; flex-wrap: wrap; padding: 0 22px 14px; font-size: 12.5px; color: var(--ink-3); }\n  .legend span::before { content: \"\"; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }\n  .legend .l1::before { background: var(--green); } .legend .l2::before { background: var(--thread); } .legend .l3::before { background: #f6d5d2; }\n  @media (max-width: 860px) {\n    .board .c-don { min-width: 190px; max-width: 200px; padding-left: 14px; }\n    .board tr.grp td { padding-left: 14px; }\n  }\n",html:"<div id=\"app\">\n  <section class=\"card\">\n    <div class=\"filters\">\n      <label class=\"f\" style=\"flex:1;min-width:200px\">T\u00ecm m\u00e3 \u0111\u01a1n, kh\u00e1ch, s\u1ed1 ch\u1ec9 th\u1ecb<input id=\"q\" type=\"search\" placeholder=\"VD: SMLPS-052V, Sao Mai, 2026120902\"></label>\n      <label class=\"f\">D\u00f2ng h\u00e0ng<select id=\"ln\"><option value=\"\">T\u1ea5t c\u1ea3 d\u00f2ng h\u00e0ng</option></select></label>\n      <label class=\"f\">\u0110ang \u1edf kh\u00e2u<select id=\"st\"><option value=\"\">T\u1ea5t c\u1ea3 kh\u00e2u</option></select></label>\n      <button class=\"btn ghost\" id=\"exp\" type=\"button\">T\u1ea3i file Excel</button>\n    </div>\n    <div class=\"filters\" style=\"padding-top:0\"><div class=\"chips\" id=\"chips\"></div></div>\n    <div class=\"legend\"><span class=\"l1\">Kh\u00e2u \u0111\u00e3 xong</span><span class=\"l2\">\u0110ang l\u00e0m \u0111\u00fang k\u1ebf ho\u1ea1ch</span><span class=\"l3\">Ch\u1eadm k\u1ebf ho\u1ea1ch ho\u1eb7c \u0111\u01a1n \u0111\u00e3 tr\u1ec5</span><span>\u00d4 g\u1ea1ch ch\u00e9o: \u0111\u01a1n kh\u00f4ng \u0111i qua kh\u00e2u n\u00e0y</span></div>\n    <div class=\"board-wrap\"><table class=\"board\"><thead id=\"head\"></thead><tbody id=\"rows\"></tbody></table></div>\n    <div class=\"empty\" id=\"none\" hidden>Kh\u00f4ng c\u00f3 \u0111\u01a1n n\u00e0o kh\u1edbp b\u1ed9 l\u1ecdc. <button class=\"btn ghost\" id=\"clear\" type=\"button\">B\u1ecf l\u1ecdc</button></div>\n  </section>\n</div>",run:function(){
+}},"orders":{t:"To\u00e0n c\u1ea3nh \u0111\u01a1n h\u00e0ng \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .lead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: -4px 0 16px; color: var(--ink-2); font-size: 14.5px; }\n  .lead .pill { background: var(--green-soft); color: var(--green); border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 500; }\n  .lead a { color: var(--thread); text-decoration: none; font-size: 13.5px; font-weight: 500; }\n  .lead a:hover { text-decoration: underline; }\n\n  .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }\n  .kc { text-align: left; background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); padding: 14px 18px 16px; cursor: pointer; color: var(--ink-2); font: 500 13.5px var(--sans); transition: border-color .12s, background .12s; }\n  .kc:hover { border-color: #454b52; }\n  .kc.on { border-color: var(--ink); background: var(--card-2); }\n  .kc b { display: block; font-size: 30px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; margin-top: 8px; color: var(--ink); }\n  .kc.k-running b { color: var(--teal); } .kc.k-risk b { color: var(--amber); } .kc.k-late b { color: var(--red); } .kc.k-done b { color: var(--green); }\n  .kc.zero b { color: #4a5057; }\n\n  .bar-f { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 14px 18px; }\n  .bar-f input[type=search] { flex: 1; min-width: 220px; }\n  .bar-f select { min-width: 150px; }\n  .ck { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink-2); cursor: pointer; min-height: 40px; user-select: none; }\n  .ck input { width: 16px; height: 16px; min-height: 0; padding: 0; accent-color: var(--thread); }\n  .bar-f .btn { margin-left: auto; min-height: 36px; font-size: 13px; padding: 0 14px; }\n  .xf { display: inline-flex; align-items: center; gap: 6px; background: var(--thread-soft); color: var(--thread); border: 0; border-radius: 999px; padding: 0 6px 0 12px; min-height: 32px; font: 500 13px var(--sans); cursor: pointer; }\n  .xf .ic { width: 15px; height: 15px; }\n\n  .board-wrap { overflow-x: auto; border-top: 1px solid var(--rule); }\n  table.board { border-collapse: separate; border-spacing: 0; min-width: 1040px; width: 100%; }\n  .board th { position: sticky; top: 0; z-index: 2; background: var(--card-2); border-top: 0; padding: 10px 10px; font-size: 12.5px; color: var(--ink-3); }\n  .board th.k { min-width: 92px; }\n  .board td { padding: 13px 10px; border-bottom: 1px solid var(--rule-2); vertical-align: middle; background: var(--card); }\n  .board .c-don { position: sticky; left: 0; z-index: 1; min-width: 236px; max-width: 260px; padding-left: 18px; border-right: 1px solid var(--rule-2); }\n  .board th.c-don { z-index: 3; background: var(--card-2); }\n  .board .ma { font-weight: 600; font-size: 15px; color: var(--ink); text-decoration: none; }\n  .board .ma:hover { color: var(--thread); }\n  .tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 5px; background: var(--paper-2); color: var(--ink-2); font-size: 11.5px; font-weight: 600; line-height: 19px; vertical-align: 2px; }\n  .board .ct { display: block; font-size: 12px; color: var(--ink-3); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n  .board .at { display: block; font-size: 12.5px; color: var(--green); margin-top: 2px; }\n  .board .at.risk { color: var(--amber); } .board .at.late { color: var(--red); } .board .at.wait { color: var(--ink-3); }\n  .board .it { display: block; font-size: 12px; color: var(--ink-3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n  .board .sl, .board .hg, .board .eta { white-space: nowrap; font-weight: 500; }\n  .board .sl { text-align: right; }\n  .board .sl small, .board .hg small, .board .eta small { display: block; color: var(--ink-3); font-weight: 400; font-size: 12px; }\n  .board .hg small.soon { color: var(--amber); } .board .hg small.neg { color: var(--red); }\n  .board .eta.over { color: var(--red); }\n  .cell .ctop { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }\n  .cell .ctop b { font-weight: 600; white-space: nowrap; }\n  .cell .ctop span { color: var(--ink-3); font-size: 12px; }\n  .cell .bar { margin-top: 8px; height: 4px; background: #2f3439; }\n  td.cell.ok .ctop b { color: var(--green); }\n  td.cell.ok .bar > b { background: var(--green); }\n  td.cell.late .ctop b { color: var(--red); }\n  td.cell.late .bar > b { background: var(--red); }\n  td.cell.zero .ctop b, td.cell.zero .ctop span { color: var(--ink-3); font-weight: 400; }\n  td.cell.na { color: #4a5057; text-align: center; font-size: 12.5px; }\n  td.cell.wait { color: var(--ink-3); font-size: 12.5px; }\n  .board tr.grp td { background: var(--paper); padding: 10px 20px; font-size: 12.5px; color: var(--ink-3); border-bottom: 1px solid var(--rule-2); position: sticky; left: 0; }\n  .board tr.grp b { color: var(--ink); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; margin-right: 6px; font-size: 12.5px; }\n  .board tr.row { cursor: pointer; }\n  .board tr.row:hover td { background: var(--card-2); }\n  .st-pill { display: inline-block; padding: 3px 10px; border-radius: 6px; font-size: 12.5px; font-weight: 500; white-space: nowrap; }\n  .legend { display: flex; gap: 16px; flex-wrap: wrap; padding: 12px 20px; font-size: 12.5px; color: var(--ink-3); border-top: 1px solid var(--rule-2); }\n  .legend span::before { content: \"\"; display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; }\n  .legend .l1::before { background: var(--green); } .legend .l2::before { background: var(--thread); } .legend .l3::before { background: var(--red); }\n  body .page { max-width: none; padding-left: 28px; padding-right: 28px; }\n  @media (max-width: 860px) { body .page { padding-left: 14px; padding-right: 14px; } }\n  @media (max-width: 1180px) { .kpis { grid-template-columns: repeat(5, minmax(120px, 1fr)); overflow-x: auto; } }\n  @media (max-width: 860px) {\n    .kpis { display: flex; overflow-x: auto; gap: 8px; margin: 0 -14px 14px; padding: 0 14px; scrollbar-width: none; }\n    .kc { flex: 0 0 118px; padding: 12px 14px; }\n    .kc b { font-size: 26px; }\n    .bar-f { padding: 12px 14px; }\n    .bar-f .btn { margin-left: 0; }\n    .board .c-don { min-width: 200px; max-width: 210px; padding-left: 14px; }\n    .board tr.grp td { padding-left: 14px; }\n  }\n",html:"<div id=\"app\">\n  <div class=\"lead\"><span>L\u1ec7nh \u0111ang \u1edf c\u00f4ng \u0111o\u1ea1n n\u00e0o, \u0111\u00e3 xong bao nhi\u00eau, c\u00f3 k\u1ecbp h\u1ea1n giao kh\u00f4ng</span><span class=\"pill\" id=\"month\"></span><a id=\"today\" href=\"#dashboard\">H\u00f4m nay c\u1ee7a x\u01b0\u1edfng \u2192</a></div>\n  <div class=\"kpis\" id=\"kpis\"></div>\n  <section class=\"card\">\n    <div class=\"bar-f\">\n      <input id=\"q\" type=\"search\" placeholder=\"T\u00ecm l\u1ec7nh, m\u00e3 h\u00e0ng, m\u00e0u, kh\u00e1ch\u2026\" aria-label=\"T\u00ecm l\u1ec7nh\">\n      <select id=\"cu\" aria-label=\"L\u1ecdc theo kh\u00e1ch\"><option value=\"\">M\u1ecdi kh\u00e1ch</option></select>\n      <label class=\"ck\"><input type=\"checkbox\" id=\"grp\" checked>G\u1ed9p theo kh\u00e1ch</label>\n      <label class=\"ck\"><input type=\"checkbox\" id=\"cl\">G\u1ed3m l\u1ec7nh \u0111\u00e3 \u0111\u00f3ng 7 ng\u00e0y</label>\n      <span id=\"xf\"></span>\n      <button class=\"btn ghost\" id=\"exp\" type=\"button\">T\u1ea3i Excel</button>\n    </div>\n    <div class=\"board-wrap\"><table class=\"board\"><thead id=\"head\"></thead><tbody id=\"rows\"></tbody></table></div>\n    <div class=\"empty\" id=\"none\" hidden>Kh\u00f4ng c\u00f3 l\u1ec7nh n\u00e0o kh\u1edbp b\u1ed9 l\u1ecdc. <button class=\"btn ghost\" id=\"clear\" type=\"button\">B\u1ecf l\u1ecdc</button></div>\n    <div class=\"legend\"><span class=\"l1\">C\u00f4ng \u0111o\u1ea1n \u0111\u00e3 xong</span><span class=\"l2\">\u0110ang l\u00e0m</span><span class=\"l3\">L\u1ec7nh tr\u1ec5 ho\u1eb7c nguy c\u01a1 tr\u1ec5: c\u00f4ng \u0111o\u1ea1n \u0111ang ch\u1eadm</span><span>\u2014 : l\u1ec7nh kh\u00f4ng \u0111i qua c\u00f4ng \u0111o\u1ea1n n\u00e0y</span></div>\n  </section>\n</div>",run:function(){
   const me = APP.user();
-  const u = APP.shell({ title: "Bảng tiến độ đơn hàng", actions: me && APP.can.editOrder(me) ? `<a class="btn thread" href="#order-new">${APP.icon("plus")}<span>Tạo đơn</span></a>` : "" });
+  const u = APP.shell({ title: "Toàn cảnh đơn hàng", actions: me && APP.can.editOrder(me) ? `<a class="btn thread" href="#order-new">${APP.icon("plus")}<span>Tạo lệnh</span></a>` : "" });
   if (u) {
-    const { ORDERS, DEPTS, PRODUCTS, STATUS } = DB;
-    const cols = DEPTS.filter((d) => d.active !== false || ORDERS.some((o) => o.route.includes(d.id)));
-    cols.forEach((d) => st.insertAdjacentHTML("beforeend", `<option value="${d.id}">${d.code} · ${APP.esc(d.name)}</option>`));
-    PRODUCTS.forEach((p) => ln.insertAdjacentHTML("beforeend", `<option value="${p.id}">${APP.esc(p.name)}</option>`));
-    if (APP.qs("k")) st.value = APP.qs("k");
-    let status = APP.qs("status") || "";
-    const keys = ["", "late", "risk", "running", "confirming", "estimating", "new", "done"];
-    const active = (o) => ["running", "risk", "late"].includes(o.status);
+    const { ORDERS, DEPTS, STATUS, TODAY, DAY } = DB;
     const esc = APP.esc;
+    const cols = DEPTS.filter((d) => d.active !== false || ORDERS.some((o) => o.route.includes(d.id)));
+    if (u.role === "dept") document.getElementById("today").hidden = true;
 
-    head.innerHTML = `<tr><th class="c-don">Đơn hàng</th><th class="n">Số lượng</th><th>Hạn giao</th>${cols.map((d) => `<th class="k"><i style="background:${d.color}"></i>${esc(d.name)}</th>`).join("")}<th>Tình trạng</th></tr>`;
+    // sản lượng công đoạn cuối (xuất hàng) trong tháng này
+    const shipped = ORDERS.reduce((s, o) => s + (o.daily[o.route[o.route.length - 1]] || []).filter((x) => x.date.getMonth() === TODAY.getMonth() && x.date.getFullYear() === TODAY.getFullYear()).reduce((a, x) => a + x.actual, 0), 0);
+    month.textContent = "Xuất tháng này: " + APP.short(shipped);
 
-    function chips() {
-      document.getElementById("chips").innerHTML = keys.map((k) => {
-        const n = k ? ORDERS.filter((o) => o.status === k).length : ORDERS.length;
-        if (k && !n) return "";
-        return `<button class="chip ${status === k ? "on" : ""}" data-k="${k}">${k ? STATUS[k].label : "Tất cả"} · ${n}</button>`;
+    [...new Set(ORDERS.map((o) => o.customer))].sort((a, b) => a.localeCompare(b, "vi")).forEach((c) => cu.insertAdjacentHTML("beforeend", `<option>${esc(c)}</option>`));
+
+    // lệnh đã xong trong 7 ngày qua
+    const recentDone = (o) => o.status === "done" && o.doneAt && (TODAY - o.doneAt) / DAY <= 7;
+    const CARDS = [
+      ["open", "Đang chạy", (o) => o.status !== "done"],
+      ["running", "Kịp hạn", (o) => o.status === "running"],
+      ["risk", "Nguy cơ trễ", (o) => o.status === "risk"],
+      ["late", "Đã trễ hạn", (o) => o.status === "late"],
+      ["done", "Xong", recentDone],
+    ];
+    // bộ lọc phụ từ link khác: ?status=estimating, ?k=3
+    let card = "open", extra = null;
+    const qsSt = APP.qs("status"), qsK = APP.qs("k");
+    if (qsSt && CARDS.some((c) => c[0] === qsSt)) card = qsSt;
+    else if (qsSt && STATUS[qsSt]) extra = { label: STATUS[qsSt].label, test: (o) => o.status === qsSt };
+    if (qsK) extra = { label: "Đang ở " + DB.dept(qsK).name, test: (o) => o.curDept == qsK && !o.preState && o.status !== "done" };
+    if (extra) card = "all";
+
+    function kpis() {
+      document.getElementById("kpis").innerHTML = CARDS.map(([k, t, f]) => {
+        const n = ORDERS.filter(f).length;
+        return `<button class="kc k-${k} ${card === k ? "on" : ""} ${n ? "" : "zero"}" data-k="${k}" type="button">${t}<b>${n}</b></button>`;
       }).join("");
+      document.getElementById("xf").innerHTML = extra ? `<button class="xf" id="xfx" type="button">${esc(extra.label)}${APP.icon("x")}</button>` : "";
+      if (extra) document.getElementById("xfx").onclick = () => { extra = null; card = "open"; kpis(); render(); };
     }
-    document.getElementById("chips").onclick = (e) => { const b = e.target.closest(".chip"); if (!b) return; status = b.dataset.k; chips(); render(); };
+    document.getElementById("kpis").onclick = (e) => { const b = e.target.closest(".kc"); if (!b) return; card = b.dataset.k; extra = null; kpis(); render(); };
 
     function list() {
       const t = q.value.trim().toLowerCase();
-      return ORDERS.filter((o) => (!status || o.status === status)
+      const cf = CARDS.find((c) => c[0] === card);
+      return ORDERS.filter((o) => (extra ? extra.test(o) : cf[2](o) || (card === "open" && cl.checked && recentDone(o)))
         && (!t || [o.id, o.ma, o.customer, o.item, o.chiThi, o.quyCach].join(" ").toLowerCase().includes(t))
-        && (!ln.value || o.line === ln.value)
-        && (!st.value || (o.curDept == st.value && active(o))));
+        && (!cu.value || o.customer === cu.value));
     }
+
+    head.innerHTML = `<tr><th class="c-don">Lệnh · sản phẩm · màu</th><th class="n">Số lượng</th><th>Hạn giao</th><th>Dự kiến xong</th>${cols.map((d) => `<th class="k">${esc(d.name)}</th>`).join("")}<th>Tình trạng</th></tr>`;
 
     function cell(o, d) {
       const i = o.route.indexOf(d.id);
-      if (i < 0) return `<td class="cell na" title="Đơn này không đi qua ${esc(d.name)}">—</td>`;
+      if (i < 0) return `<td class="cell na" title="Lệnh này không đi qua ${esc(d.name)}">—</td>`;
       if (o.preState) return `<td class="cell wait">Chưa bắt đầu</td>`;
       const v = o.done[i], p = Math.min(100, Math.round((v / o.qty) * 100));
-      const behind = p < 100 && (o.status === "late" || (o.pct[i] != null && o.pct[i] < 90) || (o.status === "risk" && i >= o.stage - 1));
+      const behind = p < 100 && v > 0 && (o.status === "late" || (o.status === "risk" && o.pct[i] != null && o.pct[i] < 90));
       const cls = p >= 100 ? "ok" : behind ? "late" : v === 0 ? "zero" : "";
       return `<td class="cell ${cls}" title="${esc(d.name)}: ${APP.fmt(v)} / ${APP.fmt(o.qty)} ${esc(o.unit)}${o.pct[i] != null ? ` · đạt ${o.pct[i]}% kế hoạch` : ""}">
         <div class="ctop"><b>${p >= 100 ? "✓" : APP.short(v)}</b><span>${p}%</span></div><div class="bar"><b style="width:${p}%"></b></div></td>`;
+    }
+    const pill = (st) => `<span class="st-pill t-${STATUS[st].tone}">${STATUS[st].label}</span>`;
+    const code = (o) => `CT${o.chiThi || "—"}${o.quyCach ? "-" + o.quyCach.split(/\s+/)[0] : ""} · ${o.id}`;
+
+    function row(o) {
+      const done = o.status === "done";
+      const dl = o.daysLeft;
+      const hgTxt = done ? "đã xuất đủ" : dl < 0 ? `trễ ${-dl} ngày` : `còn ${dl} ngày`;
+      const hgCls = done ? "" : dl < 0 ? "neg" : dl <= 2 ? "soon" : "";
+      const over = o.eta && !done && o.eta > o.due;
+      const atCls = o.preState ? "wait" : o.status === "late" ? "late" : o.status === "risk" ? "risk" : "";
+      return `<tr class="row" data-id="${o.id}">
+        <td class="c-don"><a class="ma" href="#order?id=${o.id}">${esc(APP.title(o))}</a>${o.quyCach ? `<span class="tag">${esc(o.quyCach)}</span>` : ""}
+          <span class="ct">${esc(code(o))}</span>
+          <span class="at ${atCls}">${APP.where(o)}</span>
+          <span class="it">${esc(o.item)}</span></td>
+        <td class="sl">${APP.short(o.qty)}<small>${esc(o.unit)}</small></td>
+        <td class="hg">${APP.date(o.due)}<small class="${hgCls}">${hgTxt}</small></td>
+        <td class="eta ${over ? "over" : ""}">${o.eta ? APP.date(o.eta) : "—"}<small>${o.preState ? "chờ kế hoạch" : done ? "đã xong" : over ? "sau hạn " + Math.round((o.eta - o.due) / DAY) + " ngày" : "theo tốc độ hiện tại"}</small></td>
+        ${cols.map((d) => cell(o, d)).join("")}
+        <td>${pill(o.status)}</td>
+      </tr>`;
     }
 
     function render() {
       const l = list();
       none.hidden = !!l.length;
-      // gom theo khách; nhóm có đơn gấp nhất lên trước
+      const urg = (o) => (o.status === "done" ? 9e15 : o.due.getTime());
+      if (!grp.checked) { rows.innerHTML = l.sort((a, b) => urg(a) - urg(b)).map(row).join(""); return; }
       const groups = {};
       l.forEach((o) => (groups[o.customer] = groups[o.customer] || []).push(o));
-      const urg = (o) => (o.status === "done" ? 9e15 : o.due.getTime());
       const names = Object.keys(groups).sort((a, b) => Math.min(...groups[a].map(urg)) - Math.min(...groups[b].map(urg)));
       rows.innerHTML = names.map((c) => {
         const g = groups[c].sort((a, b) => urg(a) - urg(b));
-        const total = g.reduce((s, o) => s + o.qty, 0);
-        return `<tr class="grp"><td colspan="${cols.length + 4}"><b>${esc(c)}</b>${g.length} đơn hàng · ${APP.short(total)}</td></tr>` + g.map((o) => {
-          const late = o.daysLeft < 0 && o.status !== "done";
-          return `<tr class="row" data-id="${o.id}">
-            <td class="c-don"><a class="ma" href="#order?id=${o.id}">${esc(APP.title(o))}</a>${o.quyCach ? `<span class="tag">${esc(o.quyCach)}</span>` : ""}
-              <span class="ct">Số chỉ thị ${esc(o.chiThi || "—")}</span>
-              <span class="at ${o.status === "late" || o.status === "risk" ? "late" : ""}">${APP.where(o)}</span></td>
-            <td class="n sl">${APP.short(o.qty)}<small>${esc(o.unit)}</small></td>
-            <td class="hg">${APP.date(o.due)}<small class="${late ? "neg" : ""}">${o.status === "done" ? "đã giao" : late ? "trễ " + -o.daysLeft + " ngày" : "còn " + o.daysLeft + " ngày"}</small></td>
-            ${cols.map((d) => cell(o, d)).join("")}
-            <td>${APP.badge(o.status === "late" ? "late" : o.status)}</td>
-          </tr>`;
-        }).join("");
+        return `<tr class="grp"><td colspan="${cols.length + 5}"><b>${esc(c)}</b>· ${g.length} lệnh · ${APP.short(g.reduce((s, o) => s + o.qty, 0))}</td></tr>` + g.map(row).join("");
       }).join("");
     }
     rows.onclick = (e) => { const tr = e.target.closest("tr.row"); if (tr && !e.target.closest("a")) location.href = "#order?id=" + tr.dataset.id; };
-    [q, st, ln].forEach((el) => el.addEventListener("input", render));
-    clear.onclick = () => { q.value = ""; st.value = ""; ln.value = ""; status = ""; chips(); render(); };
+    [q, cu, grp, cl].forEach((el) => el.addEventListener("input", render));
+    clear.onclick = () => { q.value = ""; cu.value = ""; extra = null; card = "open"; cl.checked = false; kpis(); render(); };
     exp.onclick = () => {
-      const csv = [["Khách hàng", "Mã đơn", "Quy cách", "Số chỉ thị", "Số lượng", "Đơn vị", "Hạn giao", ...cols.map((d) => d.name + " (đã làm)"), ...cols.map((d) => d.name + " (%)"), "Đang ở", "Cả đơn hàng (%)", "Tình trạng"].join(","),
-        ...list().map((o) => [o.customer, APP.title(o), o.quyCach, o.chiThi, o.qty, o.unit, APP.dateY(o.due),
+      const csv = [["Khách hàng", "Mã hàng", "Quy cách", "Số chỉ thị", "Mã lệnh", "Sản phẩm", "Số lượng", "Đơn vị", "Hạn giao", "Dự kiến xong", ...cols.map((d) => d.name + " (đã làm)"), ...cols.map((d) => d.name + " (%)"), "Đang ở", "Cả lệnh (%)", "Tình trạng"].join(","),
+        ...list().map((o) => [o.customer, APP.title(o), o.quyCach, o.chiThi, o.id, o.item, o.qty, o.unit, APP.dateY(o.due), o.eta ? APP.dateY(o.eta) : "",
           ...cols.map((d) => { const i = o.route.indexOf(d.id); return i < 0 ? "" : o.done[i]; }),
           ...cols.map((d) => { const i = o.route.indexOf(d.id); return i < 0 ? "" : Math.min(100, Math.round(o.done[i] / o.qty * 100)); }),
           o.preState ? "" : DB.dept(o.curDept).name, o.preState ? "" : o.overall, STATUS[o.status].label].map((x) => `"${String(x ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
-      a.download = "bang-tien-do.csv"; a.click();
-      APP.toast("Đã tải " + list().length + " đơn (mở bằng Excel)", "ok");
+      a.download = "toan-canh-don-hang.csv"; a.click();
+      APP.toast("Đã tải " + list().length + " lệnh (mở bằng Excel)", "ok");
     };
-    chips(); render();
+    kpis(); render();
   }
 
-}},"plan":{t:"L\u1eadp k\u1ebf ho\u1ea1ch \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .pick { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; }\n  .pick a { flex: none; text-decoration: none; border: 1px solid var(--rule); background: var(--card); border-radius: var(--r); padding: 12px 14px; min-width: 220px; position: relative; }\n  .pick a.on { border-color: var(--thread); box-shadow: 0 0 0 3px rgba(43,89,255,.12); }\n  .pick b { font-weight: 500; font-size: 13.5px; }\n  .pick small { display: block; color: var(--ink-3); font-size: 12.5px; }\n  .pick .me-flag { display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--thread); }\n  .est input { width: 84px; text-align: right; min-height: 40px; }\n  .est input.need { border-color: var(--thread); background: var(--thread-soft); }\n  .gantt { position: relative; height: 18px; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 30 - 1px), var(--rule-2) calc(100% / 30 - 1px) calc(100% / 30)); border-radius: 4px; min-width: 200px; }\n  .gantt b { position: absolute; top: 3px; bottom: 3px; border-radius: 3px; }\n  .gantt .due { position: absolute; top: -4px; bottom: -4px; border-left: 2px solid var(--red); }\n  .lock { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 16px 22px; border-top: 1px solid var(--rule); }\n  .route { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); }\n  .route i { color: var(--ink-3); font-style: normal; }\n  td .unitday { color: var(--ink-3); font-size: 12px; margin-left: 4px; }\n",html:"<div id=\"app\">\n  <div class=\"pick\" id=\"pick\"></div>\n  <section class=\"card mt\" id=\"sheet\"></section>\n</div>",run:function(){
+}},"plan":{t:"L\u1eadp k\u1ebf ho\u1ea1ch \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .pick { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; }\n  .pick a { flex: none; text-decoration: none; border: 1px solid var(--rule); background: var(--card); border-radius: var(--r); padding: 12px 14px; min-width: 220px; position: relative; }\n  .pick a.on { border-color: var(--thread); box-shadow: 0 0 0 3px rgba(91,130,255,.22); }\n  .pick b { font-weight: 500; font-size: 13.5px; }\n  .pick small { display: block; color: var(--ink-3); font-size: 12.5px; }\n  .pick .me-flag { display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--thread); }\n  .est input { width: 84px; text-align: right; min-height: 40px; }\n  .est input.need { border-color: var(--thread); background: var(--thread-soft); }\n  .gantt { position: relative; height: 18px; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 30 - 1px), var(--rule-2) calc(100% / 30 - 1px) calc(100% / 30)); border-radius: 4px; min-width: 200px; }\n  .gantt b { position: absolute; top: 3px; bottom: 3px; border-radius: 3px; }\n  .gantt .due { position: absolute; top: -4px; bottom: -4px; border-left: 2px solid var(--red); }\n  .lock { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 16px 22px; border-top: 1px solid var(--rule); }\n  .route { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); }\n  .route i { color: var(--ink-3); font-style: normal; }\n  td .unitday { color: var(--ink-3); font-size: 12px; margin-left: 4px; }\n",html:"<div id=\"app\">\n  <div class=\"pick\" id=\"pick\"></div>\n  <section class=\"card mt\" id=\"sheet\"></section>\n</div>",run:function(){
   const u = APP.shell({ title: "Lập kế hoạch", allow: APP.can.estimate });
   if (u) {
     const { ORDERS, TODAY, DAY } = DB;
@@ -1305,8 +1344,8 @@ document.querySelector(".toggle").onclick = (e) => {
     }
   }
 
-}},"settings":{t:"C\u00e0i \u0111\u1eb7t x\u01b0\u1edfng \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .seg { display: inline-flex; background: var(--paper-2); border-radius: 999px; padding: 3px; gap: 2px; margin-bottom: 16px; }\n  .seg button { border: 0; background: none; border-radius: 999px; padding: 0 16px; min-height: 36px; font: 500 14px var(--sans); color: var(--ink-2); cursor: pointer; }\n  .seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--rule); }\n  .lead-txt { color: var(--ink-2); font-size: 14.5px; margin: 0 0 16px; max-width: 70ch; }\n\n  /* kh\u00e2u */\n  .krow { display: grid; grid-template-columns: 44px minmax(0, 1.4fr) minmax(0, 1.1fr) 170px 150px 44px; gap: 12px; align-items: center; padding: 12px 22px; border-top: 1px solid var(--rule-2); }\n  .krow.hd { border-top: 1px solid var(--rule); background: #fafbfc; font-size: 12.5px; color: var(--ink-3); font-weight: 500; padding-top: 9px; padding-bottom: 9px; }\n  .krow.off > *:not(.tg-wrap) { opacity: .5; }\n  .kcode { position: relative; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 500; font-size: 12.5px; cursor: pointer; overflow: hidden; }\n  .kcode input { position: absolute; inset: 0; opacity: 0; cursor: pointer; min-height: 0; padding: 0; border: 0; }\n  .krow input[type=text], .krow input[type=number] { width: 100%; min-width: 0; }\n  .capw { position: relative; display: flex; }\n  .capw input { padding-right: 62px; text-align: right; }\n  .capw span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); font-size: 13px; pointer-events: none; }\n  .tg { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13.5px; color: var(--ink-2); user-select: none; min-height: 40px; }\n  .tg input { position: absolute; opacity: 0; width: 1px; height: 1px; }\n  .tg i { width: 36px; height: 22px; border-radius: 999px; background: #d6d9de; position: relative; transition: background .15s; flex: none; }\n  .tg i::after { content: \"\"; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }\n  .tg input:checked + i { background: var(--green); }\n  .tg input:checked + i::after { transform: translateX(14px); }\n  .tg input:focus-visible + i { outline: 2px solid var(--thread); outline-offset: 2px; }\n  .del { background: none; border: 0; color: var(--ink-3); cursor: pointer; width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center; }\n  .del:hover:not([disabled]) { color: var(--red); background: var(--red-soft); }\n  .del[disabled] { opacity: .3; cursor: not-allowed; }\n\n  /* d\u00f2ng h\u00e0ng */\n  .prow { padding: 18px 22px; border-top: 1px solid var(--rule-2); display: grid; grid-template-columns: minmax(0, 1fr) 140px 44px; gap: 12px 14px; align-items: end; }\n  .prow:first-of-type { border-top: 1px solid var(--rule); }\n  .prow label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--ink-2); font-weight: 500; }\n  .prow .flow { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }\n  .flow .lbl { font-size: 13px; color: var(--ink-3); margin-right: 4px; }\n  .step { display: inline-flex; align-items: center; gap: 2px; background: var(--paper); border: 1px solid var(--rule); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 13.5px; min-height: 36px; }\n  .step .d { width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; flex: none; }\n  .step b { font-weight: 500; margin-right: 4px; }\n  .step button { border: 0; background: none; width: 28px; height: 28px; border-radius: 999px; cursor: pointer; color: var(--ink-3); display: grid; place-items: center; font-size: 15px; line-height: 1; }\n  .step button:hover:not([disabled]) { background: var(--card); color: var(--ink); }\n  .step button[disabled] { opacity: .25; cursor: default; }\n  .flow .arr { color: #c3c6cb; }\n  .flow select { min-height: 36px; border-radius: 999px; padding: 0 12px; font-size: 13.5px; border-style: dashed; color: var(--ink-2); }\n  .used { grid-column: 1 / -1; font-size: 13px; color: var(--ink-3); margin-top: -4px; }\n  .row-act { padding: 14px 22px 18px; border-top: 1px solid var(--rule-2); }\n  .savebar { position: sticky; bottom: 0; z-index: 4; margin-top: 16px; display: flex; justify-content: flex-end; gap: 12px; align-items: center; padding: 12px 0; background: linear-gradient(rgba(245,246,248,0), var(--paper) 35%); }\n  .savebar span { color: var(--ink-2); font-size: 14px; }\n  @media (max-width: 960px) {\n    .krow { grid-template-columns: 44px 1fr 44px; }\n    .krow.hd { display: none; }\n    .krow .k-lead, .krow .k-cap, .krow .tg-wrap { grid-column: 2 / 3; }\n  }\n  @media (max-width: 860px) { .savebar { bottom: 64px; } }\n  @media (max-width: 560px) { .prow { grid-template-columns: 1fr 44px; } .prow .p-unit { grid-column: 1 / 2; } }\n",html:"<div id=\"app\">\n  <div class=\"seg\" role=\"tablist\"><button type=\"button\" class=\"on\" data-tab=\"k\" role=\"tab\">C\u00e1c kh\u00e2u s\u1ea3n xu\u1ea5t</button><button type=\"button\" data-tab=\"p\" role=\"tab\">D\u00f2ng h\u00e0ng v\u00e0 quy tr\u00ecnh</button></div>\n\n  <section id=\"tabK\">\n    <p class=\"lead-txt\">M\u1ed7i kh\u00e2u l\u00e0 m\u1ed9t ph\u00f2ng ho\u1eb7c m\u1ed9t t\u1ed5 trong x\u01b0\u1edfng. C\u00f4ng su\u1ea5t m\u1ed7i ng\u00e0y d\u00f9ng \u0111\u1ec3 g\u1ee3i \u00fd s\u1ed1 ng\u00e0y khi kh\u00e2u \u01b0\u1edbc t\u00ednh m\u1ed9t \u0111\u01a1n m\u1edbi.</p>\n    <div class=\"card\">\n      <div class=\"krow hd\"><span>M\u00e0u</span><span>T\u00ean kh\u00e2u</span><span>Tr\u01b0\u1edfng kh\u00e2u</span><span>C\u00f4ng su\u1ea5t m\u1ed7i ng\u00e0y</span><span>Tr\u1ea1ng th\u00e1i</span><span></span></div>\n      <div id=\"klist\"></div>\n      <div class=\"row-act\"><button class=\"btn ghost\" id=\"addD\" type=\"button\">+ Th\u00eam kh\u00e2u</button></div>\n    </div>\n  </section>\n\n  <section id=\"tabP\" hidden>\n    <p class=\"lead-txt\">M\u1ed7i d\u00f2ng h\u00e0ng c\u00f3 \u0111\u01a1n v\u1ecb t\u00ednh v\u00e0 quy tr\u00ecnh ri\u00eang: \u0111i qua nh\u1eefng kh\u00e2u n\u00e0o, theo th\u1ee9 t\u1ef1 n\u00e0o. Khi t\u1ea1o \u0111\u01a1n, ch\u1ecdn d\u00f2ng h\u00e0ng l\u00e0 \u0111\u01a1n t\u1ef1 \u0111i \u0111\u00fang c\u00e1c kh\u00e2u \u0111\u00f3. \u0110\u1ed5i quy tr\u00ecnh ch\u1ec9 \u00e1p d\u1ee5ng cho \u0111\u01a1n t\u1ea1o sau.</p>\n    <div class=\"card\">\n      <div id=\"plist\"></div>\n      <div class=\"row-act\"><button class=\"btn ghost\" id=\"addP\" type=\"button\">+ Th\u00eam d\u00f2ng h\u00e0ng</button></div>\n    </div>\n  </section>\n\n  <datalist id=\"units\"><option value=\"c\u00e1i\"><option value=\"b\u1ed9\"><option value=\"chi\u1ebfc\"><option value=\"\u0111\u00f4i\"><option value=\"kg\"><option value=\"m\u00e9t\"><option value=\"cu\u1ed9n\"><option value=\"th\u00f9ng\"></datalist>\n  <div class=\"savebar\"><span id=\"dirty\"></span><button class=\"btn ghost\" id=\"undo\" type=\"button\" hidden>B\u1ecf thay \u0111\u1ed5i</button><button class=\"btn thread\" id=\"save\" type=\"button\" disabled>L\u01b0u c\u00e0i \u0111\u1eb7t</button></div>\n</div>",run:function(){
-  const u = APP.shell({ title: "Cài đặt xưởng", allow: APP.can.settings });
+}},"settings":{t:"C\u00e0i \u0111\u1eb7t x\u01b0\u1edfng \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .seg { display: inline-flex; background: var(--paper-2); border-radius: 999px; padding: 3px; gap: 2px; margin-bottom: 16px; }\n  .seg button { border: 0; background: none; border-radius: 999px; padding: 0 16px; min-height: 36px; font: 500 14px var(--sans); color: var(--ink-2); cursor: pointer; }\n  .seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--rule); }\n  .lead-txt { color: var(--ink-2); font-size: 14.5px; margin: 0 0 16px; max-width: 70ch; }\n\n  /* kh\u00e2u */\n  .krow { display: grid; grid-template-columns: 44px minmax(0, 1.4fr) minmax(0, 1.1fr) 170px 150px 44px; gap: 12px; align-items: center; padding: 12px 22px; border-top: 1px solid var(--rule-2); }\n  .krow.hd { border-top: 1px solid var(--rule); background: var(--card-2); font-size: 12.5px; color: var(--ink-3); font-weight: 500; padding-top: 9px; padding-bottom: 9px; }\n  .krow.off > *:not(.tg-wrap) { opacity: .5; }\n  .kcode { position: relative; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 500; font-size: 12.5px; cursor: pointer; overflow: hidden; }\n  .kcode input { position: absolute; inset: 0; opacity: 0; cursor: pointer; min-height: 0; padding: 0; border: 0; }\n  .krow input[type=text], .krow input[type=number] { width: 100%; min-width: 0; }\n  .capw { position: relative; display: flex; }\n  .capw input { padding-right: 62px; text-align: right; }\n  .capw span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); font-size: 13px; pointer-events: none; }\n  .tg { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13.5px; color: var(--ink-2); user-select: none; min-height: 40px; }\n  .tg input { position: absolute; opacity: 0; width: 1px; height: 1px; }\n  .tg i { width: 36px; height: 22px; border-radius: 999px; background: #3a4047; position: relative; transition: background .15s; flex: none; }\n  .tg i::after { content: \"\"; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }\n  .tg input:checked + i { background: var(--green); }\n  .tg input:checked + i::after { transform: translateX(14px); }\n  .tg input:focus-visible + i { outline: 2px solid var(--thread); outline-offset: 2px; }\n  .del { background: none; border: 0; color: var(--ink-3); cursor: pointer; width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center; }\n  .del:hover:not([disabled]) { color: var(--red); background: var(--red-soft); }\n  .del[disabled] { opacity: .3; cursor: not-allowed; }\n\n  /* d\u00f2ng h\u00e0ng */\n  .prow { padding: 18px 22px; border-top: 1px solid var(--rule-2); display: grid; grid-template-columns: minmax(0, 1fr) 140px 44px; gap: 12px 14px; align-items: end; }\n  .prow:first-of-type { border-top: 1px solid var(--rule); }\n  .prow label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--ink-2); font-weight: 500; }\n  .prow .flow { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }\n  .flow .lbl { font-size: 13px; color: var(--ink-3); margin-right: 4px; }\n  .step { display: inline-flex; align-items: center; gap: 2px; background: var(--paper); border: 1px solid var(--rule); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 13.5px; min-height: 36px; }\n  .step .d { width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; flex: none; }\n  .step b { font-weight: 500; margin-right: 4px; }\n  .step button { border: 0; background: none; width: 28px; height: 28px; border-radius: 999px; cursor: pointer; color: var(--ink-3); display: grid; place-items: center; font-size: 15px; line-height: 1; }\n  .step button:hover:not([disabled]) { background: var(--card); color: var(--ink); }\n  .step button[disabled] { opacity: .25; cursor: default; }\n  .flow .arr { color: #4a5057; }\n  .flow select { min-height: 36px; border-radius: 999px; padding: 0 12px; font-size: 13.5px; border-style: dashed; color: var(--ink-2); }\n  .used { grid-column: 1 / -1; font-size: 13px; color: var(--ink-3); margin-top: -4px; }\n  .row-act { padding: 14px 22px 18px; border-top: 1px solid var(--rule-2); }\n  .savebar { position: sticky; bottom: 0; z-index: 4; margin-top: 16px; display: flex; justify-content: flex-end; gap: 12px; align-items: center; padding: 12px 0; background: linear-gradient(rgba(21,23,26,0), var(--paper) 35%); }\n  .savebar span { color: var(--ink-2); font-size: 14px; }\n  @media (max-width: 960px) {\n    .krow { grid-template-columns: 44px 1fr 44px; }\n    .krow.hd { display: none; }\n    .krow .k-lead, .krow .k-cap, .krow .tg-wrap { grid-column: 2 / 3; }\n  }\n  @media (max-width: 860px) { .savebar { bottom: 64px; } }\n  @media (max-width: 560px) { .prow { grid-template-columns: 1fr 44px; } .prow .p-unit { grid-column: 1 / 2; } }\n",html:"<div id=\"app\">\n  <div class=\"seg\" role=\"tablist\"><button type=\"button\" class=\"on\" data-tab=\"k\" role=\"tab\">C\u00e1c kh\u00e2u s\u1ea3n xu\u1ea5t</button><button type=\"button\" data-tab=\"p\" role=\"tab\">D\u00f2ng h\u00e0ng v\u00e0 quy tr\u00ecnh</button></div>\n\n  <section id=\"tabK\">\n    <p class=\"lead-txt\">M\u1ed7i kh\u00e2u l\u00e0 m\u1ed9t ph\u00f2ng ho\u1eb7c m\u1ed9t t\u1ed5 trong x\u01b0\u1edfng. C\u00f4ng su\u1ea5t m\u1ed7i ng\u00e0y d\u00f9ng \u0111\u1ec3 g\u1ee3i \u00fd s\u1ed1 ng\u00e0y khi kh\u00e2u \u01b0\u1edbc t\u00ednh m\u1ed9t \u0111\u01a1n m\u1edbi.</p>\n    <div class=\"card\">\n      <div class=\"krow hd\"><span>M\u00e0u</span><span>T\u00ean kh\u00e2u</span><span>Tr\u01b0\u1edfng kh\u00e2u</span><span>C\u00f4ng su\u1ea5t m\u1ed7i ng\u00e0y</span><span>Tr\u1ea1ng th\u00e1i</span><span></span></div>\n      <div id=\"klist\"></div>\n      <div class=\"row-act\"><button class=\"btn ghost\" id=\"addD\" type=\"button\">+ Th\u00eam kh\u00e2u</button></div>\n    </div>\n  </section>\n\n  <section id=\"tabP\" hidden>\n    <p class=\"lead-txt\">M\u1ed7i d\u00f2ng h\u00e0ng c\u00f3 \u0111\u01a1n v\u1ecb t\u00ednh v\u00e0 quy tr\u00ecnh ri\u00eang: \u0111i qua nh\u1eefng kh\u00e2u n\u00e0o, theo th\u1ee9 t\u1ef1 n\u00e0o. Khi t\u1ea1o \u0111\u01a1n, ch\u1ecdn d\u00f2ng h\u00e0ng l\u00e0 \u0111\u01a1n t\u1ef1 \u0111i \u0111\u00fang c\u00e1c kh\u00e2u \u0111\u00f3. \u0110\u1ed5i quy tr\u00ecnh ch\u1ec9 \u00e1p d\u1ee5ng cho \u0111\u01a1n t\u1ea1o sau.</p>\n    <div class=\"card\">\n      <div id=\"plist\"></div>\n      <div class=\"row-act\"><button class=\"btn ghost\" id=\"addP\" type=\"button\">+ Th\u00eam d\u00f2ng h\u00e0ng</button></div>\n    </div>\n  </section>\n\n  <datalist id=\"units\"><option value=\"c\u00e1i\"><option value=\"b\u1ed9\"><option value=\"chi\u1ebfc\"><option value=\"\u0111\u00f4i\"><option value=\"kg\"><option value=\"m\u00e9t\"><option value=\"cu\u1ed9n\"><option value=\"th\u00f9ng\"></datalist>\n  <div class=\"savebar\"><span id=\"dirty\"></span><button class=\"btn ghost\" id=\"undo\" type=\"button\" hidden>B\u1ecf thay \u0111\u1ed5i</button><button class=\"btn thread\" id=\"save\" type=\"button\" disabled>L\u01b0u c\u00e0i \u0111\u1eb7t</button></div>\n</div>",run:function(){
+  const u = APP.shell({ title: "Cài đặt", allow: APP.can.settings });
   if (u) {
     const COLORS = ["#2B59FF", "#0E9F6E", "#D97706", "#7C3AED", "#DB2777", "#0891B2", "#65A30D", "#475569"];
     let depts, prods, changed = false;

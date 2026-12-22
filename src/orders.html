@@ -3,158 +3,216 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bảng tiến độ · Sổ Tiến Độ</title>
+<title>Toàn cảnh đơn hàng · Sổ Tiến Độ</title>
 <link rel="stylesheet" href="assets/app.css">
 <style>
+  .lead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: -4px 0 16px; color: var(--ink-2); font-size: 14.5px; }
+  .lead .pill { background: var(--green-soft); color: var(--green); border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 500; }
+  .lead a { color: var(--thread); text-decoration: none; font-size: 13.5px; font-weight: 500; }
+  .lead a:hover { text-decoration: underline; }
+
+  .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kc { text-align: left; background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); padding: 14px 18px 16px; cursor: pointer; color: var(--ink-2); font: 500 13.5px var(--sans); transition: border-color .12s, background .12s; }
+  .kc:hover { border-color: #454b52; }
+  .kc.on { border-color: var(--ink); background: var(--card-2); }
+  .kc b { display: block; font-size: 30px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; margin-top: 8px; color: var(--ink); }
+  .kc.k-running b { color: var(--teal); } .kc.k-risk b { color: var(--amber); } .kc.k-late b { color: var(--red); } .kc.k-done b { color: var(--green); }
+  .kc.zero b { color: #4a5057; }
+
+  .bar-f { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 14px 18px; }
+  .bar-f input[type=search] { flex: 1; min-width: 220px; }
+  .bar-f select { min-width: 150px; }
+  .ck { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink-2); cursor: pointer; min-height: 40px; user-select: none; }
+  .ck input { width: 16px; height: 16px; min-height: 0; padding: 0; accent-color: var(--thread); }
+  .bar-f .btn { margin-left: auto; min-height: 36px; font-size: 13px; padding: 0 14px; }
+  .xf { display: inline-flex; align-items: center; gap: 6px; background: var(--thread-soft); color: var(--thread); border: 0; border-radius: 999px; padding: 0 6px 0 12px; min-height: 32px; font: 500 13px var(--sans); cursor: pointer; }
+  .xf .ic { width: 15px; height: 15px; }
+
   .board-wrap { overflow-x: auto; border-top: 1px solid var(--rule); }
-  table.board { border-collapse: separate; border-spacing: 0; min-width: 980px; }
-  .board th { position: sticky; top: 0; z-index: 2; background: #fafbfc; border-top: 0; padding: 10px 12px; font-size: 12.5px; }
-  .board th.k { text-align: left; min-width: 96px; white-space: nowrap; }
-  .board th.k i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
-  .board td { padding: 12px; border-bottom: 1px solid var(--rule-2); vertical-align: middle; background: var(--card); }
-  .board .c-don { position: sticky; left: 0; z-index: 1; min-width: 220px; max-width: 250px; border-right: 1px solid var(--rule-2); padding-left: 22px; }
-  .board th.c-don { z-index: 3; background: #fafbfc; }
-  .board .ma { font-weight: 600; font-size: 14.5px; color: var(--ink); text-decoration: none; letter-spacing: -0.005em; }
+  table.board { border-collapse: separate; border-spacing: 0; min-width: 1040px; width: 100%; }
+  .board th { position: sticky; top: 0; z-index: 2; background: var(--card-2); border-top: 0; padding: 10px 10px; font-size: 12.5px; color: var(--ink-3); }
+  .board th.k { min-width: 92px; }
+  .board td { padding: 13px 10px; border-bottom: 1px solid var(--rule-2); vertical-align: middle; background: var(--card); }
+  .board .c-don { position: sticky; left: 0; z-index: 1; min-width: 236px; max-width: 260px; padding-left: 18px; border-right: 1px solid var(--rule-2); }
+  .board th.c-don { z-index: 3; background: var(--card-2); }
+  .board .ma { font-weight: 600; font-size: 15px; color: var(--ink); text-decoration: none; }
   .board .ma:hover { color: var(--thread); }
-  .tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 6px; background: var(--paper-2); color: var(--ink-2); font-size: 12px; font-weight: 500; line-height: 20px; vertical-align: 1px; }
-  .board .ct { display: block; font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
-  .board .at { display: block; font-size: 13px; color: var(--thread); margin-top: 2px; }
-  .board .at.late { color: var(--red); }
-  .board .sl { font-weight: 500; white-space: nowrap; }
-  .board .sl small, .board .hg small { display: block; color: var(--ink-3); font-weight: 400; font-size: 12px; }
-  .board .hg { white-space: nowrap; font-weight: 500; }
-  .board .hg small.neg { color: var(--red); }
-  /* ô khâu */
-  .cell { min-width: 96px; }
-  .ctop b { white-space: nowrap; }
+  .tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 5px; background: var(--paper-2); color: var(--ink-2); font-size: 11.5px; font-weight: 600; line-height: 19px; vertical-align: 2px; }
+  .board .ct { display: block; font-size: 12px; color: var(--ink-3); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .board .at { display: block; font-size: 12.5px; color: var(--green); margin-top: 2px; }
+  .board .at.risk { color: var(--amber); } .board .at.late { color: var(--red); } .board .at.wait { color: var(--ink-3); }
+  .board .it { display: block; font-size: 12px; color: var(--ink-3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .board .sl, .board .hg, .board .eta { white-space: nowrap; font-weight: 500; }
+  .board .sl { text-align: right; }
+  .board .sl small, .board .hg small, .board .eta small { display: block; color: var(--ink-3); font-weight: 400; font-size: 12px; }
+  .board .hg small.soon { color: var(--amber); } .board .hg small.neg { color: var(--red); }
+  .board .eta.over { color: var(--red); }
   .cell .ctop { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }
-  .cell .ctop b { font-weight: 600; }
-  .cell .ctop span { color: var(--ink-3); font-size: 12.5px; }
-  .cell .bar { margin-top: 7px; height: 5px; }
-  .cell .bar > b { background: var(--thread); }
+  .cell .ctop b { font-weight: 600; white-space: nowrap; }
+  .cell .ctop span { color: var(--ink-3); font-size: 12px; }
+  .cell .bar { margin-top: 8px; height: 4px; background: #2f3439; }
   td.cell.ok .ctop b { color: var(--green); }
   td.cell.ok .bar > b { background: var(--green); }
-  td.cell.late { background: #fdf3f2; }
-  td.cell.late .bar > b { background: var(--red); }
   td.cell.late .ctop b { color: var(--red); }
+  td.cell.late .bar > b { background: var(--red); }
   td.cell.zero .ctop b, td.cell.zero .ctop span { color: var(--ink-3); font-weight: 400; }
-  td.cell.na { color: #c3c6cb; font-size: 12.5px; text-align: center; background: repeating-linear-gradient(135deg, transparent 0 6px, #f6f7f9 6px 7px), var(--card); }
+  td.cell.na { color: #4a5057; text-align: center; font-size: 12.5px; }
   td.cell.wait { color: var(--ink-3); font-size: 12.5px; }
-  .board tr.grp td { background: var(--paper); padding: 9px 22px; font-size: 13px; color: var(--ink-2); border-bottom: 1px solid var(--rule); position: sticky; left: 0; }
-  .board tr.grp b { color: var(--ink); font-weight: 600; text-transform: uppercase; letter-spacing: .02em; margin-right: 6px; }
+  .board tr.grp td { background: var(--paper); padding: 10px 20px; font-size: 12.5px; color: var(--ink-3); border-bottom: 1px solid var(--rule-2); position: sticky; left: 0; }
+  .board tr.grp b { color: var(--ink); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; margin-right: 6px; font-size: 12.5px; }
   .board tr.row { cursor: pointer; }
-  .board tr.row:hover td { background: #fafbfc; }
-  .board tr.row:hover td.cell.late { background: #fbeceb; }
-  .legend { display: flex; gap: 16px; flex-wrap: wrap; padding: 0 22px 14px; font-size: 12.5px; color: var(--ink-3); }
-  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
-  .legend .l1::before { background: var(--green); } .legend .l2::before { background: var(--thread); } .legend .l3::before { background: #f6d5d2; }
+  .board tr.row:hover td { background: var(--card-2); }
+  .st-pill { display: inline-block; padding: 3px 10px; border-radius: 6px; font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; padding: 12px 20px; font-size: 12.5px; color: var(--ink-3); border-top: 1px solid var(--rule-2); }
+  .legend span::before { content: ""; display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; }
+  .legend .l1::before { background: var(--green); } .legend .l2::before { background: var(--thread); } .legend .l3::before { background: var(--red); }
+  body .page { max-width: none; padding-left: 28px; padding-right: 28px; }
+  @media (max-width: 860px) { body .page { padding-left: 14px; padding-right: 14px; } }
+  @media (max-width: 1180px) { .kpis { grid-template-columns: repeat(5, minmax(120px, 1fr)); overflow-x: auto; } }
   @media (max-width: 860px) {
-    .board .c-don { min-width: 190px; max-width: 200px; padding-left: 14px; }
+    .kpis { display: flex; overflow-x: auto; gap: 8px; margin: 0 -14px 14px; padding: 0 14px; scrollbar-width: none; }
+    .kc { flex: 0 0 118px; padding: 12px 14px; }
+    .kc b { font-size: 26px; }
+    .bar-f { padding: 12px 14px; }
+    .bar-f .btn { margin-left: 0; }
+    .board .c-don { min-width: 200px; max-width: 210px; padding-left: 14px; }
     .board tr.grp td { padding-left: 14px; }
   }
 </style>
 </head>
 <body>
 <div id="app">
+  <div class="lead"><span>Lệnh đang ở công đoạn nào, đã xong bao nhiêu, có kịp hạn giao không</span><span class="pill" id="month"></span><a id="today" href="dashboard.html">Hôm nay của xưởng →</a></div>
+  <div class="kpis" id="kpis"></div>
   <section class="card">
-    <div class="filters">
-      <label class="f" style="flex:1;min-width:200px">Tìm mã đơn, khách, số chỉ thị<input id="q" type="search" placeholder="VD: SMLPS-052V, Sao Mai, 2026120902"></label>
-      <label class="f">Dòng hàng<select id="ln"><option value="">Tất cả dòng hàng</option></select></label>
-      <label class="f">Đang ở khâu<select id="st"><option value="">Tất cả khâu</option></select></label>
-      <button class="btn ghost" id="exp" type="button">Tải file Excel</button>
+    <div class="bar-f">
+      <input id="q" type="search" placeholder="Tìm lệnh, mã hàng, màu, khách…" aria-label="Tìm lệnh">
+      <select id="cu" aria-label="Lọc theo khách"><option value="">Mọi khách</option></select>
+      <label class="ck"><input type="checkbox" id="grp" checked>Gộp theo khách</label>
+      <label class="ck"><input type="checkbox" id="cl">Gồm lệnh đã đóng 7 ngày</label>
+      <span id="xf"></span>
+      <button class="btn ghost" id="exp" type="button">Tải Excel</button>
     </div>
-    <div class="filters" style="padding-top:0"><div class="chips" id="chips"></div></div>
-    <div class="legend"><span class="l1">Khâu đã xong</span><span class="l2">Đang làm đúng kế hoạch</span><span class="l3">Chậm kế hoạch hoặc đơn đã trễ</span><span>Ô gạch chéo: đơn không đi qua khâu này</span></div>
     <div class="board-wrap"><table class="board"><thead id="head"></thead><tbody id="rows"></tbody></table></div>
-    <div class="empty" id="none" hidden>Không có đơn nào khớp bộ lọc. <button class="btn ghost" id="clear" type="button">Bỏ lọc</button></div>
+    <div class="empty" id="none" hidden>Không có lệnh nào khớp bộ lọc. <button class="btn ghost" id="clear" type="button">Bỏ lọc</button></div>
+    <div class="legend"><span class="l1">Công đoạn đã xong</span><span class="l2">Đang làm</span><span class="l3">Lệnh trễ hoặc nguy cơ trễ: công đoạn đang chậm</span><span>— : lệnh không đi qua công đoạn này</span></div>
   </section>
 </div>
 <script src="assets/data.js"></script>
 <script src="assets/app.js"></script>
 <script>
   const me = APP.user();
-  const u = APP.shell({ title: "Bảng tiến độ đơn hàng", actions: me && APP.can.editOrder(me) ? `<a class="btn thread" href="order-new.html">${APP.icon("plus")}<span>Tạo đơn</span></a>` : "" });
+  const u = APP.shell({ title: "Toàn cảnh đơn hàng", actions: me && APP.can.editOrder(me) ? `<a class="btn thread" href="order-new.html">${APP.icon("plus")}<span>Tạo lệnh</span></a>` : "" });
   if (u) {
-    const { ORDERS, DEPTS, PRODUCTS, STATUS } = DB;
-    const cols = DEPTS.filter((d) => d.active !== false || ORDERS.some((o) => o.route.includes(d.id)));
-    cols.forEach((d) => st.insertAdjacentHTML("beforeend", `<option value="${d.id}">${d.code} · ${APP.esc(d.name)}</option>`));
-    PRODUCTS.forEach((p) => ln.insertAdjacentHTML("beforeend", `<option value="${p.id}">${APP.esc(p.name)}</option>`));
-    if (APP.qs("k")) st.value = APP.qs("k");
-    let status = APP.qs("status") || "";
-    const keys = ["", "late", "risk", "running", "confirming", "estimating", "new", "done"];
-    const active = (o) => ["running", "risk", "late"].includes(o.status);
+    const { ORDERS, DEPTS, STATUS, TODAY, DAY } = DB;
     const esc = APP.esc;
+    const cols = DEPTS.filter((d) => d.active !== false || ORDERS.some((o) => o.route.includes(d.id)));
+    if (u.role === "dept") document.getElementById("today").hidden = true;
 
-    head.innerHTML = `<tr><th class="c-don">Đơn hàng</th><th class="n">Số lượng</th><th>Hạn giao</th>${cols.map((d) => `<th class="k"><i style="background:${d.color}"></i>${esc(d.name)}</th>`).join("")}<th>Tình trạng</th></tr>`;
+    // sản lượng công đoạn cuối (xuất hàng) trong tháng này
+    const shipped = ORDERS.reduce((s, o) => s + (o.daily[o.route[o.route.length - 1]] || []).filter((x) => x.date.getMonth() === TODAY.getMonth() && x.date.getFullYear() === TODAY.getFullYear()).reduce((a, x) => a + x.actual, 0), 0);
+    month.textContent = "Xuất tháng này: " + APP.short(shipped);
 
-    function chips() {
-      document.getElementById("chips").innerHTML = keys.map((k) => {
-        const n = k ? ORDERS.filter((o) => o.status === k).length : ORDERS.length;
-        if (k && !n) return "";
-        return `<button class="chip ${status === k ? "on" : ""}" data-k="${k}">${k ? STATUS[k].label : "Tất cả"} · ${n}</button>`;
+    [...new Set(ORDERS.map((o) => o.customer))].sort((a, b) => a.localeCompare(b, "vi")).forEach((c) => cu.insertAdjacentHTML("beforeend", `<option>${esc(c)}</option>`));
+
+    // lệnh đã xong trong 7 ngày qua
+    const recentDone = (o) => o.status === "done" && o.doneAt && (TODAY - o.doneAt) / DAY <= 7;
+    const CARDS = [
+      ["open", "Đang chạy", (o) => o.status !== "done"],
+      ["running", "Kịp hạn", (o) => o.status === "running"],
+      ["risk", "Nguy cơ trễ", (o) => o.status === "risk"],
+      ["late", "Đã trễ hạn", (o) => o.status === "late"],
+      ["done", "Xong", recentDone],
+    ];
+    // bộ lọc phụ từ link khác: ?status=estimating, ?k=3
+    let card = "open", extra = null;
+    const qsSt = APP.qs("status"), qsK = APP.qs("k");
+    if (qsSt && CARDS.some((c) => c[0] === qsSt)) card = qsSt;
+    else if (qsSt && STATUS[qsSt]) extra = { label: STATUS[qsSt].label, test: (o) => o.status === qsSt };
+    if (qsK) extra = { label: "Đang ở " + DB.dept(qsK).name, test: (o) => o.curDept == qsK && !o.preState && o.status !== "done" };
+    if (extra) card = "all";
+
+    function kpis() {
+      document.getElementById("kpis").innerHTML = CARDS.map(([k, t, f]) => {
+        const n = ORDERS.filter(f).length;
+        return `<button class="kc k-${k} ${card === k ? "on" : ""} ${n ? "" : "zero"}" data-k="${k}" type="button">${t}<b>${n}</b></button>`;
       }).join("");
+      document.getElementById("xf").innerHTML = extra ? `<button class="xf" id="xfx" type="button">${esc(extra.label)}${APP.icon("x")}</button>` : "";
+      if (extra) document.getElementById("xfx").onclick = () => { extra = null; card = "open"; kpis(); render(); };
     }
-    document.getElementById("chips").onclick = (e) => { const b = e.target.closest(".chip"); if (!b) return; status = b.dataset.k; chips(); render(); };
+    document.getElementById("kpis").onclick = (e) => { const b = e.target.closest(".kc"); if (!b) return; card = b.dataset.k; extra = null; kpis(); render(); };
 
     function list() {
       const t = q.value.trim().toLowerCase();
-      return ORDERS.filter((o) => (!status || o.status === status)
+      const cf = CARDS.find((c) => c[0] === card);
+      return ORDERS.filter((o) => (extra ? extra.test(o) : cf[2](o) || (card === "open" && cl.checked && recentDone(o)))
         && (!t || [o.id, o.ma, o.customer, o.item, o.chiThi, o.quyCach].join(" ").toLowerCase().includes(t))
-        && (!ln.value || o.line === ln.value)
-        && (!st.value || (o.curDept == st.value && active(o))));
+        && (!cu.value || o.customer === cu.value));
     }
+
+    head.innerHTML = `<tr><th class="c-don">Lệnh · sản phẩm · màu</th><th class="n">Số lượng</th><th>Hạn giao</th><th>Dự kiến xong</th>${cols.map((d) => `<th class="k">${esc(d.name)}</th>`).join("")}<th>Tình trạng</th></tr>`;
 
     function cell(o, d) {
       const i = o.route.indexOf(d.id);
-      if (i < 0) return `<td class="cell na" title="Đơn này không đi qua ${esc(d.name)}">—</td>`;
+      if (i < 0) return `<td class="cell na" title="Lệnh này không đi qua ${esc(d.name)}">—</td>`;
       if (o.preState) return `<td class="cell wait">Chưa bắt đầu</td>`;
       const v = o.done[i], p = Math.min(100, Math.round((v / o.qty) * 100));
-      const behind = p < 100 && (o.status === "late" || (o.pct[i] != null && o.pct[i] < 90) || (o.status === "risk" && i >= o.stage - 1));
+      const behind = p < 100 && v > 0 && (o.status === "late" || (o.status === "risk" && o.pct[i] != null && o.pct[i] < 90));
       const cls = p >= 100 ? "ok" : behind ? "late" : v === 0 ? "zero" : "";
       return `<td class="cell ${cls}" title="${esc(d.name)}: ${APP.fmt(v)} / ${APP.fmt(o.qty)} ${esc(o.unit)}${o.pct[i] != null ? ` · đạt ${o.pct[i]}% kế hoạch` : ""}">
         <div class="ctop"><b>${p >= 100 ? "✓" : APP.short(v)}</b><span>${p}%</span></div><div class="bar"><b style="width:${p}%"></b></div></td>`;
+    }
+    const pill = (st) => `<span class="st-pill t-${STATUS[st].tone}">${STATUS[st].label}</span>`;
+    const code = (o) => `CT${o.chiThi || "—"}${o.quyCach ? "-" + o.quyCach.split(/\s+/)[0] : ""} · ${o.id}`;
+
+    function row(o) {
+      const done = o.status === "done";
+      const dl = o.daysLeft;
+      const hgTxt = done ? "đã xuất đủ" : dl < 0 ? `trễ ${-dl} ngày` : `còn ${dl} ngày`;
+      const hgCls = done ? "" : dl < 0 ? "neg" : dl <= 2 ? "soon" : "";
+      const over = o.eta && !done && o.eta > o.due;
+      const atCls = o.preState ? "wait" : o.status === "late" ? "late" : o.status === "risk" ? "risk" : "";
+      return `<tr class="row" data-id="${o.id}">
+        <td class="c-don"><a class="ma" href="order.html?id=${o.id}">${esc(APP.title(o))}</a>${o.quyCach ? `<span class="tag">${esc(o.quyCach)}</span>` : ""}
+          <span class="ct">${esc(code(o))}</span>
+          <span class="at ${atCls}">${APP.where(o)}</span>
+          <span class="it">${esc(o.item)}</span></td>
+        <td class="sl">${APP.short(o.qty)}<small>${esc(o.unit)}</small></td>
+        <td class="hg">${APP.date(o.due)}<small class="${hgCls}">${hgTxt}</small></td>
+        <td class="eta ${over ? "over" : ""}">${o.eta ? APP.date(o.eta) : "—"}<small>${o.preState ? "chờ kế hoạch" : done ? "đã xong" : over ? "sau hạn " + Math.round((o.eta - o.due) / DAY) + " ngày" : "theo tốc độ hiện tại"}</small></td>
+        ${cols.map((d) => cell(o, d)).join("")}
+        <td>${pill(o.status)}</td>
+      </tr>`;
     }
 
     function render() {
       const l = list();
       none.hidden = !!l.length;
-      // gom theo khách; nhóm có đơn gấp nhất lên trước
+      const urg = (o) => (o.status === "done" ? 9e15 : o.due.getTime());
+      if (!grp.checked) { rows.innerHTML = l.sort((a, b) => urg(a) - urg(b)).map(row).join(""); return; }
       const groups = {};
       l.forEach((o) => (groups[o.customer] = groups[o.customer] || []).push(o));
-      const urg = (o) => (o.status === "done" ? 9e15 : o.due.getTime());
       const names = Object.keys(groups).sort((a, b) => Math.min(...groups[a].map(urg)) - Math.min(...groups[b].map(urg)));
       rows.innerHTML = names.map((c) => {
         const g = groups[c].sort((a, b) => urg(a) - urg(b));
-        const total = g.reduce((s, o) => s + o.qty, 0);
-        return `<tr class="grp"><td colspan="${cols.length + 4}"><b>${esc(c)}</b>${g.length} đơn hàng · ${APP.short(total)}</td></tr>` + g.map((o) => {
-          const late = o.daysLeft < 0 && o.status !== "done";
-          return `<tr class="row" data-id="${o.id}">
-            <td class="c-don"><a class="ma" href="order.html?id=${o.id}">${esc(APP.title(o))}</a>${o.quyCach ? `<span class="tag">${esc(o.quyCach)}</span>` : ""}
-              <span class="ct">Số chỉ thị ${esc(o.chiThi || "—")}</span>
-              <span class="at ${o.status === "late" || o.status === "risk" ? "late" : ""}">${APP.where(o)}</span></td>
-            <td class="n sl">${APP.short(o.qty)}<small>${esc(o.unit)}</small></td>
-            <td class="hg">${APP.date(o.due)}<small class="${late ? "neg" : ""}">${o.status === "done" ? "đã giao" : late ? "trễ " + -o.daysLeft + " ngày" : "còn " + o.daysLeft + " ngày"}</small></td>
-            ${cols.map((d) => cell(o, d)).join("")}
-            <td>${APP.badge(o.status === "late" ? "late" : o.status)}</td>
-          </tr>`;
-        }).join("");
+        return `<tr class="grp"><td colspan="${cols.length + 5}"><b>${esc(c)}</b>· ${g.length} lệnh · ${APP.short(g.reduce((s, o) => s + o.qty, 0))}</td></tr>` + g.map(row).join("");
       }).join("");
     }
     rows.onclick = (e) => { const tr = e.target.closest("tr.row"); if (tr && !e.target.closest("a")) location.href = "order.html?id=" + tr.dataset.id; };
-    [q, st, ln].forEach((el) => el.addEventListener("input", render));
-    clear.onclick = () => { q.value = ""; st.value = ""; ln.value = ""; status = ""; chips(); render(); };
+    [q, cu, grp, cl].forEach((el) => el.addEventListener("input", render));
+    clear.onclick = () => { q.value = ""; cu.value = ""; extra = null; card = "open"; cl.checked = false; kpis(); render(); };
     exp.onclick = () => {
-      const csv = [["Khách hàng", "Mã đơn", "Quy cách", "Số chỉ thị", "Số lượng", "Đơn vị", "Hạn giao", ...cols.map((d) => d.name + " (đã làm)"), ...cols.map((d) => d.name + " (%)"), "Đang ở", "Cả đơn hàng (%)", "Tình trạng"].join(","),
-        ...list().map((o) => [o.customer, APP.title(o), o.quyCach, o.chiThi, o.qty, o.unit, APP.dateY(o.due),
+      const csv = [["Khách hàng", "Mã hàng", "Quy cách", "Số chỉ thị", "Mã lệnh", "Sản phẩm", "Số lượng", "Đơn vị", "Hạn giao", "Dự kiến xong", ...cols.map((d) => d.name + " (đã làm)"), ...cols.map((d) => d.name + " (%)"), "Đang ở", "Cả lệnh (%)", "Tình trạng"].join(","),
+        ...list().map((o) => [o.customer, APP.title(o), o.quyCach, o.chiThi, o.id, o.item, o.qty, o.unit, APP.dateY(o.due), o.eta ? APP.dateY(o.eta) : "",
           ...cols.map((d) => { const i = o.route.indexOf(d.id); return i < 0 ? "" : o.done[i]; }),
           ...cols.map((d) => { const i = o.route.indexOf(d.id); return i < 0 ? "" : Math.min(100, Math.round(o.done[i] / o.qty * 100)); }),
           o.preState ? "" : DB.dept(o.curDept).name, o.preState ? "" : o.overall, STATUS[o.status].label].map((x) => `"${String(x ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
-      a.download = "bang-tien-do.csv"; a.click();
-      APP.toast("Đã tải " + list().length + " đơn (mở bằng Excel)", "ok");
+      a.download = "toan-canh-don-hang.csv"; a.click();
+      APP.toast("Đã tải " + list().length + " lệnh (mở bằng Excel)", "ok");
     };
-    chips(); render();
+    kpis(); render();
   }
 </script>
 </body>

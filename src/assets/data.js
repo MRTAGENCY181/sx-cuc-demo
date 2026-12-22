@@ -4,7 +4,7 @@
 (function () {
   const TODAY = new Date(2026, 11, 22); // 22/12/2026 — ngày cố định của bản demo
   const DAY = 86400000;
-  const KEY = "sx_db_v4";
+  const KEY = "sx_db_v5";
   const d = (off) => new Date(TODAY.getTime() + off * DAY);
   const sum = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
   const same = (a, b) => a.toDateString() === b.toDateString();
@@ -20,13 +20,13 @@
 
   const COLORS = ["#2B59FF", "#0E9F6E", "#D97706", "#7C3AED", "#DB2777", "#0891B2", "#65A30D", "#475569"];
 
-  // 5 khâu theo cách xưởng đang theo dõi: tạo phôi → định hình → lựa → laser → giao hàng
+  // 5 khâu theo cách xưởng đang theo dõi: tạo phôi → định hình → lựa → laser → xuất hàng
   const SEED_DEPTS = [
     { id: 1, code: "K1", name: "Tạo phôi", lead: "Trần Văn Hùng", cap: 150000 },
     { id: 2, code: "K2", name: "Định hình", lead: "Lê Thị Mai", cap: 120000 },
     { id: 3, code: "K3", name: "Lựa hàng", lead: "Phạm Quốc Bảo", cap: 180000 },
     { id: 4, code: "K4", name: "Laser", lead: "Nguyễn Thu Hà", cap: 60000 },
-    { id: 5, code: "K5", name: "Giao hàng", lead: "Đỗ Minh Khang", cap: 300000 },
+    { id: 5, code: "K5", name: "Xuất hàng", lead: "Đỗ Minh Khang", cap: 300000 },
   ].map((x, i) => ({ ...x, color: COLORS[i], active: true }));
 
   // Dòng hàng: tên, đơn vị tính, quy trình (các khâu theo thứ tự). Hàng không khắc thì bỏ qua Laser.
@@ -42,10 +42,10 @@
     new: { label: "Mới tạo", tone: "ink" },
     estimating: { label: "Chờ ước tính", tone: "brass" },
     confirming: { label: "Chờ chốt", tone: "brass" },
-    running: { label: "Đang sản xuất", tone: "teal" },
-    risk: { label: "Có nguy cơ trễ", tone: "amber" },
+    running: { label: "Kịp hạn", tone: "teal" },
+    risk: { label: "Nguy cơ trễ", tone: "amber" },
     late: { label: "Đã trễ hạn", tone: "red" },
-    done: { label: "Hoàn thành", tone: "green" },
+    done: { label: "Xong", tone: "green" },
   };
 
   const ROLES = { admin: "Quản trị viên", manager: "Quản lý sản xuất", marketing: "Marketing", dept: "Phòng sản xuất" };
@@ -59,8 +59,8 @@
     ["Sao Mai Garment", "P1", "SMLPS-015V", "BK 20L", "Cúc nhựa 4 lỗ 20L, đen", 900000, -10, 6, null, 0.85],
     ["Sao Mai Garment", "P1", "SMLPS-015V", "NV 20L", "Cúc nhựa 4 lỗ 20L, xanh navy", 700000, -10, 6, null],
     ["Hạ Long Fashion", "P3", "HLMTL-008", "AB 20L", "Cúc kim loại 20L, đồng cổ", 300000, -12, 4, null],
-    ["Hạ Long Fashion", "P4", "HLSNP-011", "SV 17mm", "Khuy bấm jean 17mm, bạc", 250000, -9, 3, null],
-    ["Tân Bình Jeans", "P1", "TBEPS-031V", "BK 24L", "Cúc nhựa 2 lỗ 24L, đen", 1200000, -16, 9, null, 0.75],
+    ["Hạ Long Fashion", "P4", "HLSNP-011", "SV 17mm", "Khuy bấm jean 17mm, bạc", 250000, -9, 3, null, 0.7],
+    ["Tân Bình Jeans", "P1", "TBEPS-031V", "BK 24L", "Cúc nhựa 2 lỗ 24L, đen", 1200000, -16, 9, null, 0.6],
     ["Tân Bình Jeans", "P5", "TBLBL-004", "BK 4cm", "Nhãn cao su in logo 4cm", 120000, -3, 20, null],
     ["Minh Anh Uniform", "P1", "MAEPS-002V", "WT 18L", "Cúc nhựa 4 lỗ 18L, trắng", 400000, -30, -9, null, 1.5],
     ["Minh Anh Uniform", "P2", "MAEPS-003V", "WT 20L", "Cúc khắc tên trường 20L", 650000, 0, 28, "estimating"],
@@ -146,7 +146,7 @@
   const DATE_KEYS = ["created", "due", "start", "date", "at"];
   function revive(k, v) { return DATE_KEYS.includes(k) && typeof v === "string" ? new Date(v) : v; }
   function load() {
-    try { const s = localStorage.getItem(KEY); if (s) { const x = JSON.parse(s, revive); if (x && x.v === 4) return x; } } catch (e) {}
+    try { const s = localStorage.getItem(KEY); if (s) { const x = JSON.parse(s, revive); if (x && x.v === 5) return x; } } catch (e) {}
     return null;
   }
   const state = load() || seed();
@@ -167,17 +167,19 @@
     // khâu chậm nhất = khâu đầu tiên chưa làm xong (các khâu chạy gối đầu nên đây là khâu đang giữ cả đơn)
     const stage = done.findIndex((v) => v < o.qty) + 1 || n;
     const daysLeft = Math.round((o.due - TODAY) / DAY);
-    let status;
+    let status, eta = null, doneAt = null;
+    const last = o.daily[o.route[n - 1]] || [];
     if (o.preState) status = o.preState;
-    else if (finished >= o.qty) status = "done";
-    else if (daysLeft < 0) status = "late";
+    else if (finished >= o.qty) { status = "done"; doneAt = eta = last.filter((x) => x.actual > 0).slice(-1)[0]?.date || TODAY; }
     else {
-      const last = o.daily[o.route[n - 1]] || [];
-      const recent = last.slice(-3);
+      // dự kiến xong: phần còn lại ÷ tốc độ xuất 3 ngày gần nhất (chưa xuất thì theo kế hoạch)
+      const recent = last.filter((x) => x.actual > 0).slice(-3);
       const lp = o.plan[n - 1];
       const rate = recent.length ? sum(recent, (x) => x.actual) / recent.length : lp.perDay * 0.85;
       const lastStart = Math.max(0, Math.round((o.start.getTime() + lp.lag * DAY - TODAY) / DAY));
-      status = (o.qty - finished) / Math.max(rate, 1) + lastStart > daysLeft + 0.5 ? "risk" : "running";
+      const need = Math.max(0, Math.ceil((o.qty - finished) / Math.max(rate, 1) + lastStart) - 1);
+      eta = new Date(TODAY.getTime() + need * DAY);
+      status = daysLeft < 0 ? "late" : eta > o.due ? "risk" : "running";
     }
     const pct = o.route.map((dep) => {
       const rows = o.daily[dep] || [];
@@ -187,15 +189,15 @@
     // ngày dự kiến xong theo kế hoạch đã chốt
     const planEnd = o.preState ? null : new Date(o.start.getTime() + Math.max(...o.plan.map((p) => (p.lag || 0) + (p.days || 0))) * DAY);
     const overall = Math.round(done.reduce((a, v) => a + Math.min(v / o.qty, 1), 0) / n * 100);
-    return { done, finished, stage, curDept: o.route[stage - 1], status, daysLeft, pct, planEnd, overall };
+    return { done, finished, stage, curDept: o.route[stage - 1], status, daysLeft, pct, planEnd, overall, eta, doneAt };
   }
   DB.metrics = metrics;
   DB.refresh = (o) => Object.assign(o, metrics(o));
   DB.ORDERS.forEach(DB.refresh);
 
   DB.save = function () {
-    const strip = (o) => { const { done, finished, stage, curDept, status, daysLeft, pct, planEnd, overall, ...rest } = o; return rest; };
-    localStorage.setItem(KEY, JSON.stringify({ v: 4, depts: DB.DEPTS, products: DB.PRODUCTS, orders: DB.ORDERS.map(strip), audit: DB.AUDIT, users: DB.USERS }));
+    const strip = (o) => { const { done, finished, stage, curDept, status, daysLeft, pct, planEnd, overall, eta, doneAt, ...rest } = o; return rest; };
+    localStorage.setItem(KEY, JSON.stringify({ v: 5, depts: DB.DEPTS, products: DB.PRODUCTS, orders: DB.ORDERS.map(strip), audit: DB.AUDIT, users: DB.USERS }));
   };
   DB.reset = function () { localStorage.removeItem(KEY); };
   DB.log = function (entry) { DB.AUDIT.unshift({ at: new Date(), ...entry }); };
