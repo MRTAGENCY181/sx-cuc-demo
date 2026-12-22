@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tổng quan · Xưởng Cúc</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<div id="app">
+  <section class="grid g-4" id="kpis"></section>
+
+  <section class="card mt">
+    <header><h2>Đơn đang ở khâu nào</h2><small>Số đơn đang chạy tại mỗi khâu · sợi chỉ đỏ là luồng bàn giao</small></header>
+    <div class="body"><div class="pipeline" id="pipe"></div></div>
+  </section>
+
+  <section class="grid g-2 mt">
+    <div class="card stitch">
+      <header><h2>Đơn có nguy cơ trễ</h2><small id="riskCount"></small></header>
+      <ul class="risk-list" id="risk"></ul>
+    </div>
+    <div class="card">
+      <header><h2>% đạt kế hoạch hôm qua</h2><small>Thực tế / kế hoạch ngày</small></header>
+      <div id="depts" style="padding:8px 0"></div>
+    </div>
+  </section>
+
+  <section class="card mt">
+    <header><h2>Sản lượng hoàn thành Khâu 5, 14 ngày</h2><small><span class="dot" style="color:var(--ink)"></span> Thực tế &nbsp; <span class="dot" style="color:var(--thread)"></span> Kế hoạch</small></header>
+    <div class="body"><svg class="spark" id="chart" viewBox="0 0 700 160" preserveAspectRatio="none" role="img" aria-label="Biểu đồ sản lượng Khâu 5 theo ngày"></svg>
+      <div id="chartAxis" style="display:flex;justify-content:space-between;font:12px var(--mono);color:var(--ink-3);margin-top:6px"></div></div>
+  </section>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  const u = APP.shell({ title: "Tổng quan sản xuất", allow: (u) => u.role !== "dept",
+    actions: `<a class="btn ghost" href="orders.html">${APP.icon("orders")}<span>Tất cả đơn</span></a>` + (APP.can.editOrder(APP.user()) ? `<a class="btn thread" href="order-new.html">${APP.icon("plus")}<span>Tạo đơn</span></a>` : "") });
+  if (u) {
+    const { ORDERS, DEPTS, TODAY, DAY } = DB;
+    const active = ORDERS.filter((o) => ["running", "risk", "late"].includes(o.status));
+    const risk = ORDERS.filter((o) => o.status === "risk" || o.status === "late").sort((a, b) => a.daysLeft - b.daysLeft);
+    const same = (a, b) => a.toDateString() === b.toDateString();
+    const yest = new Date(TODAY - DAY);
+    const k5Today = ORDERS.reduce((s, o) => s + (o.daily[5] || []).filter((x) => same(x.date, TODAY)).reduce((a, x) => a + x.actual, 0), 0);
+    const remaining = active.reduce((s, o) => s + o.qty - o.finished, 0);
+
+    kpis.innerHTML = [
+      ["Đơn đang sản xuất", active.length, `${ORDERS.filter((o) => ["new", "estimating", "confirming"].includes(o.status)).length} đơn chờ kế hoạch`, "teal"],
+      ["Có nguy cơ trễ", ORDERS.filter((o) => o.status === "risk").length, "Dự báo không kịp hạn giao", "amber", true],
+      ["Đã trễ hạn", ORDERS.filter((o) => o.status === "late").length, "Quá hạn, chưa xong Khâu 5", "red", true],
+      ["Cúc còn phải làm", APP.short(remaining), `Hôm nay K5 xong ${APP.fmt(k5Today)} cúc`, "ink"],
+    ].map(([l, v, s, c, a]) => `<div class="card kpi ${a && v ? "alert" : ""}"><small><span class="dot" style="color:var(--${c === "ink" ? "ink-3" : c})"></span>${l}</small><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+
+    pipe.innerHTML = DEPTS.map((d, i) => {
+      const n = active.filter((o) => o.stage === i + 1).length;
+      return `<a class="stage" href="departments.html?k=${d.id}" style="text-decoration:none"><div class="btnc">${d.code}</div><b>${d.name.replace(" (chờ đặt tên)", "")}</b><span class="cnt">${n}</span><small>đơn</small></a>`;
+    }).join("");
+
+    riskCount.textContent = risk.length + " đơn";
+    const risk_ = risk.slice(0, 6);
+    document.getElementById("risk").innerHTML = risk_.length ? risk_.map((o) => `
+      <li><span>${APP.holes(o)}</span>
+        <a href="order.html?id=${o.id}" style="text-decoration:none"><span class="id">${o.id}</span> ${APP.badge(o.status)}<span class="sub" style="display:block;color:var(--ink-3);font-size:13px">${APP.esc(o.customer)} · K5 ${APP.fmt(o.finished)}/${APP.short(o.qty)}</span></a>
+        <span class="days ${o.daysLeft < 0 ? "neg" : ""}">${o.daysLeft < 0 ? "trễ " + -o.daysLeft : "còn " + o.daysLeft} ngày<br><small style="color:var(--ink-3);font-weight:400">${APP.date(o.due)}</small></span></li>`).join("") : `<li class="empty">Không có đơn nào có nguy cơ trễ.</li>`;
+
+    depts.innerHTML = DEPTS.map((d) => {
+      let p = 0, a = 0;
+      ORDERS.forEach((o) => (o.daily[d.id] || []).filter((x) => same(x.date, yest)).forEach((x) => { p += x.plan; a += x.actual; }));
+      const pc = p ? Math.round((a / p) * 100) : null;
+      return `<div class="dept-row"><span class="code" style="background:${d.color}">${d.code}</span>
+        <div><b style="font-size:14px">${d.name}</b><div class="bar" style="margin-top:6px"><b style="width:${Math.min(pc || 0, 100)}%;background:${pc >= 100 ? "var(--green)" : pc >= 90 ? "var(--amber)" : "var(--red)"}"></b></div>
+        <small style="color:var(--ink-3);font-family:var(--mono);font-size:12px">${APP.fmt(a)} / ${APP.fmt(p)}</small></div>
+        <span class="pct ${APP.pctCls(pc)}" style="text-align:center">${pc == null ? "—" : pc + "%"}</span></div>`;
+    }).join("");
+
+    // chart
+    const days = [...Array(14)].map((_, i) => new Date(TODAY - (13 - i) * DAY));
+    const act = days.map((dd) => ORDERS.reduce((s, o) => s + (o.daily[5] || []).filter((x) => same(x.date, dd)).reduce((a, x) => a + x.actual, 0), 0));
+    const pln = days.map((dd) => ORDERS.reduce((s, o) => s + (o.daily[5] || []).filter((x) => same(x.date, dd)).reduce((a, x) => a + x.plan, 0), 0));
+    const max = Math.max(...act, ...pln, 1) * 1.1, W = 700, H = 160, bw = W / 14;
+    chart.innerHTML = [0.25, 0.5, 0.75].map((g) => `<line x1="0" x2="${W}" y1="${H * g}" y2="${H * g}" stroke="#e0d7c6" stroke-dasharray="2 4"/>`).join("") +
+      act.map((v, i) => `<rect x="${i * bw + bw * 0.22}" y="${H - (v / max) * H}" width="${bw * 0.56}" height="${(v / max) * H}" rx="3" fill="var(--ink)"><title>${APP.date(days[i])}: ${APP.fmt(v)} cúc</title></rect>`).join("") +
+      `<polyline fill="none" stroke="var(--thread)" stroke-width="2.5" stroke-dasharray="6 4" points="${pln.map((v, i) => `${i * bw + bw / 2},${H - (v / max) * H}`).join(" ")}"/>`;
+    chartAxis.innerHTML = days.filter((_, i) => i % 2 === 0).map((x) => `<span>${APP.date(x)}</span>`).join("");
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Theo phòng · Xưởng Cúc</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .dtabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
+  .dtab { flex: none; display: flex; align-items: center; gap: 10px; border: 1px solid var(--rule); background: var(--card); border-radius: 999px; padding: 6px 16px 6px 6px; cursor: pointer; font: 500 14px var(--sans); color: var(--ink); min-height: 44px; }
+  .dtab .code { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 600 12px var(--mono); }
+  .dtab.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  .dtab[disabled] { opacity: .45; cursor: not-allowed; }
+  .lockmsg { display: flex; gap: 10px; align-items: center; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="dtabs" id="tabs" role="tablist"></div>
+  <div id="view"></div>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  const u = APP.shell({ title: "Theo phòng" });
+  if (u) {
+    const { ORDERS, DEPTS, TODAY, DAY } = DB;
+    const same = (a, b) => a.toDateString() === b.toDateString();
+    let cur = +APP.qs("k") || u.dept || 1;
+    if (!APP.can.viewDept(u, cur)) cur = u.dept;
+
+    function render() {
+      tabs.innerHTML = DEPTS.map((d) => {
+        const ok = APP.can.viewDept(u, d.id);
+        return `<button role="tab" class="dtab ${cur === d.id ? "on" : ""}" data-id="${d.id}" ${ok ? "" : "disabled title='Quản trị viên chưa cấp quyền xem phòng này'"}><span class="code" style="background:${d.color}">${d.code}</span>${d.name.replace(" (chờ đặt tên)", "")}</button>`;
+      }).join("");
+      const di = cur - 1, d = DEPTS[di];
+      const list = ORDERS.filter((o) => !o.preState && o.done[di] < o.qty && o.status !== "done" && (di === 0 || o.done[di - 1] > 0));
+      let tp = 0, ta = 0, yp = 0, ya = 0;
+      ORDERS.forEach((o) => (o.daily[d.id] || []).forEach((x) => {
+        if (same(x.date, TODAY)) { tp += x.plan; ta += x.actual; }
+        if (same(x.date, new Date(TODAY - DAY))) { yp += x.plan; ya += x.actual; }
+      }));
+      const remain = list.reduce((s, o) => s + o.qty - o.done[di], 0);
+      const ypc = yp ? Math.round((ya / yp) * 100) : null;
+      view.innerHTML = `
+        <section class="grid g-4 mt">
+          <div class="card kpi"><small>Đơn đang làm</small><div class="v">${list.length}</div><div class="s">Trưởng phòng: ${d.lead}</div></div>
+          <div class="card kpi"><small>Sản lượng hôm nay</small><div class="v">${APP.short(ta)}</div><div class="s">${tp ? "KH " + APP.short(tp) : "Chưa có số nhập"}</div></div>
+          <div class="card kpi ${ypc < 100 ? "alert" : ""}"><small>% đạt KH hôm qua</small><div class="v">${ypc == null ? "—" : ypc + "%"}</div><div class="s">${APP.fmt(ya)} / ${APP.fmt(yp)}</div></div>
+          <div class="card kpi"><small>Phần còn lại</small><div class="v">${APP.short(remain)}</div><div class="s">cúc của các đơn đang làm</div></div>
+        </section>
+        <section class="card mt">
+          <header><h2>${d.code} · ${d.name}</h2><small>Đơn đang chạy tại phòng</small></header>
+          <div class="tbl-wrap"><table class="stack"><thead><tr><th>Đơn</th><th class="n">Đã nhận</th><th class="n">Đã làm</th><th class="n">Hôm nay</th><th class="n">Còn lại</th><th class="n">% đạt KH</th><th>Hạn</th></tr></thead><tbody>
+          ${list.map((o) => {
+            const recv = di === 0 ? o.qty : o.done[di - 1];
+            const t = (o.daily[d.id] || []).find((x) => same(x.date, TODAY));
+            return `<tr class="link" onclick="location.href='order.html?id=${o.id}'"><td class="head" data-l="Đơn"><a class="id" href="order.html?id=${o.id}">${o.id}</a><span class="sub">${APP.esc(o.customer)}</span></td>
+              <td class="n" data-l="Đã nhận">${APP.fmt(recv)}</td><td class="n" data-l="Đã làm">${APP.fmt(o.done[di])}</td>
+              <td class="n" data-l="Hôm nay">${t ? APP.fmt(t.actual) : `<span class="badge t-brass">Chưa nhập</span>`}</td>
+              <td class="n" data-l="Còn lại">${APP.fmt(o.qty - o.done[di])}</td>
+              <td class="n" data-l="% đạt KH"><span class="pct ${APP.pctCls(o.pct[di])}">${o.pct[di] == null ? "—" : o.pct[di] + "%"}</span></td>
+              <td data-l="Hạn">${APP.badge(o.status)} <span class="mono" style="font-size:13px">${APP.date(o.due)}</span></td></tr>`;
+          }).join("") || `<tr><td colspan="7" class="empty">Không có đơn đang chạy.</td></tr>`}
+          </tbody></table></div>
+        </section>`;
+    }
+    tabs.onclick = (e) => { const b = e.target.closest(".dtab"); if (!b || b.disabled) return; cur = +b.dataset.id; history.replaceState(null, "", "departments.html?k=" + cur); render(); };
+    render();
+  }
+</script>
+</body>
+</html>

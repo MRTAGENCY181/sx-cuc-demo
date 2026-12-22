@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ước tính & chốt kế hoạch · Xưởng Cúc</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .pick { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; }
+  .pick a { flex: none; text-decoration: none; border: 1px solid var(--rule); background: var(--card); border-radius: var(--r); padding: 12px 14px; min-width: 210px; }
+  .pick a.on { border: 1.5px solid var(--ink); box-shadow: inset 0 -3px 0 var(--thread); }
+  .pick b { font-family: var(--mono); font-size: 13px; }
+  .pick small { display: block; color: var(--ink-3); font-size: 12.5px; }
+  .est input { width: 80px; text-align: right; font-family: var(--mono); min-height: 38px; }
+  .gantt { position: relative; height: 18px; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 30 - 1px), var(--rule-2) calc(100% / 30 - 1px) calc(100% / 30)); border-radius: 4px; min-width: 200px; }
+  .gantt b { position: absolute; top: 3px; bottom: 3px; border-radius: 3px; }
+  .gantt .due { position: absolute; top: -4px; bottom: -4px; border-left: 2px dashed var(--thread); }
+  .lock { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 16px 20px; border-top: 1px dashed var(--rule); }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="pick" id="pick"></div>
+  <section class="card mt" id="sheet"></section>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  const u = APP.shell({ title: "Ước tính & chốt kế hoạch", allow: APP.can.estimate });
+  if (u) {
+    const { ORDERS, DEPTS, TODAY, DAY } = DB;
+    const queue = ORDERS.filter((o) => o.preState && o.preState !== "new").concat(ORDERS.filter((o) => o.preState === "new"));
+    let cur = ORDERS.find((o) => o.id === APP.qs("id")) || queue[0];
+    if (!cur.preState && !queue.includes(cur)) queue.unshift(cur);
+
+    pick.innerHTML = queue.map((o) => `<a href="plan.html?id=${o.id}" class="${o === cur ? "on" : ""}"><b>${o.id}</b> ${APP.badge(o.status)}<small>${APP.esc(o.customer)}</small><small>${APP.fmt(o.qty)} cúc · hạn ${APP.date(o.due)}</small></a>`).join("");
+
+    const isMgr = APP.can.confirm(u);
+    const rows = cur.plan.map((p, i) => ({ ...p, estimate: p.estimate ?? null, days: p.days ?? p.estimate ?? null, lag: i * 2 }));
+    const daysLeft = Math.round((cur.due - TODAY) / DAY);
+
+    function render() {
+      let end = 0;
+      const span = Math.max(30, daysLeft + 4);
+      const body = rows.map((r, i) => {
+        const d = DEPTS[i];
+        const mine = u.role === "admin" || (u.role === "dept" && u.dept === d.id);
+        const days = r.days || r.estimate;
+        const per = days ? Math.round(cur.qty / days) : null;
+        const fin = days ? r.lag + days : null;
+        if (fin) end = Math.max(end, fin);
+        return `<tr>
+          <td class="head" data-l="Khâu"><b>${d.code}</b> · ${d.name}<span class="sub">${d.lead}</span></td>
+          <td class="n est" data-l="Phòng ước tính">${mine ? `<input type="number" min="1" data-i="${i}" data-k="estimate" value="${r.estimate ?? ""}" aria-label="Số ngày ${d.code} ước tính">` : r.estimate == null ? `<span class="badge t-brass">Chưa nhập</span>` : r.estimate + " ngày"}</td>
+          <td class="n est" data-l="Quản lý chốt">${isMgr ? `<input type="number" min="1" data-i="${i}" data-k="days" value="${r.days ?? ""}" aria-label="Số ngày chốt ${d.code}">` : (r.days ?? "—")}</td>
+          <td class="n est" data-l="Bắt đầu sau">${isMgr ? `<input type="number" min="0" data-i="${i}" data-k="lag" value="${r.lag}" aria-label="Gối đầu ${d.code}">` : r.lag} <small style="color:var(--ink-3)">ngày</small></td>
+          <td class="n" data-l="KH/ngày">${APP.fmt(per)}</td>
+          <td data-l="Lịch" style="min-width:220px"><div class="gantt">${days ? `<b style="left:${(r.lag / span) * 100}%;width:${(days / span) * 100}%;background:${d.color}"></b>` : ""}<span class="due" style="left:${(daysLeft / span) * 100}%"></span></div></td>
+        </tr>`;
+      }).join("");
+      const missing = rows.filter((r) => !(r.days || r.estimate)).length;
+      const over = end > daysLeft;
+      sheet.innerHTML = `
+        <header><h2>${cur.id} · ${APP.esc(cur.product)}</h2><small>${APP.fmt(cur.qty)} cúc · còn ${daysLeft} ngày đến hạn · nét đứt đỏ = hạn giao</small></header>
+        <div class="tbl-wrap"><table class="stack"><thead><tr><th>Khâu</th><th class="n">Phòng ước tính</th><th class="n">Quản lý chốt</th><th class="n">Bắt đầu sau</th><th class="n">KH/ngày</th><th>Lịch (30 ngày)</th></tr></thead><tbody>${body}</tbody></table></div>
+        <div class="lock">
+          <div>${missing ? `<span class="badge t-brass">Còn ${missing} phòng chưa ước tính</span>` : over ? `<span class="badge t-red">Dự kiến xong ngày thứ ${end}, trễ ${end - daysLeft} ngày so với hạn</span>` : `<span class="badge t-green">Kịp hạn · xong ngày thứ ${end}, dư ${daysLeft - end} ngày</span>`}</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn ghost" id="save">Lưu ước tính</button>
+            ${isMgr ? `<button class="btn thread" id="lock" ${missing ? "disabled" : ""}>Chốt kế hoạch</button>` : ""}
+          </div>
+        </div>`;
+      document.getElementById("save").onclick = () => APP.toast("Đã lưu ước tính (demo)");
+      const lk = document.getElementById("lock");
+      if (lk) lk.onclick = () => APP.toast(`Đã chốt kế hoạch ${cur.id} · đơn chuyển sang Đang sản xuất (demo)`);
+    }
+    sheet.addEventListener("change", (e) => {
+      const el = e.target; if (!el.dataset.k) return;
+      rows[el.dataset.i][el.dataset.k] = el.value === "" ? null : +el.value;
+      render();
+    });
+    render();
+  }
+</script>
+</body>
+</html>

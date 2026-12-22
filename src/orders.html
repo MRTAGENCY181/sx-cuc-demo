@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đơn hàng · Xưởng Cúc</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<div id="app">
+  <section class="card">
+    <div class="filters">
+      <label class="f" style="flex:1;min-width:200px">Tìm đơn / khách hàng<input id="q" type="search" placeholder="VD: DH-2610-003, Phương Nam"></label>
+      <label class="f">Khâu đang chạy<select id="st"><option value="">Tất cả khâu</option></select></label>
+      <label class="f">Hạn giao trước<input id="due" type="date"></label>
+      <button class="btn ghost" id="exp" type="button">Xuất Excel</button>
+    </div>
+    <div class="filters" style="padding-top:10px"><div class="chips" id="chips"></div></div>
+    <div class="tbl-wrap">
+      <table class="stack">
+        <thead><tr><th>Mã đơn</th><th>Khách hàng · sản phẩm</th><th class="n">Số lượng</th><th>Hạn giao</th><th>Khâu</th><th class="n">Xong K5</th><th>Trạng thái</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="none" hidden>Không có đơn nào khớp bộ lọc.</div>
+  </section>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  const me = APP.user();
+  const u = APP.shell({ title: "Đơn hàng", actions: me && APP.can.editOrder(me) ? `<a class="btn thread" href="order-new.html">${APP.icon("plus")}<span>Tạo đơn</span></a>` : "" });
+  if (u) {
+    const { ORDERS, DEPTS, STATUS } = DB;
+    DEPTS.forEach((d) => st.insertAdjacentHTML("beforeend", `<option value="${d.id}">${d.code} · ${d.name}</option>`));
+    let status = new URLSearchParams(location.search).get("status") || "";
+    const keys = ["", ...Object.keys(STATUS)];
+    function chips() {
+      document.getElementById("chips").innerHTML = keys.map((k) => {
+        const n = k ? ORDERS.filter((o) => o.status === k).length : ORDERS.length;
+        return `<button class="chip ${status === k ? "on" : ""}" data-k="${k}">${k ? STATUS[k].label : "Tất cả"} · ${n}</button>`;
+      }).join("");
+    }
+    document.getElementById("chips").onclick = (e) => { const b = e.target.closest(".chip"); if (!b) return; status = b.dataset.k; chips(); render(); };
+    function list() {
+      const t = q.value.trim().toLowerCase();
+      return ORDERS.filter((o) => (!status || o.status === status)
+        && (!t || (o.id + o.customer + o.product).toLowerCase().includes(t))
+        && (!st.value || (o.stage == st.value && ["running", "risk", "late"].includes(o.status)))
+        && (!due.value || o.due <= new Date(due.value)))
+        .sort((a, b) => a.due - b.due);
+    }
+    function render() {
+      const l = list();
+      none.hidden = !!l.length;
+      rows.innerHTML = l.map((o) => `
+        <tr class="link" data-id="${o.id}">
+          <td class="head" data-l="Mã đơn"><a class="id" href="order.html?id=${o.id}">${o.id}</a><span class="sub">tạo ${APP.date(o.created)}</span></td>
+          <td data-l="Khách hàng"><span>${APP.esc(o.customer)}<span class="sub">${APP.esc(o.product)} · ${APP.esc(o.color)}</span></span></td>
+          <td class="n" data-l="Số lượng">${APP.fmt(o.qty)}</td>
+          <td data-l="Hạn giao"><span class="mono">${APP.date(o.due)}</span> <small class="days ${o.daysLeft < 0 && o.status !== "done" ? "neg" : ""}" style="font-weight:500">${o.status === "done" ? "" : o.daysLeft < 0 ? "trễ " + -o.daysLeft + "n" : o.daysLeft + "n"}</small></td>
+          <td data-l="Khâu">${o.preState ? "—" : APP.holes(o)}</td>
+          <td class="n" data-l="Xong K5">${APP.fmt(o.finished)}<span class="sub">${Math.round((o.finished / o.qty) * 100)}%</span></td>
+          <td data-l="Trạng thái">${APP.badge(o.status)}</td>
+        </tr>`).join("");
+    }
+    rows.onclick = (e) => { const tr = e.target.closest("tr"); if (tr && !e.target.closest("a")) location.href = "order.html?id=" + tr.dataset.id; };
+    [q, st, due].forEach((el) => el.addEventListener("input", render));
+    exp.onclick = () => {
+      const csv = ["Mã đơn,Khách hàng,Sản phẩm,Số lượng,Hạn giao,Khâu,Xong K5,Trạng thái",
+        ...list().map((o) => [o.id, o.customer, o.product, o.qty, APP.dateY(o.due), "K" + o.stage, o.finished, STATUS[o.status].label].map((x) => `"${x}"`).join(","))].join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
+      a.download = "don-hang.csv"; a.click();
+      APP.toast("Đã xuất " + list().length + " đơn ra tệp CSV (mở bằng Excel)");
+    };
+    chips(); render();
+  }
+</script>
+</body>
+</html>

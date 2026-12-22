@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mẫu logo · Xưởng Cúc</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  body { background-image: none; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 40px 24px 80px; }
+  .intro { display: flex; justify-content: space-between; gap: 24px; align-items: end; flex-wrap: wrap; border-bottom: 1.5px solid var(--ink); padding-bottom: 20px; margin-bottom: 28px; }
+  .intro h1 { font-size: clamp(30px, 4vw, 44px); }
+  .intro p { color: var(--ink-2); max-width: 56ch; margin: 8px 0 0; }
+  .toggle { display: flex; gap: 6px; }
+  .grid-l { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
+  .logo { background: var(--card); border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; transition: transform .15s, box-shadow .15s; }
+  .logo:hover { transform: translateY(-2px); box-shadow: var(--sh); }
+  .logo .art { aspect-ratio: 4 / 3; display: grid; place-items: center; padding: 24px; background: #fffdf8; border-bottom: 1px dashed var(--rule); }
+  .dark .logo .art { background: #1d2733; }
+  .logo .art svg { width: 100%; max-height: 150px; }
+  .logo .info { padding: 14px 16px 16px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .logo .info h3 { font-size: 16px; display: flex; justify-content: space-between; gap: 10px; }
+  .logo .info h3 span { font: 600 12px var(--mono); color: var(--ink-3); }
+  .logo .info p { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+  .sw { display: flex; gap: 6px; margin-top: auto; padding-top: 8px; }
+  .sw i { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0,0,0,.12); }
+  .pick { margin-top: 10px; }
+  .logo.chosen { outline: 2.5px solid var(--thread); outline-offset: 2px; }
+  .back { font-size: 14px; color: var(--ink-2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="intro">
+    <div>
+      <a class="back" href="dashboard.html">← Về hệ thống</a>
+      <h1>16 hướng logo cho Xưởng Cúc</h1>
+      <p>Mỗi mẫu đi từ một ý của nghề: lỗ cúc, sợi chỉ, năm khâu sản xuất, tem phiếu xưởng. Bấm "Chọn mẫu này" để đánh dấu, có thể chọn nhiều mẫu rồi gửi lại.</p>
+    </div>
+    <div class="toggle"><button class="chip on" data-bg="light">Nền sáng</button><button class="chip" data-bg="dark">Nền tối</button></div>
+  </div>
+  <div class="grid-l" id="g"></div>
+  <p class="note" style="margin-top:28px" id="sum">Chưa chọn mẫu nào.</p>
+</div>
+<script>
+const INK = "#1d2733", RED = "#b8402a", BRASS = "#a87a2e", PAPER = "#f3eee4", TEAL = "#2f6670", GREEN = "#2f7354";
+const F = "font-family='Lora, serif' font-weight='600'", S = "font-family='Be Vietnam Pro, sans-serif' font-weight='700'", M = "font-family='JetBrains Mono, monospace' font-weight='600'";
+const holes4 = (cx, cy, d, r, c) => [[-1,-1],[1,-1],[-1,1],[1,1]].map(([x,y]) => `<circle cx="${cx+x*d}" cy="${cy+y*d}" r="${r}" fill="${c}"/>`).join("");
+const fg = (c) => `var(--fg, ${c})`;
+
+const LOGOS = [
+  ["Cúc & mũi chỉ chéo", "Cúc 4 lỗ với mũi khâu chéo màu đỏ, biểu tượng cơ bản nhất của nghề.", [INK, RED, PAPER],
+   `<svg viewBox="0 0 320 120"><circle cx="60" cy="60" r="44" fill="none" stroke="${fg(INK)}" stroke-width="6"/><circle cx="60" cy="60" r="33" fill="none" stroke="${fg(INK)}" stroke-width="1.5" stroke-dasharray="3 4"/>${holes4(60,60,11,5.5,fg(INK))}<path d="M49 49L71 71M71 49L49 71" stroke="${RED}" stroke-width="4" stroke-linecap="round"/><text x="122" y="62" ${F} font-size="34" fill="${fg(INK)}">Xưởng Cúc</text><text x="124" y="88" ${S} font-size="12" letter-spacing="3" fill="${RED}">SỔ TIẾN ĐỘ</text></svg>`],
+  ["Năm lỗ, năm khâu", "Một chiếc cúc có 5 lỗ xếp vòng, mỗi lỗ là một khâu sản xuất.", [INK, BRASS],
+   `<svg viewBox="0 0 320 120"><circle cx="60" cy="60" r="46" fill="${fg(INK)}"/>${[0,1,2,3,4].map(i=>{const a=-Math.PI/2+i*2*Math.PI/5;return `<circle cx="${60+20*Math.cos(a)}" cy="${60+20*Math.sin(a)}" r="6" fill="${i===4?BRASS:PAPER}"/>`}).join("")}<text x="124" y="58" ${S} font-size="28" fill="${fg(INK)}">XƯỞNG CÚC</text><text x="125" y="84" ${M} font-size="13" fill="${BRASS}">K1 · K2 · K3 · K4 · K5</text></svg>`],
+  ["Sợi chỉ nối khâu", "Năm hạt cúc nhỏ nối nhau bằng chỉ đỏ đứt nét, thể hiện quy trình gối đầu.", [RED, INK],
+   `<svg viewBox="0 0 320 120"><path d="M20 70 Q60 30 100 70 T180 70 T260 70 T300 70" fill="none" stroke="${RED}" stroke-width="3" stroke-dasharray="7 5"/>${[20,100,180,260].map((x,i)=>`<circle cx="${x+40*(i%2?0:0)}" cy="70" r="12" fill="${PAPER}" stroke="${fg(INK)}" stroke-width="3"/>${holes4(x,70,3.5,1.8,fg(INK))}`).join("")}<text x="20" y="36" ${F} font-size="30" fill="${fg(INK)}">xưởng cúc</text></svg>`],
+  ["Tem xưởng tròn", "Dạng con dấu tròn như tem kiểm hàng, chữ chạy vòng quanh cúc.", [RED, PAPER],
+   `<svg viewBox="0 0 320 140"><defs><path id="c1" d="M160 70 m-52 0 a52 52 0 1 1 104 0 a52 52 0 1 1 -104 0"/></defs><circle cx="160" cy="70" r="64" fill="none" stroke="${RED}" stroke-width="4"/><circle cx="160" cy="70" r="40" fill="none" stroke="${RED}" stroke-width="2"/><text ${S} font-size="12" letter-spacing="4" fill="${RED}"><textPath href="#c1">XƯỞNG CÚC · TIẾN ĐỘ SẢN XUẤT · </textPath></text>${holes4(160,70,9,5,RED)}</svg>`],
+  ["Chữ C là cúc", "Chữ C mở như một nửa vành cúc, hai lỗ ở giữa tạo mắt nhìn.", [TEAL, INK],
+   `<svg viewBox="0 0 320 120"><path d="M100 22 A44 44 0 1 0 100 98" fill="none" stroke="${TEAL}" stroke-width="16" stroke-linecap="round"/><circle cx="66" cy="52" r="6" fill="${fg(INK)}"/><circle cx="66" cy="70" r="6" fill="${fg(INK)}"/><text x="128" y="70" ${S} font-size="34" fill="${fg(INK)}">cúc<tspan fill="${TEAL}">.</tspan>xưởng</text></svg>`],
+  ["Monogram XC đan chỉ", "Chữ X và C lồng nhau, nét X là mũi khâu chéo xuyên qua cúc.", [INK, RED],
+   `<svg viewBox="0 0 320 120"><rect x="16" y="16" width="88" height="88" rx="20" fill="${fg(INK)}"/><path d="M78 38 A26 26 0 1 0 78 82" fill="none" stroke="${PAPER}" stroke-width="8" stroke-linecap="round"/><path d="M46 44L74 76M74 44L46 76" stroke="${RED}" stroke-width="6" stroke-linecap="round"/><text x="124" y="58" ${F} font-size="28" fill="${fg(INK)}">Xưởng Cúc</text><text x="125" y="84" ${S} font-size="12" fill="${fg("#7a8390")}" letter-spacing="2">QUẢN LÝ TIẾN ĐỘ</text></svg>`],
+  ["Biểu đồ trong cúc", "Vành cúc là vòng tiến độ: phần đậm là phần đã hoàn thành.", [INK, GREEN],
+   `<svg viewBox="0 0 320 120"><circle cx="60" cy="60" r="40" fill="none" stroke="#d9cfbd" stroke-width="12"/><circle cx="60" cy="60" r="40" fill="none" stroke="${GREEN}" stroke-width="12" stroke-dasharray="180 260" transform="rotate(-90 60 60)" stroke-linecap="round"/>${holes4(60,60,8,4.5,fg(INK))}<text x="124" y="70" ${S} font-size="30" fill="${fg(INK)}">Cúc<tspan fill="${GREEN}">Track</tspan></text></svg>`],
+  ["Phiếu sản xuất", "Logo dạng phiếu xé có răng cưa, gợi tờ phiếu nhập sản lượng cuối ngày.", [BRASS, INK],
+   `<svg viewBox="0 0 320 120"><path d="M20 24h280v20a10 10 0 0 0 0 32v20H20V76a10 10 0 0 0 0-32z" fill="${BRASS}"/><line x1="92" y1="30" x2="92" y2="90" stroke="${PAPER}" stroke-width="2" stroke-dasharray="4 4"/><circle cx="56" cy="60" r="20" fill="none" stroke="${PAPER}" stroke-width="4"/>${holes4(56,60,6,3,PAPER)}<text x="108" y="68" ${M} font-size="26" fill="${PAPER}">XƯỞNG·CÚC</text></svg>`],
+  ["Cúc lục giác cơ khí", "Cúc lục giác như đai ốc, nhấn chất sản xuất công nghiệp.", [INK, BRASS],
+   `<svg viewBox="0 0 320 120"><polygon points="60,14 100,37 100,83 60,106 20,83 20,37" fill="none" stroke="${fg(INK)}" stroke-width="6" stroke-linejoin="round"/>${holes4(60,60,10,5.5,BRASS)}<text x="122" y="58" ${S} font-size="26" fill="${fg(INK)}">XƯỞNG CÚC</text><rect x="123" y="70" width="150" height="3" fill="${BRASS}"/><text x="123" y="92" ${M} font-size="12" fill="${fg(INK)}">MANUFACTURING OPS</text></svg>`],
+  ["Kim chỉ xuyên lỗ", "Cây kim kéo sợi chỉ đỏ đi qua hai lỗ cúc, chuyển động tiến về phía trước.", [INK, RED],
+   `<svg viewBox="0 0 320 120"><circle cx="60" cy="60" r="38" fill="${fg(INK)}"/><circle cx="48" cy="60" r="6" fill="${PAPER}"/><circle cx="72" cy="60" r="6" fill="${PAPER}"/><path d="M10 92 C40 92 40 60 48 60 S64 30 72 60 S100 80 112 40" fill="none" stroke="${RED}" stroke-width="3"/><line x1="112" y1="40" x2="124" y2="14" stroke="${fg(INK)}" stroke-width="3" stroke-linecap="round"/><text x="140" y="72" ${F} font-style="italic" font-size="34" fill="${fg(INK)}">Xưởng Cúc</text></svg>`],
+  ["Chồng cúc", "Ba chiếc cúc xếp chồng lệch, gợi sản lượng hàng trăm nghìn mỗi ngày.", [RED, BRASS, TEAL],
+   `<svg viewBox="0 0 320 120"><circle cx="46" cy="70" r="28" fill="${TEAL}"/><circle cx="70" cy="56" r="28" fill="${BRASS}"/><circle cx="94" cy="44" r="28" fill="${RED}"/>${holes4(94,44,7,3.5,PAPER)}<text x="138" y="64" ${S} font-size="30" fill="${fg(INK)}">xưởng cúc</text><text x="139" y="88" ${M} font-size="12" fill="${RED}">1.000.000 / đơn</text></svg>`],
+  ["Lỗ cúc thành chữ", "Bốn lỗ cúc thay cho dấu chấm trên chữ, chữ ký nhận diện tối giản.", [INK],
+   `<svg viewBox="0 0 320 120"><text x="20" y="78" ${F} font-size="54" fill="${fg(INK)}">c<tspan dx="2">ú</tspan>c</text><g transform="translate(152 52)"><circle r="26" fill="none" stroke="${fg(INK)}" stroke-width="5"/>${holes4(0,0,7,4,RED)}</g><text x="194" y="78" ${F} font-size="54" fill="${fg(INK)}">o</text></svg>`],
+  ["Huy hiệu đồng phục", "Khiên nhỏ kiểu huy hiệu, hợp in lên áo xưởng và thẻ nhân viên.", [INK, BRASS],
+   `<svg viewBox="0 0 320 130"><path d="M60 12 L100 26 V64 C100 92 80 108 60 118 C40 108 20 92 20 64 V26Z" fill="${fg(INK)}"/><circle cx="60" cy="62" r="22" fill="none" stroke="${BRASS}" stroke-width="4"/>${holes4(60,62,7,3.5,BRASS)}<text x="124" y="62" ${F} font-size="28" fill="${fg(INK)}">Xưởng Cúc</text><text x="125" y="88" ${S} font-size="11" letter-spacing="3" fill="${BRASS}">SẢN XUẤT · TỪ 2027</text></svg>`],
+  ["Mã vạch chỉ", "Các vạch chỉ dọc như mã vạch, chuẩn bị cho máy quét mã về sau.", [INK, RED],
+   `<svg viewBox="0 0 320 120"><g fill="${fg(INK)}">${[0,6,10,18,22,30,34,40,48,52,58,66].map((x,i)=>`<rect x="${20+x}" y="24" width="${i%3?2:4}" height="56"/>`).join("")}</g><circle cx="58" cy="52" r="15" fill="${RED}"/>${holes4(58,52,4.5,2.2,PAPER)}<text x="20" y="104" ${M} font-size="11" fill="${fg(INK)}">8 936 2026 00</text><text x="110" y="66" ${S} font-size="30" fill="${fg(INK)}">XƯỞNG CÚC</text></svg>`],
+  ["Bánh răng cúc", "Vành cúc có răng như bánh răng, máy móc và đường may gặp nhau.", [TEAL, INK],
+   `<svg viewBox="0 0 320 120"><g transform="translate(60 60)">${[...Array(12)].map((_,i)=>`<rect x="-5" y="-50" width="10" height="14" rx="2" fill="${TEAL}" transform="rotate(${i*30})"/>`).join("")}<circle r="38" fill="${TEAL}"/><circle r="27" fill="none" stroke="${PAPER}" stroke-width="2" stroke-dasharray="3 3"/>${holes4(0,0,9,4.5,PAPER)}</g><text x="128" y="58" ${S} font-size="26" fill="${fg(INK)}">Xưởng Cúc</text><text x="129" y="84" ${S} font-size="13" fill="${TEAL}">Tiến độ · Sản lượng</text></svg>`],
+  ["Ô vuông sổ cái", "Cúc đặt trong ô lưới như sổ ghi chép xưởng, nét thủ công mộc mạc.", [BRASS, INK],
+   `<svg viewBox="0 0 320 120"><g stroke="${BRASS}" stroke-width="1">${[0,1,2,3].map(i=>`<line x1="${20+i*28}" y1="18" x2="${20+i*28}" y2="102"/><line x1="20" y1="${18+i*28}" x2="104" y2="${18+i*28}"/>`).join("")}</g><circle cx="62" cy="60" r="24" fill="${PAPER}" stroke="${fg(INK)}" stroke-width="4"/>${holes4(62,60,7,3.5,fg(INK))}<text x="124" y="60" ${F} font-size="30" fill="${fg(INK)}">Sổ Cúc</text><text x="125" y="86" ${S} font-size="12" fill="${BRASS}" letter-spacing="2">GHI CHÉP XƯỞNG</text></svg>`],
+];
+
+const g = document.getElementById("g"), chosen = new Set();
+g.innerHTML = LOGOS.map(([n, d, sw, svg], i) => `<article class="logo" data-i="${i}"><div class="art">${svg}</div><div class="info"><h3>${n}<span>#${String(i + 1).padStart(2, "0")}</span></h3><p>${d}</p><div class="sw">${sw.map((c) => `<i style="background:${c}" title="${c}"></i>`).join("")}</div><button class="btn ghost pick">Chọn mẫu này</button></div></article>`).join("");
+g.onclick = (e) => {
+  const b = e.target.closest(".pick"); if (!b) return;
+  const card = b.closest(".logo"), i = +card.dataset.i;
+  chosen.has(i) ? chosen.delete(i) : chosen.add(i);
+  card.classList.toggle("chosen", chosen.has(i)); b.textContent = chosen.has(i) ? "Đã chọn ✓" : "Chọn mẫu này";
+  document.getElementById("sum").textContent = chosen.size ? "Đã chọn: " + [...chosen].sort((a, b) => a - b).map((x) => "#" + String(x + 1).padStart(2, "0") + " " + LOGOS[x][0]).join(", ") : "Chưa chọn mẫu nào.";
+};
+document.querySelector(".toggle").onclick = (e) => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  document.querySelectorAll(".toggle .chip").forEach((x) => x.classList.toggle("on", x === b));
+  const dark = b.dataset.bg === "dark";
+  document.body.classList.toggle("dark", dark);
+  document.documentElement.style.setProperty("--fg", dark ? "#f3eee4" : "");
+  if (!dark) document.documentElement.style.removeProperty("--fg");
+};
+</script>
+</body>
+</html>

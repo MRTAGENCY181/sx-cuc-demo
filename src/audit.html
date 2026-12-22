@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lịch sử sửa · Xưởng Cúc</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .log { list-style: none; margin: 0; padding: 8px 20px 20px; position: relative; }
+  .log::before { content: ""; position: absolute; left: 33px; top: 20px; bottom: 30px; border-left: 2px dashed var(--thread); opacity: .5; }
+  .log li { display: grid; grid-template-columns: 28px 1fr; gap: 14px; padding: 14px 0; }
+  .log .knot { width: 28px; height: 28px; border-radius: 50%; background: var(--card); border: 2px solid var(--ink); position: relative; z-index: 1; }
+  .log .knot::after { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: var(--thread); }
+  .log .when { font: 12.5px var(--mono); color: var(--ink-3); }
+  .diff { display: inline-flex; gap: 8px; align-items: center; font: 600 13px var(--mono); margin: 6px 0; flex-wrap: wrap; }
+  .diff s { color: var(--red); background: var(--red-soft); padding: 1px 6px; border-radius: 4px; }
+  .diff ins { text-decoration: none; color: var(--green); background: var(--green-soft); padding: 1px 6px; border-radius: 4px; }
+  .why { font-size: 13.5px; color: var(--ink-2); }
+</style>
+</head>
+<body>
+<div id="app">
+  <section class="card">
+    <header><h2>Mọi lần sửa số liệu</h2><small>Người sửa · thời điểm · giá trị cũ → mới · lý do</small></header>
+    <ol class="log" id="log"></ol>
+  </section>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  const u = APP.shell({ title: "Lịch sử sửa", allow: (u) => ["admin", "manager"].includes(u.role) });
+  if (u) {
+    const v = (x) => (typeof x === "number" ? APP.fmt(x) : APP.esc(x));
+    log.innerHTML = DB.AUDIT.map((a) => `<li><span class="knot"></span><div>
+      <div class="when">${APP.dateY(a.at)} · ${APP.time(a.at)}</div>
+      <div><b>${APP.esc(a.who)}</b> sửa <b>${a.field}</b>${a.order !== "—" ? ` của <a class="id" href="order.html?id=${a.order}">${a.order}</a>` : ""}${a.dept ? ` · ${DB.DEPTS[a.dept - 1].code}` : ""}</div>
+      <div class="diff"><s>${v(a.from)}</s> → <ins>${v(a.to)}</ins></div>
+      <div class="why">Lý do: ${APP.esc(a.reason)}</div></div></li>`).join("");
+  }
+</script>
+</body>
+</html>

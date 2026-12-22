@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nhập sản lượng · Xưởng Cúc</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .bar-top { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 16px; }
+  .slips { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .slip { background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); box-shadow: var(--sh); position: relative; overflow: hidden; }
+  .slip::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: radial-gradient(circle at 6px 0, var(--paper) 4px, transparent 4.5px) 0 0 / 12px 6px repeat-x; }
+  .slip .hd { padding: 16px 18px 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .slip .hd b { font: 600 14px var(--mono); }
+  .slip .hd small { display: block; color: var(--ink-3); font-size: 13px; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px dashed var(--rule); border-bottom: 1px dashed var(--rule); }
+  .facts div { padding: 10px 14px; border-right: 1px dashed var(--rule); }
+  .facts div:last-child { border-right: 0; }
+  .facts small { color: var(--ink-3); font-size: 12px; display: block; }
+  .facts b { font: 600 15px var(--mono); }
+  .entry { padding: 14px 18px 18px; }
+  .entry label { font-weight: 500; font-size: 13.5px; display: flex; flex-direction: column; gap: 6px; }
+  .entry .row { display: flex; gap: 8px; }
+  .entry input.big { flex: 1; font: 600 22px var(--mono); text-align: right; min-height: 52px; }
+  .entry .live { display: flex; justify-content: space-between; margin-top: 10px; font-size: 13px; color: var(--ink-2); align-items: center; }
+  .entry .warn { color: var(--red); font-size: 13px; margin-top: 6px; min-height: 18px; }
+  .slip.saved { border-color: var(--green); }
+  .slip.saved .stamp { display: block; }
+  .entry { position: relative; }
+  .stamp { display: none; position: absolute; right: 18px; top: 8px; transform: rotate(-8deg); border: 2px solid var(--green); color: var(--green); font: 700 12px var(--mono); padding: 2px 8px; border-radius: 4px; }
+  .quick { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .quick button { border: 1px solid var(--rule); background: transparent; border-radius: 6px; padding: 6px 10px; font: 12.5px var(--mono); cursor: pointer; min-height: 36px; }
+  @media (max-width: 400px) { .slips { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="bar-top">
+    <label class="f" id="deptWrap">Phòng<select id="dept"></select></label>
+    <label class="f">Ngày<input type="date" value="2026-12-22" id="day"></label>
+    <p class="note" style="flex:1;min-width:240px;margin:0">Nhập số cúc làm xong trong ngày. Không được vượt số đã nhận từ khâu trước.</p>
+  </div>
+  <div class="slips" id="slips"></div>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  const u = APP.shell({ title: "Nhập sản lượng cuối ngày", allow: APP.can.input });
+  if (u) {
+    const { ORDERS, DEPTS, TODAY } = DB;
+    const sel = document.getElementById("dept");
+    sel.innerHTML = DEPTS.map((d) => `<option value="${d.id}">${d.code} · ${d.name}</option>`).join("");
+    if (u.role === "dept") { sel.value = u.dept; sel.disabled = true; }
+    const needReason = u.role === "manager";
+
+    function render() {
+      const di = +sel.value - 1, dep = DEPTS[di];
+      const list = ORDERS.filter((o) => !o.preState && o.status !== "done" && o.done[di] < o.qty && (di === 0 || o.done[di - 1] > o.done[di]));
+      slips.innerHTML = list.length ? list.map((o) => {
+        const recv = di === 0 ? o.qty : o.done[di - 1];
+        const todayRow = (o.daily[dep.id] || []).find((x) => x.date.toDateString() === TODAY.toDateString());
+        const doneBefore = o.done[di] - (todayRow ? todayRow.actual : 0);
+        const max = recv - doneBefore;
+        const plan = o.plan[di].perDay;
+        return `<article class="slip ${todayRow ? "saved" : ""}" data-max="${max}" data-plan="${plan}">
+                    <div class="hd"><div><b>${o.id}</b><small>${APP.esc(o.customer)}</small><small>${APP.esc(o.product)}</small></div>${APP.badge(o.status)}</div>
+          <div class="facts"><div><small>Đã nhận</small><b>${APP.short(recv)}</b></div><div><small>Đã làm</small><b>${APP.short(doneBefore)}</b></div><div><small>KH hôm nay</small><b>${APP.short(plan)}</b></div></div>
+          <div class="entry"><span class="stamp">ĐÃ NHẬP</span>
+            <label>Sản lượng hôm nay <span class="row"><input class="big" type="number" inputmode="numeric" min="0" step="100" max="${max}" value="${todayRow ? todayRow.actual : ""}" placeholder="0" aria-label="Sản lượng ${o.id}"><button class="btn" data-save>Lưu</button></span></label>
+            <div class="quick"><button data-q="${plan}">= KH ${APP.short(plan)}</button><button data-q="${Math.min(max, Math.round(plan * 0.9 / 100) * 100)}">90%</button><button data-q="${max}">Tối đa ${APP.short(max)}</button></div>
+            ${needReason ? `<label style="margin-top:10px">Lý do sửa (bắt buộc với quản lý)<input data-reason placeholder="VD: phòng nhập thiếu ca tối"></label>` : ""}
+            <div class="live"><span>% đạt kế hoạch</span><span class="pct" data-pct>—</span></div>
+            <div class="warn" data-warn role="alert"></div>
+          </div>
+        </article>`;
+      }).join("") : `<div class="card empty">Phòng ${dep.code} không có đơn nào đang chờ nhập.</div>`;
+      slips.querySelectorAll(".slip").forEach(update);
+    }
+    function update(card) {
+      const inp = card.querySelector("input.big"), v = +inp.value, max = +card.dataset.max, plan = +card.dataset.plan;
+      const pc = inp.value ? Math.round((v / plan) * 100) : null;
+      const p = card.querySelector("[data-pct]");
+      p.textContent = pc == null ? "—" : pc + "%"; p.className = "pct " + APP.pctCls(pc);
+      card.querySelector("[data-warn]").textContent = v > max ? `Vượt số đã nhận từ khâu trước. Tối đa ${APP.fmt(max)} cúc.` : "";
+    }
+    slips.addEventListener("input", (e) => { const c = e.target.closest(".slip"); if (c) { c.classList.remove("saved"); update(c); } });
+    slips.addEventListener("click", (e) => {
+      const c = e.target.closest(".slip"); if (!c) return;
+      const inp = c.querySelector("input.big");
+      if (e.target.dataset.q) { inp.value = e.target.dataset.q; update(c); inp.focus(); }
+      if (e.target.closest("[data-save]")) {
+        if (!inp.value) return inp.focus();
+        if (+inp.value > +c.dataset.max) return APP.toast("Không lưu được: vượt số lượng đã nhận");
+        const r = c.querySelector("[data-reason]");
+        if (r && !r.value.trim()) { r.focus(); return APP.toast("Quản lý sửa số liệu cần ghi lý do"); }
+        c.classList.add("saved");
+        APP.toast("Đã lưu · ghi lại người nhập, thời điểm, giá trị cũ và mới");
+      }
+    });
+    sel.onchange = render;
+    render();
+  }
+</script>
+</body>
+</html>

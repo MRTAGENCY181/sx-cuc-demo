@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tài khoản & phân quyền · Xưởng Cúc</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .sw { position: relative; display: inline-block; width: 40px; height: 24px; }
+  .sw input { opacity: 0; width: 100%; height: 100%; margin: 0; position: absolute; cursor: pointer; z-index: 1; min-height: 0; }
+  .sw span { position: absolute; inset: 0; background: var(--rule); border-radius: 999px; transition: .15s; }
+  .sw span::after { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: .15s; }
+  .sw input:checked + span { background: var(--ink); }
+  .sw input:checked + span::after { transform: translateX(16px); }
+  .sw input:disabled + span { opacity: .35; }
+  .matrix th, .matrix td { text-align: center; }
+  .matrix th:first-child, .matrix td:first-child { text-align: left; }
+  .yes { color: var(--green); font-weight: 600; } .no { color: var(--ink-3); }
+</style>
+</head>
+<body>
+<div id="app">
+  <section class="card">
+    <header><h2>Tài khoản</h2><small>Mật khẩu demo: admin123 / 123456</small></header>
+    <div class="tbl-wrap"><table class="stack"><thead><tr><th>Người dùng</th><th>Tên đăng nhập</th><th>Vai trò</th><th>Phòng</th><th>Trạng thái</th></tr></thead><tbody id="ulist"></tbody></table></div>
+  </section>
+
+  <section class="card mt">
+    <header><h2>Quyền xem phòng khác</h2><small>Mỗi phòng chỉ sửa số của phòng mình · bật để cho xem thêm</small></header>
+    <div class="tbl-wrap"><table class="matrix"><thead><tr><th>Phòng được xem →</th><th>K1</th><th>K2</th><th>K3</th><th>K4</th><th>K5</th></tr></thead><tbody id="vm"></tbody></table></div>
+  </section>
+
+  <section class="card mt">
+    <header><h2>Ma trận vai trò</h2><small>Theo đặc tả</small></header>
+    <div class="tbl-wrap"><table class="stack"><thead><tr><th>Vai trò</th><th>Tạo, sửa đơn</th><th>Ước tính</th><th>Chốt kế hoạch</th><th>Nhập sản lượng</th><th>Xem</th></tr></thead><tbody>
+      <tr><td class="head" data-l="Vai trò"><b>Marketing</b></td><td data-l="Tạo, sửa đơn" class="yes">Có</td><td data-l="Ước tính" class="no">Không</td><td data-l="Chốt" class="no">Không</td><td data-l="Nhập" class="no">Không</td><td data-l="Xem">Đơn và tiến độ</td></tr>
+      <tr><td class="head" data-l="Vai trò"><b>Phòng sản xuất</b></td><td data-l="Tạo, sửa đơn" class="no">Không</td><td data-l="Ước tính">Phòng mình</td><td data-l="Chốt" class="no">Không</td><td data-l="Nhập">Phòng mình</td><td data-l="Xem">Phòng mình + được cấp</td></tr>
+      <tr><td class="head" data-l="Vai trò"><b>Quản lý sản xuất</b></td><td data-l="Tạo, sửa đơn" class="no">Không</td><td data-l="Ước tính">Điều chỉnh cả 5 phòng</td><td data-l="Chốt" class="yes">Có</td><td data-l="Nhập">Sửa khi có lý do</td><td data-l="Xem">Tất cả</td></tr>
+      <tr><td class="head" data-l="Vai trò"><b>Quản trị viên</b></td><td data-l="Tạo, sửa đơn" class="yes">Có</td><td data-l="Ước tính" class="yes">Có</td><td data-l="Chốt" class="yes">Có</td><td data-l="Nhập" class="yes">Có</td><td data-l="Xem">Tất cả, quản lý tài khoản</td></tr>
+    </tbody></table></div>
+  </section>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  const u = APP.shell({ title: "Tài khoản & phân quyền", allow: APP.can.users, actions: `<button class="btn thread" onclick="APP.toast('Form thêm tài khoản (demo)')">${APP.icon("plus")}<span>Thêm tài khoản</span></button>` });
+  if (u) {
+    const { USERS, ROLES, DEPTS } = DB;
+    ulist.innerHTML = USERS.map((x) => `<tr><td class="head" data-l="Người dùng"><b>${APP.esc(x.name)}</b></td><td data-l="Tên đăng nhập" class="mono">${x.username}</td><td data-l="Vai trò">${ROLES[x.role]}</td><td data-l="Phòng">${x.dept ? DEPTS[x.dept - 1].code + " · " + DEPTS[x.dept - 1].name : "—"}</td><td data-l="Trạng thái"><span class="badge t-green">Hoạt động</span></td></tr>`).join("");
+    vm.innerHTML = DEPTS.map((d) => {
+      const acc = USERS.find((x) => x.dept === d.id);
+      return `<tr><td><b>${d.code}</b> · ${d.name.replace(" (chờ đặt tên)", "")}</td>${DEPTS.map((t) => `<td><label class="sw"><input type="checkbox" ${t.id === d.id ? "checked disabled" : (acc.canView || []).includes(t.id) ? "checked" : ""} aria-label="${d.code} xem ${t.code}"><span></span></label></td>`).join("")}</tr>`;
+    }).join("");
+    vm.onchange = () => APP.toast("Đã cập nhật quyền xem · ghi vào lịch sử sửa (demo)");
+  }
+</script>
+</body>
+</html>
