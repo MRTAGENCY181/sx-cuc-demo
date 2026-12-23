@@ -72,7 +72,7 @@
     const { ORDERS, STATUS, TODAY, DAY } = DB;
     const esc = APP.esc;
     document.querySelector(".crumbs small").textContent = "Mỗi lần khách đặt: đặt bao nhiêu, xưởng làm ra bao nhiêu, đã xuất bao nhiêu và đang ra sao";
-    [...new Set(ORDERS.map((o) => o.customer))].sort((a, b) => a.localeCompare(b, "vi")).forEach((c) => cu.insertAdjacentHTML("beforeend", `<option>${esc(c)}</option>`));
+    [...new Set([...ORDERS, ...DB.CANCELLED].map((o) => o.customer))].sort((a, b) => a.localeCompare(b, "vi")).forEach((c) => cu.insertAdjacentHTML("beforeend", `<option>${esc(c)}</option>`));
     // mặc định 6 tháng gần nhất; link chia sẻ mang theo bộ lọc
     cu.value = APP.qs("c") || "";
     from.value = APP.qs("from") || APP.iso(new Date(TODAY.getFullYear(), TODAY.getMonth() - 6, TODAY.getDate()));
@@ -89,7 +89,7 @@
     function list() {
       const f = from.value ? new Date(from.value + "T00:00") : null, t = to.value ? new Date(to.value + "T23:59") : null;
       const s = q.value.trim().toLowerCase();
-      return ORDERS.filter((o) => (!cu.value || o.customer === cu.value) && (!f || o.created >= f) && (!t || o.created <= t)
+      return [...ORDERS, ...DB.CANCELLED].filter((o) => (!cu.value || o.customer === cu.value) && (!f || o.created >= f) && (!t || o.created <= t)
         && (!s || [o.ma, o.quyCach, o.size, o.mau, o.chiThi, o.item, o.id].join(" ").toLowerCase().includes(s)));
     }
     function render() {
@@ -98,13 +98,14 @@
       if (!DB.ORDERS.length) none.textContent = "Chưa có lệnh nào. Marketing tạo lệnh xong, lệnh sẽ hiện ở đây theo từng khách: đặt bao nhiêu, làm ra bao nhiêu, đã xuất bao nhiêu.";
       const g = {};
       l.forEach((o) => (g[o.customer] = g[o.customer] || []).push(o));
-      const tot = (a, f) => a.reduce((s, o) => s + f(o), 0);
+      // lệnh đã huỷ vẫn hiện để tra, nhưng không cộng vào tổng đặt / làm / xuất
+      const tot = (a, f) => a.reduce((s, o) => s + (o.cancelled ? 0 : f(o)), 0);
       rows.innerHTML = Object.keys(g).sort((a, b) => a.localeCompare(b, "vi")).map((c) => {
         const a = g[c].sort((x, y) => y.created - x.created);
         const d = tot(a, shipped) - tot(a, (o) => o.qty);
         // thiếu ở lệnh đã quá hạn / đã xong mới là thiếu thật; lệnh đang làm thì chỉ là "còn lại"
         const shortReal = a.some((o) => short(o));
-        return `<tr class="grp"><td class="c1"></td><td class="c2"><b>${esc(c)}</b>· ${a.length} lần đặt</td><td class="n">${APP.fmt(tot(a, (o) => o.qty))}</td><td class="n">${APP.fmt(tot(a, made))}</td><td class="n">${APP.fmt(tot(a, shipped))}</td><td class="n ${shortReal ? "neg" : ""}">${signed(d)}</td><td colspan="2"></td></tr>`
+        return `<tr class="grp"><td class="c1"></td><td class="c2"><b>${esc(c)}</b>· ${a.filter((o) => !o.cancelled).length} lần đặt</td><td class="n">${APP.fmt(tot(a, (o) => o.qty))}</td><td class="n">${APP.fmt(tot(a, made))}</td><td class="n">${APP.fmt(tot(a, shipped))}</td><td class="n ${shortReal ? "neg" : ""}">${signed(d)}</td><td colspan="2"></td></tr>`
           + a.map((o) => {
             const diff = shipped(o) - o.qty;
             return `<tr class="row" data-id="${o.id}">
@@ -113,12 +114,12 @@
               <td class="n">${APP.fmt(o.qty)} <span class="sub" style="display:inline">${esc(o.unit)}</span></td>
               <td class="n">${APP.fmt(made(o))}</td>
               <td class="n">${APP.fmt(shipped(o))}</td>
-              <td class="n ${diff >= 0 ? "ok" : short(o) ? "neg" : "mut"}">${diff === 0 ? "đủ" : signed(diff)}${diff < 0 && !short(o) ? `<span class="sub">còn phải xuất</span>` : ""}</td>
+              ${o.cancelled ? `<td class="n mut">—<span class="sub">không tính</span></td>` : `<td class="n ${diff >= 0 ? "ok" : short(o) ? "neg" : "mut"}">${diff === 0 ? "đủ" : signed(diff)}${diff < 0 && !short(o) ? `<span class="sub">còn phải xuất</span>` : ""}</td>`}
               <td>${APP.dateY(o.due)}</td>
-              <td>${pill(o)}${o.doneAt ? `<span class="sub">xong ${APP.date(o.doneAt)}</span>` : ""}</td></tr>`;
+              <td>${pill(o)}${o.cancelled ? `<span class="sub">${esc(o.cancelled.reason)}</span>` : ""}${o.doneAt ? `<span class="sub">xong ${APP.date(o.doneAt)}</span>` : ""}</td></tr>`;
           }).join("");
       }).join("");
-      sum.innerHTML = `<span>${l.length} lần đặt · ${Object.keys(g).length} khách</span><span>Đặt<b>${APP.fmt(tot(l, (o) => o.qty))}</b></span><span>Làm ra<b>${APP.fmt(tot(l, made))}</b></span><span>Đã xuất<b>${APP.fmt(tot(l, shipped))}</b></span>`;
+      sum.innerHTML = `<span>${l.filter((o) => !o.cancelled).length} lần đặt${l.some((o) => o.cancelled) ? ` (+${l.filter((o) => o.cancelled).length} đã huỷ)` : ""} · ${Object.keys(g).length} khách</span><span>Đặt<b>${APP.fmt(tot(l, (o) => o.qty))}</b></span><span>Làm ra<b>${APP.fmt(tot(l, made))}</b></span><span>Đã xuất<b>${APP.fmt(tot(l, shipped))}</b></span>`;
     }
     rows.onclick = (e) => { const tr = e.target.closest("tr.row"); if (tr && !e.target.closest("a")) location.href = "order.html?id=" + tr.dataset.id; };
     [cu, from, to, q].forEach((el) => el.addEventListener("input", render));

@@ -41,6 +41,8 @@
   .lsum { margin-top: 10px; font-size: 14px; color: var(--ink-2); }
   .lsum b { color: var(--ink); }
   .rowsmsg { color: var(--red); font-size: 13px; }
+  .editing .lrow .ck, .editing .lrow .ib, .editing .addrow, .editing .rows-h small { visibility: hidden; }
+  .editing .addrow { display: none; }
   @media (max-width: 640px) {
     .form { grid-template-columns: 1fr; }
     .lhead { display: none; }
@@ -87,8 +89,10 @@
 <script src="assets/data.js"></script>
 <script src="assets/app.js"></script>
 <script>
-  const u = APP.shell({ title: "Tạo lệnh sản xuất", allow: APP.can.editOrder });
-  if (u) {
+  const ED = DB.order(APP.qs("edit"));
+  const u = APP.shell({ title: ED ? "Sửa lệnh " + APP.title(ED) : "Tạo lệnh sản xuất", allow: APP.can.editOrder });
+  if (u && ED && ED.cancelled) { document.getElementById("f").innerHTML = `<div class="empty">Lệnh này đã huỷ, không sửa được.</div>`; }
+  else if (u) {
     const f = document.getElementById("f"), line = document.getElementById("line"), esc = APP.esc;
     line.innerHTML = `<option value="">Chọn dòng hàng</option>` + DB.PRODUCTS.map((p) => `<option value="${p.id}">${esc(p.name)} (${esc(p.unit)})</option>`).join("");
     const uniq = (arr) => [...new Set(arr.filter(Boolean))];
@@ -99,6 +103,10 @@
     const num = (s) => { const t = String(s).replace(/[.\s,]/g, ""); return /^\d+$/.test(t) ? +t : NaN; };
     const localDate = (v) => { const [y, m, d] = v.split("-").map(Number); return new Date(y, m - 1, d); };
     const unit = () => (line.value ? DB.product(line.value).unit : "cái");
+    // viết chuẩn để báo cáo không tách "16l trắng" và "16L Trắng" thành hai
+    const known = () => [...document.querySelectorAll("#maus option")].map((o) => o.value);
+    const normSize = (v) => { const t = String(v).trim().replace(/\s+/g, ""); const m = t.match(/^(\d+(?:[.,]\d+)?)l$/i); return m ? m[1] + "L" : t; };
+    const normMau = (v) => { const t = String(v).trim().replace(/\s+/g, " "); if (!t) return t; const k = known().find((x) => x.toLowerCase() === t.toLowerCase()); return k || t[0].toUpperCase() + t.slice(1); };
 
     // ---- các dòng Line · Màu · Số lượng ----
     let rows = [{ on: true, size: "", mau: "", qty: "" }];
@@ -130,7 +138,9 @@
       t.closest(".f")?.classList.remove("bad");
       summary();
     });
-    lrows.addEventListener("focusout", (e) => { const t = e.target; if (t.dataset.k === "qty") { const v = num(t.value); if (!Number.isNaN(v)) { t.value = APP.fmt(v); rows[+t.closest(".lrow").dataset.i].qty = t.value; } } });
+    lrows.addEventListener("focusout", (e) => { const t = e.target;
+      if (t.dataset.k === "size" || t.dataset.k === "mau") { const v = (t.dataset.k === "size" ? normSize : normMau)(t.value); if (v !== t.value) { t.value = v; rows[+t.closest(".lrow").dataset.i][t.dataset.k] = v; } }
+      if (t.dataset.k === "qty") { const v = num(t.value); if (!Number.isNaN(v)) { t.value = APP.fmt(v); rows[+t.closest(".lrow").dataset.i].qty = t.value; } } });
     lrows.addEventListener("click", (e) => {
       const r = e.target.closest(".lrow"); if (!r) return; const i = +r.dataset.i;
       if (e.target.closest("[data-dup]")) { rows.splice(i + 1, 0, { ...rows[i], on: true }); drawRows([i + 1, "mau"]); }
@@ -157,8 +167,51 @@
       dueHint.textContent = n > 0 ? `Còn ${n} ngày kể từ hôm nay` : "";
     });
 
+    // ---- sửa lệnh: một dòng, xưởng đã làm thì khoá số lượng và dòng hàng ----
+    const started = ED && ED.route.some((d) => (ED.daily[d] || []).some((x) => x.actual > 0));
+    if (ED) {
+      f.classList.add("editing");
+      f.customer.value = ED.customer; line.value = ED.line; f.ma.value = ED.ma; f.chiThi.value = ED.chiThi || ""; f.item.value = ED.item; f.note.value = ED.note || "";
+      f.due.value = APP.iso(ED.due); f.due.dispatchEvent(new Event("change"));
+      rows = [{ on: true, size: ED.size || "", mau: ED.mau || ED.quyCach || "", qty: APP.fmt(ED.qty) }];
+      if (!ED.preState) line.disabled = true;
+      drawRows(); preview();
+      if (started) { const q = lrows.querySelector("[data-k=qty]"); q.disabled = true; q.title = "Xưởng đã bắt đầu làm, không sửa số lượng được nữa"; }
+      document.querySelector("#f header h2").textContent = "Sửa lệnh " + APP.title(ED);
+      go.textContent = "Lưu thay đổi";
+      document.querySelector('#f a.btn.ghost[href="#orders"], #f a.btn.ghost').setAttribute("href", "order.html?id=" + ED.id);
+      lsum.innerHTML = started ? `<span style="color:var(--amber)">Xưởng đã bắt đầu làm: không sửa được số lượng và dòng hàng. Muốn bỏ lệnh thì bấm Huỷ lệnh ở trang lệnh.</span>`
+        : !ED.preState ? `<span style="color:var(--ink-3)">Kế hoạch đã chốt: không đổi dòng hàng được. Sửa số lượng thì số mỗi ngày cần làm tự tính lại.</span>` : "";
+    }
+    function saveEdit(r) {
+      const [y, m, d] = f.due.value.split("-").map(Number);
+      const nv = { customer: f.customer.value.trim(), ma: f.ma.value.trim().toUpperCase(), chiThi: f.chiThi.value.trim(), item: f.item.value.trim(), note: f.note.value.trim(), size: r.size, mau: r.mau, due: new Date(y, m - 1, d) };
+      if (!started) nv.qty = num(r.qty);
+      const label = { customer: "Khách hàng", ma: "Mã hàng", chiThi: "Số chỉ thị", item: "Tên hàng", note: "Ghi chú", size: "Line", mau: "Màu", due: "Hạn giao", qty: "Số lượng", line: "Dòng hàng" };
+      const show = (k, v) => (k === "due" ? APP.dateY(v) : k === "qty" ? APP.fmt(v) : k === "line" ? DB.product(v).name : v || "—");
+      let n = 0;
+      Object.entries(nv).forEach(([k, v]) => {
+        const old = ED[k];
+        if ((k === "due" ? old.getTime() === v.getTime() : old === v)) return;
+        DB.log({ who: u.name, order: ED.id, dept: null, field: label[k], from: show(k, old), to: show(k, v), reason: "Sửa lệnh" }); ED[k] = v; n++;
+      });
+      if (ED.preState && line.value !== ED.line) {
+        const p = DB.product(line.value);
+        DB.log({ who: u.name, order: ED.id, dept: null, field: "Dòng hàng", from: show("line", ED.line), to: p.name, reason: "Sửa lệnh · các công đoạn ước tính lại" });
+        Object.assign(ED, { line: p.id, unit: p.unit, route: p.route.slice(), plan: p.route.map((dep, i) => ({ dept: dep, estimate: null, days: null, lag: i * 2, perDay: 0 })), preState: "estimating" }); n++;
+      }
+      ED.quyCach = `${ED.mau} ${ED.size}`.trim(); ED.color = ED.mau;
+      if (!ED.preState && nv.qty) ED.plan.forEach((p) => { p.perDay = Math.max(100, Math.ceil(ED.qty / p.days / 100) * 100); });
+      DB.refresh(ED); DB.save();
+      APP.toast(n ? `Đã lưu ${n} thay đổi · ghi vào lịch sử sửa` : "Không có gì thay đổi", "ok");
+      setTimeout(() => (location.href = "order.html?id=" + ED.id), 800);
+    }
+    let busy = false;
     f.onsubmit = (e) => {
       e.preventDefault();
+      if (busy) return;
+      rows.forEach((r) => { r.size = normSize(r.size); r.mau = normMau(r.mau); });
+      lrows.querySelectorAll(".lrow").forEach((el) => { const r = rows[+el.dataset.i]; el.querySelector("[data-k=size]").value = r.size; el.querySelector("[data-k=mau]").value = r.mau; });
       let first = null;
       const mark = (el, m) => { const box = el.closest("label, .f"); box.classList.toggle("bad", !!m); box.querySelector(".msg").textContent = m; if (m && !first) first = el; };
       f.querySelectorAll("[required]").forEach((el) => {
@@ -182,6 +235,12 @@
       const on = rows.filter((r) => r.on);
       if (!on.length) { rowsMsg.textContent = "Tick ít nhất một dòng để tạo lệnh."; if (!first) first = lrows.querySelector("input"); }
       if (first) { first.focus(); return; }
+      const ma0 = f.ma.value.trim().toUpperCase();
+      // mã hàng này đã có lệnh cùng line + màu đang chạy: hỏi lại để khỏi làm trùng
+      const dup = on.map((r) => DB.ORDERS.find((o) => o !== ED && o.status !== "done" && (o.ma || "").toUpperCase() === ma0 && (o.size || "").toLowerCase() === r.size.toLowerCase() && (o.mau || "").toLowerCase() === r.mau.toLowerCase())).filter(Boolean);
+      if (dup.length && !confirm(`Mã ${ma0} đã có lệnh đang chạy: ${dup.map((o) => APP.specTxt(o) + " (" + o.id + ", " + APP.qtyU(o.qty, o.unit) + ")").join("; ")}.\nVẫn tạo thêm lệnh?`)) return;
+      busy = true; go.disabled = true;
+      if (ED) return saveEdit(on[0]);
 
       const p = DB.product(line.value), [y, m, d] = f.due.value.split("-").map(Number);
       const ma = f.ma.value.trim().toUpperCase(), made = [];

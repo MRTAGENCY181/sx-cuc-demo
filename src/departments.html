@@ -11,6 +11,17 @@
   .dtab .code { width: 28px; height: 28px; border-radius: 999px; display: grid; place-items: center; color: #fff; font-weight: 500; font-size: 12px; }
   .dtab.on { border-color: var(--ink); background: var(--ink); color: #15171a; }
   .dtab[disabled] { opacity: .45; cursor: not-allowed; }
+  .cal { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .cal th, .cal td { border-bottom: 1px solid var(--rule); padding: 6px 4px; text-align: center; white-space: nowrap; min-width: 46px; }
+  .cal th { color: var(--ink-3); font-weight: 500; font-size: 12px; line-height: 1.3; }
+  .cal .c0 { text-align: left; min-width: 190px; position: sticky; left: 0; background: var(--card); padding-left: 16px; }
+  .cal .c0 a { color: var(--ink); font-weight: 500; text-decoration: none; }
+  .cal td.ok { color: var(--green); } .cal td.low { color: var(--red); } .cal td.plan { color: var(--ink-2); background: var(--paper-2); }
+  .cal .today { box-shadow: inset 1px 0 0 var(--thread), inset -1px 0 0 var(--thread); }
+  .cal tr.sum td { font-weight: 600; color: var(--ink); } .cal tr.sum td.over { color: var(--red); background: var(--red-soft); }
+  .cal-legend { display: flex; gap: 16px; flex-wrap: wrap; padding: 12px 16px; font-size: 13px; color: var(--ink-3); }
+  .cal-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .cal-legend i.ok { background: var(--green); } .cal-legend i.low { background: var(--red); } .cal-legend i.plan { background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--rule); } .cal-legend i.over { background: var(--red-soft); box-shadow: inset 0 0 0 1px var(--red); }
 </style>
 </head>
 <body>
@@ -26,6 +37,37 @@
     const { ORDERS, DEPTS, TODAY, DAY, same } = DB;
     let cur = +APP.qs("k") || u.dept || DEPTS[0].id;
     if (!APP.can.viewDept(u, cur)) cur = u.dept;
+
+    // lịch của phòng: mỗi hàng một lệnh, mỗi cột một ngày làm việc; ngày đã qua hiện số thực tế, ngày tới hiện kế hoạch
+    function calendar(d) {
+      const days = [];
+      for (let k = -3; k <= 13; k++) days.push(k < 0 ? null : DB.workDate(TODAY, k));
+      let back = new Date(TODAY); for (let k = 0; k < 3; ) { back = new Date(back.getTime() - DAY); if (!DB.isOff(back)) { days[2 - k] = back; k++; } }
+      const rows = ORDERS.filter((o) => o.route.includes(d.id) && !o.preState).map((o) => {
+        const i = o.route.indexOf(d.id), p = o.plan[i];
+        const from = DB.workDate(o.start, p.lag || 0);
+        // ngày tới: phần còn phải làm chia theo số mỗi ngày, bắt đầu từ hôm nay (lệnh chậm thì kéo dài thêm ngày)
+        let left = Math.max(0, o.qty - o.done[i]);
+        const cells = days.map((x) => {
+          const r = (o.daily[d.id] || []).find((y) => same(y.date, x));
+          if (x <= TODAY && r) return { v: r.actual, kind: r.actual >= r.plan ? "ok" : "low", plan: r.plan };
+          if ((x > TODAY || (x.getTime() === TODAY.getTime() && !r)) && x >= from && left > 0) {
+            const v = Math.min(p.perDay || left, left); left -= v; return { v, kind: "plan" };
+          }
+          return null;
+        });
+        return { o, cells };
+      }).filter((r) => r.cells.some(Boolean) && r.o.status !== "done");
+      if (!rows.length) return `<section class="card mt"><header><h2>Lịch của phòng</h2></header><div class="empty">Chưa có lệnh nào xếp lịch ở công đoạn này.</div></section>`;
+      const tot = days.map((_, k) => rows.reduce((a, r) => a + (r.cells[k] ? r.cells[k].v : 0), 0));
+      const wd = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+      return `<section class="card mt"><header><h2>Lịch của phòng</h2><small>3 ngày đã qua: số làm được · ngày tới: kế hoạch${d.cap ? ` · công suất ${APP.short(d.cap)}/ngày` : ""}</small></header>
+        <div class="tbl-wrap"><table class="cal"><thead><tr><th class="c0">Lệnh</th>${days.map((x) => `<th class="${same(x, TODAY) ? "today" : ""}">${wd[x.getDay()]}<br>${APP.date(x)}</th>`).join("")}</tr></thead><tbody>
+        ${rows.map((r) => `<tr><td class="c0"><a href="order.html?id=${r.o.id}">${APP.esc(APP.title(r.o))}</a>${APP.spec(r.o)}</td>${r.cells.map((c, k) => `<td class="${c ? c.kind : ""} ${same(days[k], TODAY) ? "today" : ""}" ${c && c.plan ? `title="Kế hoạch ${APP.fmt(c.plan)}"` : ""}>${c ? APP.short(c.v) : ""}</td>`).join("")}</tr>`).join("")}
+        <tr class="sum"><td class="c0">Tổng phòng</td>${tot.map((v, k) => `<td class="${d.cap && v > d.cap ? "over" : ""} ${same(days[k], TODAY) ? "today" : ""}" ${d.cap && v > d.cap ? `title="Vượt công suất ${APP.fmt(d.cap)}"` : ""}>${v ? APP.short(v) : "—"}</td>`).join("")}</tr>
+        </tbody></table></div>
+        <div class="cal-legend"><span><i class="ok"></i>Đạt kế hoạch</span><span><i class="low"></i>Dưới kế hoạch</span><span><i class="plan"></i>Kế hoạch</span>${d.cap ? `<span><i class="over"></i>Tổng vượt công suất</span>` : ""}</div></section>`;
+    }
 
     function render() {
       tabs.innerHTML = DEPTS.map((d) => {
@@ -66,7 +108,8 @@
               <td data-l="Hạn">${APP.badge(o.status)} <span class="mono" style="font-size:13px">${APP.date(o.due)}</span></td></tr>`;
           }).join("") || `<tr><td colspan="7" class="empty">Không có lệnh đang chạy ở công đoạn này.</td></tr>`}
           </tbody></table></div>
-        </section>`;
+        </section>
+        ${calendar(d)}`;
     }
     tabs.onclick = (e) => { const b = e.target.closest(".dtab"); if (!b || b.disabled) return; cur = +b.dataset.id; history.replaceState(null, "", "#departments?k=" + cur); render(); };
     view.onclick = (e) => { const tr = e.target.closest("tr.link"); if (tr && !e.target.closest("a")) location.href = "order.html?id=" + tr.dataset.id; };

@@ -57,11 +57,18 @@
   }
   @media (max-width: 860px) { .savebar { bottom: 64px; } }
   @media (max-width: 560px) { .prow { grid-template-columns: 1fr 44px; } .prow .p-unit { grid-column: 1 / 2; } }
+  .hol-add { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; padding: 16px 20px; border-bottom: 1px solid var(--rule); }
+  .hol-add label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500; }
+  .hol-add .grow { flex: 1 1 200px; }
+  .hol-list { list-style: none; margin: 0; padding: 0; }
+  .hol-list li { display: grid; grid-template-columns: 120px 90px 1fr 44px; gap: 12px; align-items: center; padding: 10px 20px; border-bottom: 1px solid var(--rule); font-size: 14px; }
+  .hol-list li span { color: var(--ink-3); }
+  .hol-list li.empty { display: block; color: var(--ink-3); }
 </style>
 </head>
 <body>
 <div id="app">
-  <div class="seg" role="tablist"><button type="button" class="on" data-tab="k" role="tab">Các công đoạn sản xuất</button><button type="button" data-tab="p" role="tab">Dòng hàng và quy trình</button></div>
+  <div class="seg" role="tablist"><button type="button" class="on" data-tab="k" role="tab">Các công đoạn sản xuất</button><button type="button" data-tab="p" role="tab">Dòng hàng và quy trình</button><button type="button" data-tab="h" role="tab">Ngày nghỉ</button></div>
 
   <section id="tabK">
     <p class="lead-txt">Mỗi công đoạn là một phòng hoặc một tổ trong xưởng. Công suất mỗi ngày dùng để gợi ý số ngày khi công đoạn ước tính một lệnh mới.</p>
@@ -77,6 +84,13 @@
     <div class="card">
       <div id="plist"></div>
       <div class="row-act"><button class="btn ghost" id="addP" type="button">+ Thêm dòng hàng</button></div>
+    </div>
+  </section>
+  <section id="tabH" hidden>
+    <p class="lead-txt">Xưởng nghỉ mọi Chủ nhật. Thêm ngày lễ, Tết, ngày nghỉ riêng ở đây: kế hoạch và ngày dự kiến xong tự bỏ qua những ngày này. Lưu ngay khi thêm hoặc xoá.</p>
+    <div class="card">
+      <div class="hol-add"><label>Ngày nghỉ<input type="date" id="hDate"></label><label class="grow">Ghi chú<input id="hNote" placeholder="VD: Tết Dương lịch"></label><button class="btn thread" id="addH" type="button">Thêm ngày nghỉ</button></div>
+      <ul class="hol-list" id="hlist"></ul>
     </div>
   </section>
 
@@ -102,7 +116,7 @@
     document.querySelector(".seg").onclick = (e) => {
       const b = e.target.closest("button"); if (!b) return;
       document.querySelectorAll(".seg button").forEach((x) => x.classList.toggle("on", x === b));
-      tabK.hidden = b.dataset.tab !== "k"; tabP.hidden = b.dataset.tab !== "p";
+      tabK.hidden = b.dataset.tab !== "k"; tabP.hidden = b.dataset.tab !== "p"; tabH.hidden = b.dataset.tab !== "h";
       if (b.dataset.tab === "p") renderP();
     };
 
@@ -199,6 +213,32 @@
       renderK(); renderP();
     };
     renderK(); renderP();
+
+    // ---- ngày nghỉ: lưu ngay ----
+    const notes = (DB.HOLIDAY_NOTES = DB.HOLIDAY_NOTES || JSON.parse(localStorage.getItem("sx_hnote") || "{}"));
+    function renderH() {
+      const list = DB.HOLIDAYS.slice().sort();
+      hlist.innerHTML = list.length ? list.map((d) => { const [y, m, dd] = d.split("-"); const x = new Date(+y, m - 1, +dd);
+        return `<li><b>${APP.dateY(x)}</b><span>${["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"][x.getDay()]}</span><span class="nt">${APP.esc(notes[d] || "")}</span><button type="button" class="del" data-h="${d}" aria-label="Xoá ngày nghỉ ${APP.dateY(x)}">${APP.icon("x")}</button></li>`; }).join("")
+        : `<li class="empty">Chưa khai báo ngày nghỉ nào ngoài Chủ nhật.</li>`;
+    }
+    addH.onclick = () => {
+      const v = hDate.value; if (!v) return APP.toast("Chọn ngày nghỉ trước", "bad");
+      const [y, m, d] = v.split("-").map(Number), x = new Date(y, m - 1, d);
+      if (x.getDay() === 0) return APP.toast("Chủ nhật đã là ngày nghỉ sẵn", "bad");
+      if (DB.HOLIDAYS.includes(v)) return APP.toast("Ngày này đã có trong danh sách", "bad");
+      DB.HOLIDAYS.push(v); notes[v] = hNote.value.trim(); localStorage.setItem("sx_hnote", JSON.stringify(notes));
+      DB.log({ who: u.name, order: "—", dept: null, field: "Ngày nghỉ", from: "—", to: APP.dateY(x) + (notes[v] ? " · " + notes[v] : ""), reason: "Thêm ngày nghỉ" });
+      DB.ORDERS.forEach(DB.refresh); DB.save(); hDate.value = ""; hNote.value = ""; renderH();
+      APP.toast(`Đã thêm ngày nghỉ ${APP.dateY(x)} · kế hoạch tự bỏ qua ngày này`, "ok");
+    };
+    hlist.onclick = (e) => {
+      const b = e.target.closest("[data-h]"); if (!b) return;
+      const v = b.dataset.h; DB.HOLIDAYS.splice(DB.HOLIDAYS.indexOf(v), 1);
+      DB.log({ who: u.name, order: "—", dept: null, field: "Ngày nghỉ", from: v.split("-").reverse().join("/"), to: "—", reason: "Xoá ngày nghỉ" });
+      DB.ORDERS.forEach(DB.refresh); DB.save(); renderH(); APP.toast("Đã xoá ngày nghỉ", "ok");
+    };
+    renderH();
   }
 </script>
 </body>

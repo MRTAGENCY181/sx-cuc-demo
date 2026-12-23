@@ -25,6 +25,12 @@
   .matrix td, .matrix th { text-align: right; padding: 9px 12px; font-size: 13px; }
   .matrix th:first-child, .matrix td:first-child { text-align: left; font-family: var(--sans); position: sticky; left: 0; background: var(--card); }
   @media (max-width: 600px) { .head-card { grid-template-columns: 1fr; } .ring { width: 90px; height: 90px; } }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chips button { border: 1px solid var(--rule); background: var(--card); color: var(--ink-2); border-radius: 999px; padding: 0 12px; min-height: 32px; font: 500 13px var(--sans); cursor: pointer; }
+  .chips button.on { background: var(--ink); color: #15171a; border-color: var(--ink); }
+  .legend2 { display: flex; gap: 8px 18px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--ink-2); margin-top: 8px; }
+  .legend2 i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+  .legend2 i.dash { background: repeating-linear-gradient(90deg, var(--ink-3) 0 5px, transparent 5px 9px); }
 </style>
 </head>
 <body>
@@ -35,7 +41,10 @@
   const o = DB.order(APP.qs("id")) || DB.ORDERS[0];
   const me = APP.user();
   const canPlan = o && o.preState && me && APP.can.estimate(me) && (me.role !== "dept" || o.route.includes(me.dept));
-  const u = APP.shell({ title: o ? "Lệnh " + APP.title(o) : "Không tìm thấy lệnh", actions: `<a class="btn ghost" href="orders.html">← Toàn cảnh</a>` + (canPlan ? `<a class="btn thread" href="plan.html?id=${o.id}">Lập kế hoạch</a>` : "") });
+  const canEdit = o && !o.cancelled && me && APP.can.editOrder(me);
+  const u = APP.shell({ title: o ? "Lệnh " + APP.title(o) : "Không tìm thấy lệnh", actions: `<a class="btn ghost" href="orders.html">← Toàn cảnh</a>`
+    + (canEdit ? `<a class="btn ghost" href="order-new.html?edit=${o.id}" id="editO">Sửa lệnh</a><button class="btn ghost danger" type="button" id="cancelO">Huỷ lệnh</button>` : "")
+    + (canPlan && !o.cancelled ? `<a class="btn thread" href="plan.html?id=${o.id}">Lập kế hoạch</a>` : "") });
   if (u && o) {
     const pct = o.preState ? 0 : o.overall;
     const C = 2 * Math.PI * 46;
@@ -43,7 +52,7 @@
     let tone = "";
     if (o.status === "risk" || o.status === "late") tone = "background:var(--red-soft);color:var(--red)";
     if (o.status === "done") tone = "background:var(--green-soft);color:var(--green)";
-    const forecast = o.status === "running" ? " Dự báo kịp hạn giao." : o.status === "risk" ? " Theo tốc độ 3 ngày gần nhất, có nguy cơ không kịp hạn." : o.status === "late" ? ` Đã quá hạn ${-o.daysLeft} ngày.` : "";
+    const forecast = o.status === "running" ? " Dự báo kịp hạn giao." : o.status === "risk" ? " Theo tốc độ 7 ngày nhập gần nhất, có nguy cơ không kịp hạn." : o.status === "late" ? ` Đã quá hạn ${-o.daysLeft} ngày.` : "";
     let html = `
     <section class="card head-card">
       <div>
@@ -55,7 +64,8 @@
           <span>Hạn giao<b class="mono">${APP.dateY(o.due)}</b></span>
           <span>Còn lại<b class="${o.daysLeft < 0 && o.status !== "done" ? "days neg" : ""}" style="text-align:left">${o.status === "done" ? "Đã xong" : o.daysLeft < 0 ? "Trễ " + -o.daysLeft + " ngày" : o.daysLeft + " ngày"}</b></span>
         </div>
-        <div class="say" style="${tone}">${APP.where(o)}.${forecast}</div>
+        ${o.cancelled ? `<div class="say" style="background:var(--paper-2);color:var(--ink-2)"><b>Đã huỷ</b> ngày ${APP.dateY(o.cancelled.at)} bởi ${APP.esc(o.cancelled.by)}. Lý do: ${APP.esc(o.cancelled.reason)}. Số đã nhập vẫn giữ để tra lại.</div>`
+          : `<div class="say" style="${tone}">${APP.where(o)}.${forecast}</div>`}
         ${o.note ? `<p class="note" style="margin:12px 0 0">Ghi chú: ${APP.esc(o.note)}</p>` : ""}
       </div>
       <svg class="ring" viewBox="0 0 110 110" role="img" aria-label="Đã xong ${pct}%">
@@ -78,20 +88,31 @@
         </tbody></table></div></section>`;
     } else {
       html += `<section class="card mt"><header><h2>Tiến độ từng công đoạn</h2><small>Công đoạn sau chỉ nhập tối đa bằng số công đoạn trước đã giao</small></header>
-      <div class="tbl-wrap"><table class="stack"><thead><tr><th>Công đoạn</th><th class="n">Số ngày KH</th><th class="n">Mỗi ngày cần</th><th class="n">Công đoạn trước giao</th><th class="n">Đã làm</th><th style="min-width:160px">Tiến độ</th><th class="n">Đạt kế hoạch</th></tr></thead><tbody>
+      <div class="tbl-wrap"><table class="stack"><thead><tr><th>Công đoạn</th><th class="n">Số ngày KH</th><th class="n">Mỗi ngày cần</th><th class="n">Công đoạn trước giao</th><th class="n">Đã làm</th><th style="min-width:160px">Tiến độ</th><th class="n">Đạt kế hoạch</th><th class="n">Hỏng</th><th class="n">Người · giờ</th></tr></thead><tbody>
       ${o.route.map((id, i) => {
         const d = DB.dept(id);
         const recv = i === 0 ? o.qty : o.done[i - 1];
-        const p = o.plan[i], pc = o.pct[i];
+        const p = o.plan[i], pc = o.pct[i], rows = o.daily[id] || [];
+        const behind = Math.min(o.qty, rows.reduce((a, x) => a + x.plan, 0)) - o.done[i];
+        const bad = rows.reduce((a, x) => a + (x.bad || 0), 0);
+        const ppl = rows.filter((x) => x.people != null), gio = rows.reduce((a, x) => a + (x.people || 0) * (x.hours || 0), 0);
         return `<tr><td class="head" data-l="Công đoạn"><b>${d.code}</b> · ${APP.esc(d.name)}<span class="sub">${APP.esc(d.lead)}</span></td>
           <td class="n" data-l="Số ngày KH">${p.days}<span class="sub">công đoạn ước ${p.estimate}</span></td>
           <td class="n" data-l="Mỗi ngày cần">${APP.fmt(p.perDay)}</td>
           <td class="n" data-l="Công đoạn trước giao">${APP.fmt(recv)}</td>
           <td class="n" data-l="Đã làm">${APP.fmt(o.done[i])}</td>
           <td data-l="Tiến độ"><div class="bar" style="width:100%;min-width:120px"><b style="width:${Math.min(o.done[i] / o.qty, 1) * 100}%;background:${d.color}"></b></div></td>
-          <td class="n" data-l="Đạt kế hoạch"><span class="pct ${APP.pctCls(pc)}">${pc == null ? "—" : pc + "%"}</span></td></tr>`;
+          <td class="n" data-l="Đạt kế hoạch"><span class="pct ${APP.pctCls(pc)}">${pc == null ? "—" : pc + "%"}</span>${behind > 0 && o.done[i] < o.qty ? `<span class="sub" style="color:var(--red)">chậm ${APP.fmt(behind)}</span>` : ""}</td>
+          <td class="n" data-l="Hỏng">${bad ? APP.fmt(bad) : "—"}${bad && o.done[i] ? `<span class="sub">${(bad / (bad + o.done[i]) * 100).toFixed(1).replace(".", ",")}%</span>` : ""}</td>
+          <td class="n" data-l="Người · giờ">${ppl.length ? `${APP.fmt(ppl.reduce((a, x) => a + x.people, 0))} lượt người<span class="sub">${APP.fmt(gio)} giờ công</span>` : "—"}</td></tr>`;
       }).join("")}</tbody></table></div></section>`;
 
+      // biểu đồ đường: kế hoạch cộng dồn (nét đứt) và thực tế cộng dồn (nét liền) của một công đoạn
+      // mở sẵn công đoạn đang chậm nhiều nhất so với kế hoạch; không ai chậm thì mở công đoạn đang làm
+      const lagOf = (i) => Math.min(o.qty, (o.daily[o.route[i]] || []).reduce((a, x) => a + x.plan, 0)) - o.done[i];
+      const worst = o.route.map((_, i) => i).filter((i) => o.done[i] < o.qty).sort((a, b) => lagOf(b) - lagOf(a))[0];
+      const curIdx = worst != null && lagOf(worst) > 0 ? worst : Math.min(o.stage - 1, o.route.length - 1);
+      html += `<section class="card mt"><header><h2>Kế hoạch và thực tế cộng dồn</h2><div class="chips" id="chChips">${o.route.map((id, i) => `<button type="button" data-i="${i}" class="${i === curIdx ? "on" : ""}">${DB.dept(id).code} · ${APP.esc(DB.dept(id).name)}</button>`).join("")}</div></header><div class="body"><div id="chart"></div></div></section>`;
       const dates = [...new Set(o.route.flatMap((id) => (o.daily[id] || []).map((x) => x.date.getTime())))].sort((a, b) => a - b).slice(-10);
       html += `<section class="card mt"><header><h2>Kế hoạch và thực tế theo ngày</h2><small>10 ngày gần nhất · số làm được / % so kế hoạch</small></header>
         ${dates.length ? `<div class="tbl-wrap"><table class="matrix"><thead><tr><th>Công đoạn</th>${dates.map((t) => `<th>${APP.date(new Date(t))}</th>`).join("")}</tr></thead><tbody>
@@ -103,6 +124,39 @@
         }).join("")}</tr>`).join("")}</tbody></table></div>` : `<div class="empty">Chưa có công đoạn nào nhập sản lượng.</div>`}</section>`;
     }
     document.getElementById("body").outerHTML = html;
+    function chart(i) {
+      const el = document.getElementById("chart"); if (!el) return;
+      const dep = o.route[i], rows = (o.daily[dep] || []).slice().sort((a, b) => a.date - b.date), color = DB.dept(dep).color;
+      if (!rows.length) { el.innerHTML = `<div class="empty">Công đoạn này chưa nhập số ngày nào.</div>`; return; }
+      let cp = 0, ca = 0; const pts = rows.map((x) => ({ d: x.date, p: (cp = Math.min(o.qty, cp + x.plan)), a: (ca += x.actual) }));
+      const W = 720, H = 220, L = 64, B = 28, T = 12, R = 12, max = Math.max(o.qty, cp, ca) || 1, n = pts.length;
+      const X = (k) => L + (n === 1 ? (W - L - R) / 2 : (k / (n - 1)) * (W - L - R)), Y = (v) => T + (1 - v / max) * (H - T - B);
+      const line = (f) => pts.map((q, k) => `${X(k).toFixed(1)},${Y(f(q)).toFixed(1)}`).join(" ");
+      const gap = ca - cp;
+      el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Kế hoạch và thực tế cộng dồn">
+        ${[0, 0.5, 1].map((t) => `<line x1="${L}" x2="${W - R}" y1="${Y(max * t)}" y2="${Y(max * t)}" stroke="var(--rule)"/><text x="${L - 8}" y="${Y(max * t) + 4}" text-anchor="end" font-size="11" fill="var(--ink-3)">${APP.short(Math.round(max * t))}</text>`).join("")}
+        <line x1="${L}" x2="${W - R}" y1="${Y(o.qty)}" y2="${Y(o.qty)}" stroke="var(--green)" stroke-dasharray="2 4"/>
+        <polyline points="${line((q) => q.p)}" fill="none" stroke="var(--ink-3)" stroke-width="2" stroke-dasharray="6 5"/>
+        <polyline points="${line((q) => q.a)}" fill="none" stroke="${color}" stroke-width="2.5"/>
+        ${pts.map((q, k) => `<circle cx="${X(k)}" cy="${Y(q.a)}" r="3" fill="${color}"><title>${APP.date(q.d)}: làm ${APP.fmt(q.a)} · kế hoạch ${APP.fmt(q.p)}</title></circle>`).join("")}
+        <text x="${L}" y="${H - 8}" font-size="11" fill="var(--ink-3)">${APP.date(pts[0].d)}</text><text x="${W - R}" y="${H - 8}" font-size="11" fill="var(--ink-3)" text-anchor="end">${APP.date(pts[n - 1].d)}</text>
+      </svg>
+      <div class="legend2"><span><i style="background:${color}"></i>Thực tế cộng dồn ${APP.fmt(ca)}</span><span><i class="dash"></i>Kế hoạch cộng dồn ${APP.fmt(cp)}</span><span><i style="background:var(--green)"></i>Số lượng lệnh ${APP.fmt(o.qty)}</span><b style="color:${gap < 0 ? "var(--red)" : "var(--green)"}">${gap < 0 ? "Chậm " + APP.fmt(-gap) : gap > 0 ? "Vượt " + APP.fmt(gap) : "Đúng kế hoạch"}</b></div>`;
+    }
+    const chips = document.getElementById("chChips");
+    if (chips) { chips.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; chips.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); chart(+b.dataset.i); }; chart(+chips.querySelector("button.on").dataset.i); }
+    const cb = document.getElementById("cancelO");
+    if (cb) cb.onclick = () => {
+      const started = o.route.some((d) => (o.daily[d] || []).some((x) => x.actual > 0));
+      const r = prompt(`Huỷ lệnh ${APP.title(o)} ${APP.specTxt(o)} (${APP.qtyU(o.qty, o.unit)})?${started ? "\nXưởng đã làm được một phần, số đã nhập vẫn được giữ lại." : ""}\n\nGhi lý do huỷ:`);
+      if (r === null) return;
+      if (!r.trim()) return APP.toast("Cần ghi lý do mới huỷ được", "bad");
+      DB.cancel(o, r.trim(), me.name);
+      DB.log({ who: me.name, order: o.id, dept: null, field: "Huỷ lệnh", from: DB.STATUS[o.status].label, to: "Đã huỷ", reason: r.trim() });
+      DB.refresh(o); DB.save();
+      APP.toast(`Đã huỷ ${APP.title(o)} · xem lại ở thẻ "Đã huỷ" của Toàn cảnh`, "ok");
+      setTimeout(() => (location.href = "orders.html?status=cancelled"), 900);
+    };
   }
   if (u && !o) document.getElementById("body").innerHTML = `<section class="card"><div class="empty">Lệnh này không còn (có thể đã bấm "Xoá hết, làm lại từ đầu").<br><a class="btn ghost" style="margin-top:14px" href="orders.html">Về Toàn cảnh đơn hàng</a></div></section>`;
 </script>

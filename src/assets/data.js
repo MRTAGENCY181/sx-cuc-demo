@@ -59,6 +59,7 @@
     risk: { label: "Nguy cơ trễ", tone: "amber" },
     late: { label: "Đã trễ hạn", tone: "red" },
     done: { label: "Xong", tone: "green" },
+    cancelled: { label: "Đã huỷ", tone: "ink" },
   };
 
   const ROLES = { admin: "Quản trị viên", manager: "Quản lý sản xuất", marketing: "Marketing", dept: "Trưởng công đoạn" };
@@ -118,6 +119,7 @@
     const cum = route.map(() => 0);
     const skill = route.map(() => (0.8 + r() * 0.28) * slow);
     for (let day = startOff; day <= 0; day++) {
+      if (d(day).getDay() === 0) continue; // Chủ nhật xưởng nghỉ
       route.forEach((dep, i) => {
         const p = order.plan[i];
         if (day < startOff + p.lag) return;
@@ -161,27 +163,56 @@
       { username: "marketing", password: "123456", name: "Hoàng Ngọc Lan", role: "marketing", dept: null },
       ...depts.map((x) => ({ username: "phong" + x.id, password: "123456", name: x.lead, role: "dept", dept: x.id, canView: x.id === 2 ? [1, 3] : [] })),
     ];
-    return { depts, products, orders, audit, users };
+    return { depts, products, orders, audit, users, cancelled: [], holidays: [], unlocks: [] };
   }
 
   // ---- lưu / đọc ----
   const DATE_KEYS = ["created", "due", "start", "date", "at"];
   function revive(k, v) { return DATE_KEYS.includes(k) && typeof v === "string" ? new Date(v) : v; }
   function load() {
-    try { const s = localStorage.getItem(KEY); if (s) { const x = JSON.parse(s, revive); if (x && x.v === 7) return x; } } catch (e) {}
+    try { const s = localStorage.getItem(KEY); if (s) { const x = JSON.parse(s, revive); if (x && x.v === 7) { x.cancelled ||= []; x.holidays ||= []; x.unlocks ||= []; return x; } } } catch (e) {}
     return null;
   }
   const state = load() || seed();
   const DB = {
     TODAY, DAY, STATUS, ROLES, same, sum,
     DEPTS: state.depts, PRODUCTS: state.products, ORDERS: state.orders, AUDIT: state.audit, USERS: state.users,
+    CANCELLED: state.cancelled, HOLIDAYS: state.holidays, UNLOCKS: state.unlocks,
   };
 
   DB.dept = (id) => DB.DEPTS.find((x) => x.id === +id) || { id, code: "K?", name: "Khâu đã xoá", lead: "—", color: "#999" };
   DB.product = (id) => DB.PRODUCTS.find((x) => x.id === id) || { id, name: "—", unit: "cái", route: [] };
-  DB.order = (id) => DB.ORDERS.find((x) => x.id === id);
+  DB.order = (id) => DB.ORDERS.find((x) => x.id === id) || DB.CANCELLED.find((x) => x.id === id);
+  // huỷ lệnh: chuyển sang danh sách đã huỷ, giữ nguyên số đã nhập để tra lại
+  DB.cancel = (o, reason, who) => {
+    const i = DB.ORDERS.indexOf(o); if (i < 0) return;
+    DB.ORDERS.splice(i, 1);
+    o.cancelled = { at: new Date(), by: who, reason };
+    DB.CANCELLED.unshift(o);
+  };
+  // số đã nhập quá 3 ngày bị khoá; quản trị mở cho từng lệnh, từng công đoạn, từng ngày
+  DB.EDIT_DAYS = 3;
+  DB.lockedDay = (dd) => Math.round((TODAY - dd) / DAY) >= DB.EDIT_DAYS;
+  DB.unlockKey = (id, dep, dd) => `${id}|${dep}|${isoD(dd)}`;
 
   // ---- số liệu suy ra ----
+  // ---- ngày làm việc: nghỉ Chủ nhật + các ngày quản trị khai báo ----
+  const isoD = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+  const isOff = (x) => x.getDay() === 0 || (DB.HOLIDAYS || []).includes(isoD(x));
+  // ngày làm việc thứ k (đếm từ 0) tính từ ngày a (a nghỉ thì nhảy tới ngày làm việc kế)
+  function workDate(a, k) {
+    const x = new Date(a.getFullYear(), a.getMonth(), a.getDate());
+    while (isOff(x)) x.setDate(x.getDate() + 1);
+    for (let i = 0; i < k; ) { x.setDate(x.getDate() + 1); if (!isOff(x)) i++; }
+    return x;
+  }
+  // số ngày làm việc trong [a, b)
+  function workBetween(a, b) {
+    let n = 0; const x = new Date(a.getFullYear(), a.getMonth(), a.getDate());
+    while (x < b) { if (!isOff(x)) n++; x.setDate(x.getDate() + 1); }
+    return n;
+  }
+
   function metrics(o) {
     const n = o.route.length;
     const done = o.route.map((dep) => sum(o.daily[dep] || [], (x) => x.actual));
@@ -191,16 +222,22 @@
     const daysLeft = Math.round((o.due - TODAY) / DAY);
     let status, eta = null, doneAt = null;
     const last = o.daily[o.route[n - 1]] || [];
-    if (o.preState) status = o.preState;
+    if (o.cancelled) status = "cancelled";
+    else if (o.preState) status = o.preState;
     else if (finished >= o.qty) { status = "done"; doneAt = eta = last.filter((x) => x.actual > 0).slice(-1)[0]?.date || TODAY; }
     else {
-      // dự kiến xong: phần còn lại ÷ tốc độ xuất 3 ngày gần nhất (chưa xuất thì theo kế hoạch)
-      const recent = last.filter((x) => x.actual > 0).slice(-3);
-      const lp = o.plan[n - 1];
-      const rate = recent.length ? sum(recent, (x) => x.actual) / recent.length : lp.perDay * 0.85;
-      const lastStart = Math.max(0, Math.round((o.start.getTime() + lp.lag * DAY - TODAY) / DAY));
-      const need = Math.max(0, Math.ceil((o.qty - finished) / Math.max(rate, 1) + lastStart) - 1);
-      eta = new Date(TODAY.getTime() + need * DAY);
+      // dự kiến xong: mỗi công đoạn lấy tốc độ trung bình 7 ngày nhập gần nhất (chưa nhập thì theo kế hoạch),
+      // công đoạn cần nhiều ngày làm việc nhất (công đoạn chậm nhất) quyết định ngày xong
+      let need = 0;
+      o.route.forEach((dep, i) => {
+        const rem = o.qty - done[i]; if (rem <= 0) return;
+        const rows = (o.daily[dep] || []).slice(-7), p = o.plan[i];
+        const rate = rows.length ? sum(rows, (x) => x.actual) / rows.length : (p.perDay || 1) * 0.85;
+        const begin = workDate(o.start, p.lag || 0);
+        const wait = rows.length || begin <= TODAY ? 0 : workBetween(TODAY, begin);
+        need = Math.max(need, wait + Math.ceil(rem / Math.max(rate, 1)));
+      });
+      eta = workDate(TODAY, Math.max(0, need - 1));
       status = daysLeft < 0 ? "late" : eta > o.due ? "risk" : "running";
     }
     const pct = o.route.map((dep) => {
@@ -209,26 +246,27 @@
       return p ? Math.round((a / p) * 100) : null;
     });
     // ngày dự kiến xong theo kế hoạch đã chốt
-    const planEnd = o.preState ? null : new Date(o.start.getTime() + Math.max(...o.plan.map((p) => (p.lag || 0) + (p.days || 0))) * DAY);
+    const planEnd = o.preState ? null : workDate(o.start, Math.max(1, ...o.plan.map((p) => (p.lag || 0) + (p.days || 0))) - 1);
     const overall = Math.round(done.reduce((a, v) => a + Math.min(v / o.qty, 1), 0) / n * 100);
     return { done, finished, stage, curDept: o.route[stage - 1], status, daysLeft, pct, planEnd, overall, eta, doneAt };
   }
   DB.metrics = metrics;
+  DB.isOff = isOff; DB.workDate = workDate; DB.workBetween = workBetween; DB.isoD = isoD;
   DB.refresh = (o) => Object.assign(o, metrics(o));
-  DB.ORDERS.forEach(DB.refresh);
+  DB.ORDERS.forEach(DB.refresh); DB.CANCELLED.forEach(DB.refresh);
 
   DB.save = function () {
     const strip = (o) => { const { done, finished, stage, curDept, status, daysLeft, pct, planEnd, overall, eta, doneAt, ...rest } = o; return rest; };
-    localStorage.setItem(KEY, JSON.stringify({ v: 7, depts: DB.DEPTS, products: DB.PRODUCTS, orders: DB.ORDERS.map(strip), audit: DB.AUDIT, users: DB.USERS }));
+    localStorage.setItem(KEY, JSON.stringify({ v: 7, depts: DB.DEPTS, products: DB.PRODUCTS, orders: DB.ORDERS.map(strip), cancelled: DB.CANCELLED.map(strip), holidays: DB.HOLIDAYS, unlocks: DB.UNLOCKS, audit: DB.AUDIT, users: DB.USERS }));
   };
   // xoá hết lệnh đã nhập, ngày demo về hôm nay thật
-  DB.reset = function () { [KEY, DAY_KEY, BASE_KEY].forEach((k) => localStorage.removeItem(k)); };
+  DB.reset = function () { [KEY, DAY_KEY, BASE_KEY, "sx_hnote"].forEach((k) => localStorage.removeItem(k)); };
   DB.SAMPLE = SAMPLE;
   DB.dayOffset = OFF;
   DB.nextDay = function () { DB.save(); localStorage.setItem(DAY_KEY, String(OFF + 1)); };
   DB.log = function (entry) { DB.AUDIT.unshift({ at: new Date(), ...entry }); };
   DB.nextId = function () {
-    const seq = Math.max(0, ...DB.ORDERS.map((o) => o.seq || 0)) + 1;
+    const seq = Math.max(0, ...DB.ORDERS.map((o) => o.seq || 0), ...DB.CANCELLED.map((o) => o.seq || 0)) + 1;
     return { seq, id: makeId(TODAY, seq) };
   };
 

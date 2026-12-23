@@ -60,6 +60,11 @@
     .quick button { min-height: 32px; font-size: 13px; padding: 0 12px; }
     .entry .live { margin-top: 8px; font-size: 13px; }
     .entry .warn:empty { display: none; }
+    .xtra { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+    .xtra label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink-3); }
+    .xtra input { width: 100%; min-height: 40px; }
+    .lockmsg { margin-top: 10px; font-size: 13px; color: var(--amber); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .slip.locked { opacity: .8; }
     .slip.saved .quick { display: none; }
     .slip.saved:focus-within .quick { display: flex; }
     .entry .live { justify-content: flex-start; gap: 10px; }
@@ -118,14 +123,29 @@
     function card(x) {
       const { o, recv, row, doneBefore, min, max, plan } = x;
       const late = o.daysLeft < 0;
-      return `<article class="slip ${row ? "saved" : ""}" data-id="${o.id}" data-max="${max}" data-min="${min}" data-plan="${plan}" data-old="${row ? row.actual : ""}">
+      const dep = +sel.value, dd = day();
+      // khoá: số quá 3 ngày, chỉ quản trị mở được
+      const key = DB.unlockKey(o.id, dep, dd), opened = DB.UNLOCKS.includes(key);
+      const locked = DB.lockedDay(dd) && !opened && u.role !== "admin";
+      const adminOld = DB.lockedDay(dd) && u.role === "admin";
+      // số người, số giờ: lấy theo lần nhập gần nhất của công đoạn này cho đỡ gõ lại
+      const prev = (o.daily[dep] || []).filter((r) => r.people != null && !same(r.date, dd)).slice(-1)[0]
+        || ORDERS.flatMap((x) => x.daily[dep] || []).filter((r) => r.people != null).sort((a, b) => b.date - a.date)[0];
+      const vb = row ? row.bad ?? "" : "", vp = row ? row.people ?? "" : prev ? prev.people : "", vh = row ? row.hours ?? "" : prev ? prev.hours : "";
+      return `<article class="slip ${row ? "saved" : ""} ${locked ? "locked" : ""}" data-id="${o.id}" data-max="${max}" data-min="${min}" data-plan="${plan}" data-old="${row ? row.actual : ""}" data-ox="${row ? [row.bad ?? "", row.people ?? "", row.hours ?? ""].join("|") : ""}">
         <div class="hd"><div><b>${APP.esc(APP.title(o))}${APP.specTxt(o) ? " · " + APP.esc(APP.specTxt(o)) : ""}</b><span class="item">${APP.esc(o.item)}</span><small>${APP.esc(o.customer)} · hạn ${APP.date(o.due)}${late ? " (đã trễ)" : ""}</small></div>${row ? `<span class="stamp">✓ Đã nhập</span>` : APP.badge(o.status)}</div>
         <div class="facts"><div><small>Công đoạn trước đã giao</small><b>${APP.fmt(recv)}</b></div><div><small>Mình đã làm trước đó</small><b>${APP.fmt(doneBefore)}</b></div><div><small>Kế hoạch mỗi ngày</small><b>${APP.fmt(plan)}</b></div></div>
         <div class="entry">
           <label>Làm xong trong ngày
-            <span class="row"><span class="inwrap"><input class="big" type="text" inputmode="numeric" autocomplete="off" value="${row ? APP.fmt(row.actual) : ""}" placeholder="0" aria-label="Sản lượng ${o.id}"><span class="unit">${APP.esc(o.unit)}</span></span><button class="btn" data-save type="button">Lưu</button></span>
+            <span class="row"><span class="inwrap"><input class="big" type="text" inputmode="numeric" autocomplete="off" value="${row ? APP.fmt(row.actual) : ""}" placeholder="0" aria-label="Sản lượng ${o.id}" ${locked ? "disabled" : ""}><span class="unit">${APP.esc(o.unit)}</span></span><button class="btn" data-save type="button" ${locked ? "disabled" : ""}>Lưu</button></span>
           </label>
-          <div class="quick"><button type="button" data-q="${Math.min(plan, max)}">Bằng kế hoạch</button><button type="button" data-q="0">Không làm</button><button type="button" data-q="${max}">Làm hết phần còn</button></div>
+          <div class="xtra">
+            <label>Hỏng<input data-x="bad" inputmode="numeric" value="${vb === "" ? "" : APP.fmt(vb)}" placeholder="0" ${locked ? "disabled" : ""}></label>
+            <label>Số người<input data-x="people" inputmode="numeric" value="${vp}" placeholder="—" ${locked ? "disabled" : ""}></label>
+            <label>Số giờ làm<input data-x="hours" inputmode="decimal" value="${vh}" placeholder="—" ${locked ? "disabled" : ""}></label>
+          </div>
+          ${locked ? `<div class="lockmsg">Quá ${DB.EDIT_DAYS} ngày nên đã khoá. Cần quản trị mở cho sửa.</div>` : adminOld && row ? `<div class="lockmsg">Số quá ${DB.EDIT_DAYS} ngày: trưởng công đoạn không tự sửa được. ${opened ? "Đã mở cho sửa." : `<button type="button" class="btn ghost" data-unlock>Mở cho trưởng công đoạn sửa</button>`}</div>` : ""}
+          <div class="quick" ${locked ? "hidden" : ""}><button type="button" data-q="${Math.min(plan, max)}">Bằng kế hoạch</button><button type="button" data-q="0">Không làm</button><button type="button" data-q="${max}">Làm hết phần còn</button></div>
           ${needReason ? `<label style="margin-top:10px">Lý do sửa (quản lý bắt buộc ghi)<input data-reason placeholder="VD: phòng nhập thiếu ca tối"></label>` : ""}
           <div class="live"><span>So với kế hoạch ngày</span><span class="pct" data-pct>—</span></div>
           <div class="warn" data-warn role="alert"></div>
@@ -155,6 +175,10 @@
       if (v < 0) return { v, err: "Không nhập số âm. Muốn bớt số đã nhập thì sửa lại con số đúng." };
       if (v > max) return { v, err: `Vượt số công đoạn trước đã giao. Tối đa ${APP.fmt(max)}.` };
       if (v < min) return { v, err: `Công đoạn sau đã nhận hàng rồi, số ngày này không được thấp hơn ${APP.fmt(min)}.` };
+      const [b, pp, hh] = xval(c);
+      if (b !== "" && !/^\d+$/.test(b)) return { v, err: "Số hỏng phải là số nguyên, không âm." };
+      if (pp !== "" && (!/^\d+$/.test(pp) || +pp > 500)) return { v, err: "Số người phải là số nguyên từ 0 đến 500." };
+      if (hh !== "" && (!/^\d+(\.\d+)?$/.test(hh) || +hh > 24)) return { v, err: "Số giờ làm trong ngày từ 0 đến 24." };
       return { v, err: "" };
     }
     function update(c) {
@@ -164,7 +188,8 @@
       p.textContent = pc == null ? "—" : pc + "%"; p.className = "pct " + APP.pctCls(pc);
       c.querySelector("[data-warn]").textContent = err;
     }
-    function isDirty(c) { const v = num(c.querySelector("input.big").value); return v !== null && String(v) !== c.dataset.old; }
+    const xval = (c) => ["bad", "people", "hours"].map((k) => { const t = c.querySelector(`[data-x=${k}]`).value.replace(/[.\s]/g, "").replace(",", "."); return t === "" ? "" : t; });
+    function isDirty(c) { if (c.classList.contains("locked")) return false; const v = num(c.querySelector("input.big").value); return v !== null && (String(v) !== c.dataset.old || (c.dataset.old !== "" && xval(c).join("|") !== c.dataset.ox)); }
     function dirty() {
       const n = [...slips.querySelectorAll(".slip")].filter(isDirty).length;
       savebar.hidden = !n; dirtyTxt.textContent = n + " lệnh chưa lưu";
@@ -181,22 +206,33 @@
       const arr = (o.daily[dep] = o.daily[dep] || []);
       const row = arr.find((x) => same(x.date, dd));
       const old = row ? row.actual : 0;
-      if (row && old === v) return true;
+      const [xb, xp, xh] = xval(c), ext = { bad: xb === "" ? null : +xb, people: xp === "" ? null : +xp, hours: xh === "" ? null : +xh };
+      if (row && old === v) {
+        if ([row.bad ?? null, row.people ?? null, row.hours ?? null].join("|") === [ext.bad, ext.people, ext.hours].join("|")) return true;
+        DB.log({ who: u.name, order: o.id, dept: dep, field: "Hỏng · người · giờ " + APP.date(dd), from: [row.bad ?? "—", row.people ?? "—", row.hours ?? "—"].join(" · "), to: [ext.bad ?? "—", ext.people ?? "—", ext.hours ?? "—"].join(" · "), reason: r ? r.value.trim() : "Sửa số đã nhập" });
+        Object.assign(row, ext, { by: u.name, at: new Date() }); DB.refresh(o); DB.save(); return true;
+      }
       const i = o.route.indexOf(dep);
-      if (row) Object.assign(row, { actual: v, by: u.name, at: new Date() });
-      else { arr.push({ date: dd, plan: o.plan[i].perDay, actual: v, by: u.name, at: new Date() }); arr.sort((a, b) => a.date - b.date); }
+      if (row) Object.assign(row, ext, { actual: v, by: u.name, at: new Date() });
+      else { arr.push({ date: dd, plan: o.plan[i].perDay, actual: v, ...ext, by: u.name, at: new Date() }); arr.sort((a, b) => a.date - b.date); }
       DB.refresh(o);
       DB.log({ who: u.name, order: o.id, dept: dep, field: "Sản lượng " + APP.date(dd), from: old, to: v, reason: r ? r.value.trim() : row ? "Sửa số đã nhập" : "Nhập cuối ngày" });
       DB.save();
       return true;
     }
 
-    slips.addEventListener("input", (e) => { const c = e.target.closest(".slip"); if (c && e.target.matches("input.big")) { c.classList.remove("saved"); update(c); dirty(); } });
+    slips.addEventListener("input", (e) => { const c = e.target.closest(".slip"); if (c && e.target.matches("input.big, [data-x]")) { c.classList.remove("saved"); update(c); dirty(); } });
     slips.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("input.big")) { e.preventDefault(); e.target.closest(".slip").querySelector("[data-save]").click(); } });
     slips.addEventListener("click", (e) => {
       const c = e.target.closest(".slip"); if (!c) return;
       const inp = c.querySelector("input.big");
       if (e.target.dataset.q != null) { inp.value = APP.fmt(+e.target.dataset.q); c.classList.remove("saved"); update(c); dirty(); inp.focus(); }
+      if (e.target.closest("[data-unlock]")) {
+        const key = DB.unlockKey(c.dataset.id, +sel.value, day());
+        DB.UNLOCKS.push(key);
+        DB.log({ who: u.name, order: c.dataset.id, dept: +sel.value, field: "Mở sửa số " + APP.date(day()), from: "Khoá", to: "Mở cho trưởng công đoạn", reason: "Quản trị mở" });
+        DB.save(); render(); APP.toast("Đã mở cho trưởng công đoạn sửa số ngày này", "ok"); return;
+      }
       if (e.target.closest("[data-save]")) {
         const id = c.dataset.id;
         if (saveCard(c)) {

@@ -261,8 +261,12 @@ body.tv .top { position: static; }
 .demo-box .reset { margin: 0; padding: 0 4px; min-height: 36px; }
 
 /* nhãn Line · Màu của lệnh */
+.tag { display: inline-block; margin-left: 8px; padding: 0 6px; border-radius: 4px; background: var(--paper-2); color: var(--ink-2); font-size: 12px; font-weight: 600; line-height: 20px; vertical-align: 1px; }
 .tag-m { background: transparent !important; box-shadow: inset 0 0 0 1px var(--rule); color: var(--ink-2); }
 .tag + .tag { margin-left: 4px !important; }
+
+.btn.danger { color: var(--red); border-color: rgba(242,107,94,.45); }
+.btn.danger:hover { background: var(--red-soft); }
 </style>
 <style id="pagecss"></style>
 <script>/* Dữ liệu mẫu + lưu trong trình duyệt — Sổ tiến độ sản xuất.
@@ -326,6 +330,7 @@ body.tv .top { position: static; }
     risk: { label: "Nguy cơ trễ", tone: "amber" },
     late: { label: "Đã trễ hạn", tone: "red" },
     done: { label: "Xong", tone: "green" },
+    cancelled: { label: "Đã huỷ", tone: "ink" },
   };
 
   const ROLES = { admin: "Quản trị viên", manager: "Quản lý sản xuất", marketing: "Marketing", dept: "Trưởng công đoạn" };
@@ -385,6 +390,7 @@ body.tv .top { position: static; }
     const cum = route.map(() => 0);
     const skill = route.map(() => (0.8 + r() * 0.28) * slow);
     for (let day = startOff; day <= 0; day++) {
+      if (d(day).getDay() === 0) continue; // Chủ nhật xưởng nghỉ
       route.forEach((dep, i) => {
         const p = order.plan[i];
         if (day < startOff + p.lag) return;
@@ -428,27 +434,56 @@ body.tv .top { position: static; }
       { username: "marketing", password: "123456", name: "Hoàng Ngọc Lan", role: "marketing", dept: null },
       ...depts.map((x) => ({ username: "phong" + x.id, password: "123456", name: x.lead, role: "dept", dept: x.id, canView: x.id === 2 ? [1, 3] : [] })),
     ];
-    return { depts, products, orders, audit, users };
+    return { depts, products, orders, audit, users, cancelled: [], holidays: [], unlocks: [] };
   }
 
   // ---- lưu / đọc ----
   const DATE_KEYS = ["created", "due", "start", "date", "at"];
   function revive(k, v) { return DATE_KEYS.includes(k) && typeof v === "string" ? new Date(v) : v; }
   function load() {
-    try { const s = localStorage.getItem(KEY); if (s) { const x = JSON.parse(s, revive); if (x && x.v === 7) return x; } } catch (e) {}
+    try { const s = localStorage.getItem(KEY); if (s) { const x = JSON.parse(s, revive); if (x && x.v === 7) { x.cancelled ||= []; x.holidays ||= []; x.unlocks ||= []; return x; } } } catch (e) {}
     return null;
   }
   const state = load() || seed();
   const DB = {
     TODAY, DAY, STATUS, ROLES, same, sum,
     DEPTS: state.depts, PRODUCTS: state.products, ORDERS: state.orders, AUDIT: state.audit, USERS: state.users,
+    CANCELLED: state.cancelled, HOLIDAYS: state.holidays, UNLOCKS: state.unlocks,
   };
 
   DB.dept = (id) => DB.DEPTS.find((x) => x.id === +id) || { id, code: "K?", name: "Khâu đã xoá", lead: "—", color: "#999" };
   DB.product = (id) => DB.PRODUCTS.find((x) => x.id === id) || { id, name: "—", unit: "cái", route: [] };
-  DB.order = (id) => DB.ORDERS.find((x) => x.id === id);
+  DB.order = (id) => DB.ORDERS.find((x) => x.id === id) || DB.CANCELLED.find((x) => x.id === id);
+  // huỷ lệnh: chuyển sang danh sách đã huỷ, giữ nguyên số đã nhập để tra lại
+  DB.cancel = (o, reason, who) => {
+    const i = DB.ORDERS.indexOf(o); if (i < 0) return;
+    DB.ORDERS.splice(i, 1);
+    o.cancelled = { at: new Date(), by: who, reason };
+    DB.CANCELLED.unshift(o);
+  };
+  // số đã nhập quá 3 ngày bị khoá; quản trị mở cho từng lệnh, từng công đoạn, từng ngày
+  DB.EDIT_DAYS = 3;
+  DB.lockedDay = (dd) => Math.round((TODAY - dd) / DAY) >= DB.EDIT_DAYS;
+  DB.unlockKey = (id, dep, dd) => `${id}|${dep}|${isoD(dd)}`;
 
   // ---- số liệu suy ra ----
+  // ---- ngày làm việc: nghỉ Chủ nhật + các ngày quản trị khai báo ----
+  const isoD = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+  const isOff = (x) => x.getDay() === 0 || (DB.HOLIDAYS || []).includes(isoD(x));
+  // ngày làm việc thứ k (đếm từ 0) tính từ ngày a (a nghỉ thì nhảy tới ngày làm việc kế)
+  function workDate(a, k) {
+    const x = new Date(a.getFullYear(), a.getMonth(), a.getDate());
+    while (isOff(x)) x.setDate(x.getDate() + 1);
+    for (let i = 0; i < k; ) { x.setDate(x.getDate() + 1); if (!isOff(x)) i++; }
+    return x;
+  }
+  // số ngày làm việc trong [a, b)
+  function workBetween(a, b) {
+    let n = 0; const x = new Date(a.getFullYear(), a.getMonth(), a.getDate());
+    while (x < b) { if (!isOff(x)) n++; x.setDate(x.getDate() + 1); }
+    return n;
+  }
+
   function metrics(o) {
     const n = o.route.length;
     const done = o.route.map((dep) => sum(o.daily[dep] || [], (x) => x.actual));
@@ -458,16 +493,22 @@ body.tv .top { position: static; }
     const daysLeft = Math.round((o.due - TODAY) / DAY);
     let status, eta = null, doneAt = null;
     const last = o.daily[o.route[n - 1]] || [];
-    if (o.preState) status = o.preState;
+    if (o.cancelled) status = "cancelled";
+    else if (o.preState) status = o.preState;
     else if (finished >= o.qty) { status = "done"; doneAt = eta = last.filter((x) => x.actual > 0).slice(-1)[0]?.date || TODAY; }
     else {
-      // dự kiến xong: phần còn lại ÷ tốc độ xuất 3 ngày gần nhất (chưa xuất thì theo kế hoạch)
-      const recent = last.filter((x) => x.actual > 0).slice(-3);
-      const lp = o.plan[n - 1];
-      const rate = recent.length ? sum(recent, (x) => x.actual) / recent.length : lp.perDay * 0.85;
-      const lastStart = Math.max(0, Math.round((o.start.getTime() + lp.lag * DAY - TODAY) / DAY));
-      const need = Math.max(0, Math.ceil((o.qty - finished) / Math.max(rate, 1) + lastStart) - 1);
-      eta = new Date(TODAY.getTime() + need * DAY);
+      // dự kiến xong: mỗi công đoạn lấy tốc độ trung bình 7 ngày nhập gần nhất (chưa nhập thì theo kế hoạch),
+      // công đoạn cần nhiều ngày làm việc nhất (công đoạn chậm nhất) quyết định ngày xong
+      let need = 0;
+      o.route.forEach((dep, i) => {
+        const rem = o.qty - done[i]; if (rem <= 0) return;
+        const rows = (o.daily[dep] || []).slice(-7), p = o.plan[i];
+        const rate = rows.length ? sum(rows, (x) => x.actual) / rows.length : (p.perDay || 1) * 0.85;
+        const begin = workDate(o.start, p.lag || 0);
+        const wait = rows.length || begin <= TODAY ? 0 : workBetween(TODAY, begin);
+        need = Math.max(need, wait + Math.ceil(rem / Math.max(rate, 1)));
+      });
+      eta = workDate(TODAY, Math.max(0, need - 1));
       status = daysLeft < 0 ? "late" : eta > o.due ? "risk" : "running";
     }
     const pct = o.route.map((dep) => {
@@ -476,26 +517,27 @@ body.tv .top { position: static; }
       return p ? Math.round((a / p) * 100) : null;
     });
     // ngày dự kiến xong theo kế hoạch đã chốt
-    const planEnd = o.preState ? null : new Date(o.start.getTime() + Math.max(...o.plan.map((p) => (p.lag || 0) + (p.days || 0))) * DAY);
+    const planEnd = o.preState ? null : workDate(o.start, Math.max(1, ...o.plan.map((p) => (p.lag || 0) + (p.days || 0))) - 1);
     const overall = Math.round(done.reduce((a, v) => a + Math.min(v / o.qty, 1), 0) / n * 100);
     return { done, finished, stage, curDept: o.route[stage - 1], status, daysLeft, pct, planEnd, overall, eta, doneAt };
   }
   DB.metrics = metrics;
+  DB.isOff = isOff; DB.workDate = workDate; DB.workBetween = workBetween; DB.isoD = isoD;
   DB.refresh = (o) => Object.assign(o, metrics(o));
-  DB.ORDERS.forEach(DB.refresh);
+  DB.ORDERS.forEach(DB.refresh); DB.CANCELLED.forEach(DB.refresh);
 
   DB.save = function () {
     const strip = (o) => { const { done, finished, stage, curDept, status, daysLeft, pct, planEnd, overall, eta, doneAt, ...rest } = o; return rest; };
-    localStorage.setItem(KEY, JSON.stringify({ v: 7, depts: DB.DEPTS, products: DB.PRODUCTS, orders: DB.ORDERS.map(strip), audit: DB.AUDIT, users: DB.USERS }));
+    localStorage.setItem(KEY, JSON.stringify({ v: 7, depts: DB.DEPTS, products: DB.PRODUCTS, orders: DB.ORDERS.map(strip), cancelled: DB.CANCELLED.map(strip), holidays: DB.HOLIDAYS, unlocks: DB.UNLOCKS, audit: DB.AUDIT, users: DB.USERS }));
   };
   // xoá hết lệnh đã nhập, ngày demo về hôm nay thật
-  DB.reset = function () { [KEY, DAY_KEY, BASE_KEY].forEach((k) => localStorage.removeItem(k)); };
+  DB.reset = function () { [KEY, DAY_KEY, BASE_KEY, "sx_hnote"].forEach((k) => localStorage.removeItem(k)); };
   DB.SAMPLE = SAMPLE;
   DB.dayOffset = OFF;
   DB.nextDay = function () { DB.save(); localStorage.setItem(DAY_KEY, String(OFF + 1)); };
   DB.log = function (entry) { DB.AUDIT.unshift({ at: new Date(), ...entry }); };
   DB.nextId = function () {
-    const seq = Math.max(0, ...DB.ORDERS.map((o) => o.seq || 0)) + 1;
+    const seq = Math.max(0, ...DB.ORDERS.map((o) => o.seq || 0), ...DB.CANCELLED.map((o) => o.seq || 0)) + 1;
     return { seq, id: makeId(TODAY, seq) };
   };
 
@@ -800,12 +842,43 @@ const PAGES = {"audit":{t:"L\u1ecbch s\u1eed s\u1eeda \u00b7 S\u1ed5 Ti\u1ebfn \
     chartAxis.innerHTML = days.filter((_, i) => i % 2 === 0).map((x) => `<span>${APP.date(x)}</span>`).join("");
   }
 
-}},"departments":{t:"Theo c\u00f4ng \u0111o\u1ea1n \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .dtabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }\n  .dtab { flex: none; display: flex; align-items: center; gap: 10px; border: 1px solid var(--rule); background: var(--card); border-radius: 999px; padding: 6px 16px 6px 6px; cursor: pointer; font: 500 14px var(--sans); color: var(--ink); min-height: 44px; }\n  .dtab .code { width: 28px; height: 28px; border-radius: 999px; display: grid; place-items: center; color: #fff; font-weight: 500; font-size: 12px; }\n  .dtab.on { border-color: var(--ink); background: var(--ink); color: #15171a; }\n  .dtab[disabled] { opacity: .45; cursor: not-allowed; }\n",html:"<div id=\"app\">\n  <div class=\"dtabs\" id=\"tabs\" role=\"tablist\"></div>\n  <div id=\"view\"></div>\n</div>",run:function(){
+}},"departments":{t:"Theo c\u00f4ng \u0111o\u1ea1n \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .dtabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }\n  .dtab { flex: none; display: flex; align-items: center; gap: 10px; border: 1px solid var(--rule); background: var(--card); border-radius: 999px; padding: 6px 16px 6px 6px; cursor: pointer; font: 500 14px var(--sans); color: var(--ink); min-height: 44px; }\n  .dtab .code { width: 28px; height: 28px; border-radius: 999px; display: grid; place-items: center; color: #fff; font-weight: 500; font-size: 12px; }\n  .dtab.on { border-color: var(--ink); background: var(--ink); color: #15171a; }\n  .dtab[disabled] { opacity: .45; cursor: not-allowed; }\n  .cal { border-collapse: collapse; width: 100%; font-size: 13px; }\n  .cal th, .cal td { border-bottom: 1px solid var(--rule); padding: 6px 4px; text-align: center; white-space: nowrap; min-width: 46px; }\n  .cal th { color: var(--ink-3); font-weight: 500; font-size: 12px; line-height: 1.3; }\n  .cal .c0 { text-align: left; min-width: 190px; position: sticky; left: 0; background: var(--card); padding-left: 16px; }\n  .cal .c0 a { color: var(--ink); font-weight: 500; text-decoration: none; }\n  .cal td.ok { color: var(--green); } .cal td.low { color: var(--red); } .cal td.plan { color: var(--ink-2); background: var(--paper-2); }\n  .cal .today { box-shadow: inset 1px 0 0 var(--thread), inset -1px 0 0 var(--thread); }\n  .cal tr.sum td { font-weight: 600; color: var(--ink); } .cal tr.sum td.over { color: var(--red); background: var(--red-soft); }\n  .cal-legend { display: flex; gap: 16px; flex-wrap: wrap; padding: 12px 16px; font-size: 13px; color: var(--ink-3); }\n  .cal-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }\n  .cal-legend i.ok { background: var(--green); } .cal-legend i.low { background: var(--red); } .cal-legend i.plan { background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--rule); } .cal-legend i.over { background: var(--red-soft); box-shadow: inset 0 0 0 1px var(--red); }\n",html:"<div id=\"app\">\n  <div class=\"dtabs\" id=\"tabs\" role=\"tablist\"></div>\n  <div id=\"view\"></div>\n</div>",run:function(){
   const u = APP.shell({ title: "Theo công đoạn" });
   if (u) {
     const { ORDERS, DEPTS, TODAY, DAY, same } = DB;
     let cur = +APP.qs("k") || u.dept || DEPTS[0].id;
     if (!APP.can.viewDept(u, cur)) cur = u.dept;
+
+    // lịch của phòng: mỗi hàng một lệnh, mỗi cột một ngày làm việc; ngày đã qua hiện số thực tế, ngày tới hiện kế hoạch
+    function calendar(d) {
+      const days = [];
+      for (let k = -3; k <= 13; k++) days.push(k < 0 ? null : DB.workDate(TODAY, k));
+      let back = new Date(TODAY); for (let k = 0; k < 3; ) { back = new Date(back.getTime() - DAY); if (!DB.isOff(back)) { days[2 - k] = back; k++; } }
+      const rows = ORDERS.filter((o) => o.route.includes(d.id) && !o.preState).map((o) => {
+        const i = o.route.indexOf(d.id), p = o.plan[i];
+        const from = DB.workDate(o.start, p.lag || 0);
+        // ngày tới: phần còn phải làm chia theo số mỗi ngày, bắt đầu từ hôm nay (lệnh chậm thì kéo dài thêm ngày)
+        let left = Math.max(0, o.qty - o.done[i]);
+        const cells = days.map((x) => {
+          const r = (o.daily[d.id] || []).find((y) => same(y.date, x));
+          if (x <= TODAY && r) return { v: r.actual, kind: r.actual >= r.plan ? "ok" : "low", plan: r.plan };
+          if ((x > TODAY || (x.getTime() === TODAY.getTime() && !r)) && x >= from && left > 0) {
+            const v = Math.min(p.perDay || left, left); left -= v; return { v, kind: "plan" };
+          }
+          return null;
+        });
+        return { o, cells };
+      }).filter((r) => r.cells.some(Boolean) && r.o.status !== "done");
+      if (!rows.length) return `<section class="card mt"><header><h2>Lịch của phòng</h2></header><div class="empty">Chưa có lệnh nào xếp lịch ở công đoạn này.</div></section>`;
+      const tot = days.map((_, k) => rows.reduce((a, r) => a + (r.cells[k] ? r.cells[k].v : 0), 0));
+      const wd = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+      return `<section class="card mt"><header><h2>Lịch của phòng</h2><small>3 ngày đã qua: số làm được · ngày tới: kế hoạch${d.cap ? ` · công suất ${APP.short(d.cap)}/ngày` : ""}</small></header>
+        <div class="tbl-wrap"><table class="cal"><thead><tr><th class="c0">Lệnh</th>${days.map((x) => `<th class="${same(x, TODAY) ? "today" : ""}">${wd[x.getDay()]}<br>${APP.date(x)}</th>`).join("")}</tr></thead><tbody>
+        ${rows.map((r) => `<tr><td class="c0"><a href="#order?id=${r.o.id}">${APP.esc(APP.title(r.o))}</a>${APP.spec(r.o)}</td>${r.cells.map((c, k) => `<td class="${c ? c.kind : ""} ${same(days[k], TODAY) ? "today" : ""}" ${c && c.plan ? `title="Kế hoạch ${APP.fmt(c.plan)}"` : ""}>${c ? APP.short(c.v) : ""}</td>`).join("")}</tr>`).join("")}
+        <tr class="sum"><td class="c0">Tổng phòng</td>${tot.map((v, k) => `<td class="${d.cap && v > d.cap ? "over" : ""} ${same(days[k], TODAY) ? "today" : ""}" ${d.cap && v > d.cap ? `title="Vượt công suất ${APP.fmt(d.cap)}"` : ""}>${v ? APP.short(v) : "—"}</td>`).join("")}</tr>
+        </tbody></table></div>
+        <div class="cal-legend"><span><i class="ok"></i>Đạt kế hoạch</span><span><i class="low"></i>Dưới kế hoạch</span><span><i class="plan"></i>Kế hoạch</span>${d.cap ? `<span><i class="over"></i>Tổng vượt công suất</span>` : ""}</div></section>`;
+    }
 
     function render() {
       tabs.innerHTML = DEPTS.map((d) => {
@@ -846,7 +919,8 @@ const PAGES = {"audit":{t:"L\u1ecbch s\u1eed s\u1eeda \u00b7 S\u1ed5 Ti\u1ebfn \
               <td data-l="Hạn">${APP.badge(o.status)} <span class="mono" style="font-size:13px">${APP.date(o.due)}</span></td></tr>`;
           }).join("") || `<tr><td colspan="7" class="empty">Không có lệnh đang chạy ở công đoạn này.</td></tr>`}
           </tbody></table></div>
-        </section>`;
+        </section>
+        ${calendar(d)}`;
     }
     tabs.onclick = (e) => { const b = e.target.closest(".dtab"); if (!b || b.disabled) return; cur = +b.dataset.id; history.replaceState(null, "", "#departments?k=" + cur); render(); };
     view.onclick = (e) => { const tr = e.target.closest("tr.link"); if (tr && !e.target.closest("a")) location.href = "#order?id=" + tr.dataset.id; };
@@ -903,7 +977,7 @@ const PAGES = {"audit":{t:"L\u1ecbch s\u1eed s\u1eeda \u00b7 S\u1ed5 Ti\u1ebfn \
     const { ORDERS, STATUS, TODAY, DAY } = DB;
     const esc = APP.esc;
     document.querySelector(".crumbs small").textContent = "Mỗi lần khách đặt: đặt bao nhiêu, xưởng làm ra bao nhiêu, đã xuất bao nhiêu và đang ra sao";
-    [...new Set(ORDERS.map((o) => o.customer))].sort((a, b) => a.localeCompare(b, "vi")).forEach((c) => cu.insertAdjacentHTML("beforeend", `<option>${esc(c)}</option>`));
+    [...new Set([...ORDERS, ...DB.CANCELLED].map((o) => o.customer))].sort((a, b) => a.localeCompare(b, "vi")).forEach((c) => cu.insertAdjacentHTML("beforeend", `<option>${esc(c)}</option>`));
     // mặc định 6 tháng gần nhất; link chia sẻ mang theo bộ lọc
     cu.value = APP.qs("c") || "";
     from.value = APP.qs("from") || APP.iso(new Date(TODAY.getFullYear(), TODAY.getMonth() - 6, TODAY.getDate()));
@@ -920,7 +994,7 @@ const PAGES = {"audit":{t:"L\u1ecbch s\u1eed s\u1eeda \u00b7 S\u1ed5 Ti\u1ebfn \
     function list() {
       const f = from.value ? new Date(from.value + "T00:00") : null, t = to.value ? new Date(to.value + "T23:59") : null;
       const s = q.value.trim().toLowerCase();
-      return ORDERS.filter((o) => (!cu.value || o.customer === cu.value) && (!f || o.created >= f) && (!t || o.created <= t)
+      return [...ORDERS, ...DB.CANCELLED].filter((o) => (!cu.value || o.customer === cu.value) && (!f || o.created >= f) && (!t || o.created <= t)
         && (!s || [o.ma, o.quyCach, o.size, o.mau, o.chiThi, o.item, o.id].join(" ").toLowerCase().includes(s)));
     }
     function render() {
@@ -929,13 +1003,14 @@ const PAGES = {"audit":{t:"L\u1ecbch s\u1eed s\u1eeda \u00b7 S\u1ed5 Ti\u1ebfn \
       if (!DB.ORDERS.length) none.textContent = "Chưa có lệnh nào. Marketing tạo lệnh xong, lệnh sẽ hiện ở đây theo từng khách: đặt bao nhiêu, làm ra bao nhiêu, đã xuất bao nhiêu.";
       const g = {};
       l.forEach((o) => (g[o.customer] = g[o.customer] || []).push(o));
-      const tot = (a, f) => a.reduce((s, o) => s + f(o), 0);
+      // lệnh đã huỷ vẫn hiện để tra, nhưng không cộng vào tổng đặt / làm / xuất
+      const tot = (a, f) => a.reduce((s, o) => s + (o.cancelled ? 0 : f(o)), 0);
       rows.innerHTML = Object.keys(g).sort((a, b) => a.localeCompare(b, "vi")).map((c) => {
         const a = g[c].sort((x, y) => y.created - x.created);
         const d = tot(a, shipped) - tot(a, (o) => o.qty);
         // thiếu ở lệnh đã quá hạn / đã xong mới là thiếu thật; lệnh đang làm thì chỉ là "còn lại"
         const shortReal = a.some((o) => short(o));
-        return `<tr class="grp"><td class="c1"></td><td class="c2"><b>${esc(c)}</b>· ${a.length} lần đặt</td><td class="n">${APP.fmt(tot(a, (o) => o.qty))}</td><td class="n">${APP.fmt(tot(a, made))}</td><td class="n">${APP.fmt(tot(a, shipped))}</td><td class="n ${shortReal ? "neg" : ""}">${signed(d)}</td><td colspan="2"></td></tr>`
+        return `<tr class="grp"><td class="c1"></td><td class="c2"><b>${esc(c)}</b>· ${a.filter((o) => !o.cancelled).length} lần đặt</td><td class="n">${APP.fmt(tot(a, (o) => o.qty))}</td><td class="n">${APP.fmt(tot(a, made))}</td><td class="n">${APP.fmt(tot(a, shipped))}</td><td class="n ${shortReal ? "neg" : ""}">${signed(d)}</td><td colspan="2"></td></tr>`
           + a.map((o) => {
             const diff = shipped(o) - o.qty;
             return `<tr class="row" data-id="${o.id}">
@@ -944,12 +1019,12 @@ const PAGES = {"audit":{t:"L\u1ecbch s\u1eed s\u1eeda \u00b7 S\u1ed5 Ti\u1ebfn \
               <td class="n">${APP.fmt(o.qty)} <span class="sub" style="display:inline">${esc(o.unit)}</span></td>
               <td class="n">${APP.fmt(made(o))}</td>
               <td class="n">${APP.fmt(shipped(o))}</td>
-              <td class="n ${diff >= 0 ? "ok" : short(o) ? "neg" : "mut"}">${diff === 0 ? "đủ" : signed(diff)}${diff < 0 && !short(o) ? `<span class="sub">còn phải xuất</span>` : ""}</td>
+              ${o.cancelled ? `<td class="n mut">—<span class="sub">không tính</span></td>` : `<td class="n ${diff >= 0 ? "ok" : short(o) ? "neg" : "mut"}">${diff === 0 ? "đủ" : signed(diff)}${diff < 0 && !short(o) ? `<span class="sub">còn phải xuất</span>` : ""}</td>`}
               <td>${APP.dateY(o.due)}</td>
-              <td>${pill(o)}${o.doneAt ? `<span class="sub">xong ${APP.date(o.doneAt)}</span>` : ""}</td></tr>`;
+              <td>${pill(o)}${o.cancelled ? `<span class="sub">${esc(o.cancelled.reason)}</span>` : ""}${o.doneAt ? `<span class="sub">xong ${APP.date(o.doneAt)}</span>` : ""}</td></tr>`;
           }).join("");
       }).join("");
-      sum.innerHTML = `<span>${l.length} lần đặt · ${Object.keys(g).length} khách</span><span>Đặt<b>${APP.fmt(tot(l, (o) => o.qty))}</b></span><span>Làm ra<b>${APP.fmt(tot(l, made))}</b></span><span>Đã xuất<b>${APP.fmt(tot(l, shipped))}</b></span>`;
+      sum.innerHTML = `<span>${l.filter((o) => !o.cancelled).length} lần đặt${l.some((o) => o.cancelled) ? ` (+${l.filter((o) => o.cancelled).length} đã huỷ)` : ""} · ${Object.keys(g).length} khách</span><span>Đặt<b>${APP.fmt(tot(l, (o) => o.qty))}</b></span><span>Làm ra<b>${APP.fmt(tot(l, made))}</b></span><span>Đã xuất<b>${APP.fmt(tot(l, shipped))}</b></span>`;
     }
     rows.onclick = (e) => { const tr = e.target.closest("tr.row"); if (tr && !e.target.closest("a")) location.href = "#order?id=" + tr.dataset.id; };
     [cu, from, to, q].forEach((el) => el.addEventListener("input", render));
@@ -990,7 +1065,7 @@ const PAGES = {"audit":{t:"L\u1ecbch s\u1eed s\u1eeda \u00b7 S\u1ed5 Ti\u1ebfn \
     location.href = APP.home(APP.user());
   };
 
-}},"input":{t:"Nh\u1eadp s\u1ea3n l\u01b0\u1ee3ng \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .bar-top { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 14px; }\n  .summary { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; padding: 4px 2px; margin-bottom: 14px; font-size: 15px; }\n  .summary b { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; }\n  .summary .grow { flex: 1; min-width: 200px; }\n  .slips { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }\n  .slip { background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); position: relative; transition: border-color .15s; }\n  .slip:focus-within { border-color: var(--thread); box-shadow: 0 0 0 3px rgba(91,130,255,.2); }\n  .slip .hd { padding: 16px 18px 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }\n  .slip .hd b { font-weight: 500; font-size: 13px; color: var(--ink-3); }\n  .slip .hd .item { display: block; font-weight: 500; font-size: 16px; margin-top: 2px; letter-spacing: -0.01em; }\n  .slip .hd small { display: block; color: var(--ink-3); font-size: 13px; }\n  .facts { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--rule-2); border-bottom: 1px solid var(--rule-2); }\n  .facts div { padding: 10px 14px; border-right: 1px solid var(--rule-2); }\n  .facts div:first-child { padding-left: 18px; }\n  .facts div:last-child { border-right: 0; }\n  .facts small { color: var(--ink-3); font-size: 12px; display: block; line-height: 1.3; }\n  .facts b { font-weight: 500; font-size: 15px; }\n  .entry { padding: 14px 18px 18px; position: relative; }\n  .entry label { font-weight: 500; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }\n  .entry .row { display: flex; gap: 8px; align-items: stretch; }\n  .entry .inwrap { flex: 1; position: relative; display: flex; }\n  .entry input.big { flex: 1; width: 100%; font: 500 22px var(--sans); letter-spacing: -0.01em; text-align: right; min-height: 54px; padding-right: 52px; border-radius: 10px; }\n  .entry .unit { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); font-size: 13px; pointer-events: none; }\n  .entry .btn { min-width: 84px; min-height: 54px; }\n  .entry .live { display: flex; justify-content: space-between; margin-top: 12px; font-size: 14px; color: var(--ink-2); align-items: center; }\n  .entry .warn { color: var(--red); font-size: 14px; margin-top: 6px; min-height: 18px; }\n  .entry .who { color: var(--green); font-size: 13px; margin-top: 2px; }\n  .stamp { color: var(--green); background: var(--green-soft); font-weight: 500; font-size: 13px; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }\n  .quick { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }\n  .quick button { border: 1px solid var(--rule); background: var(--card); border-radius: 999px; padding: 0 14px; font: 500 13px var(--sans); cursor: pointer; min-height: 36px; color: var(--ink-2); }\n  .quick button:hover { border-color: var(--ink); }\n  .group-h { grid-column: 1 / -1; font: 600 14px var(--sans); color: var(--ink-2); margin: 6px 0 -4px; display: flex; gap: 8px; align-items: center; }\n  .savebar { position: sticky; bottom: 0; z-index: 4; margin-top: 18px; display: flex; justify-content: flex-end; gap: 12px; align-items: center; padding: 12px 0; background: linear-gradient(rgba(21,23,26,0), var(--paper) 35%); }\n  .savebar span { color: var(--ink-2); font-size: 14px; }\n  @media (min-width: 1000px) {\n    .slips { grid-template-columns: 1fr; gap: 0; background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); overflow: hidden; }\n    .group-h { margin: 0; padding: 10px 22px; background: var(--card-2); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); font-size: 13px; font-weight: 500; color: var(--ink-3); }\n    .group-h:first-child { border-top: 0; }\n    .group-h .ic { width: 16px; height: 16px; color: var(--green); }\n    .slip { border: 0; border-radius: 0; border-top: 1px solid var(--rule-2); display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.25fr) minmax(0, 1.5fr); align-items: start; }\n    .group-h + .slip { border-top: 0; }\n    .slip:focus-within { box-shadow: none; background: var(--card-2); }\n    .slip .hd { padding: 18px 16px 18px 22px; }\n    .facts { border: 0; padding: 14px 0; }\n    .facts div, .facts div:first-child { border: 0; padding: 4px 12px; }\n    .entry { padding: 16px 22px 14px 8px; }\n    .entry > label { font-size: 0; gap: 0; }\n    .entry > label .row { font-size: 15px; }\n    .entry input.big { min-height: 46px; font-size: 20px; }\n    .entry .btn { min-height: 46px; min-width: 76px; }\n    .quick { margin-top: 8px; }\n    .quick button { min-height: 32px; font-size: 13px; padding: 0 12px; }\n    .entry .live { margin-top: 8px; font-size: 13px; }\n    .entry .warn:empty { display: none; }\n    .slip.saved .quick { display: none; }\n    .slip.saved:focus-within .quick { display: flex; }\n    .entry .live { justify-content: flex-start; gap: 10px; }\n    .entry .who { display: inline; margin-left: 10px; color: var(--ink-3); }\n    .entry .who::before { content: \"\u00b7 \"; }\n  }\n  @media (max-width: 860px) { .savebar { bottom: 64px; } }\n  @media (max-width: 400px) { .slips { grid-template-columns: 1fr; } }\n",html:"<div id=\"app\">\n  <div class=\"bar-top\">\n    <label class=\"f\" id=\"deptWrap\">C\u00f4ng \u0111o\u1ea1n c\u1ee7a anh/ch\u1ecb<select id=\"dept\"></select></label>\n    <label class=\"f\">Ng\u00e0y nh\u1eadp<input type=\"date\" id=\"day\"></label>\n  </div>\n  <div class=\"summary\" id=\"sum\"></div>\n  <div class=\"slips\" id=\"slips\"></div>\n  <div class=\"savebar\" id=\"savebar\" hidden><span id=\"dirtyTxt\"></span><button class=\"btn thread\" id=\"saveAll\" type=\"button\">L\u01b0u t\u1ea5t c\u1ea3</button></div>\n</div>",run:function(){
+}},"input":{t:"Nh\u1eadp s\u1ea3n l\u01b0\u1ee3ng \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .bar-top { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 14px; }\n  .summary { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; padding: 4px 2px; margin-bottom: 14px; font-size: 15px; }\n  .summary b { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; }\n  .summary .grow { flex: 1; min-width: 200px; }\n  .slips { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }\n  .slip { background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); position: relative; transition: border-color .15s; }\n  .slip:focus-within { border-color: var(--thread); box-shadow: 0 0 0 3px rgba(91,130,255,.2); }\n  .slip .hd { padding: 16px 18px 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }\n  .slip .hd b { font-weight: 500; font-size: 13px; color: var(--ink-3); }\n  .slip .hd .item { display: block; font-weight: 500; font-size: 16px; margin-top: 2px; letter-spacing: -0.01em; }\n  .slip .hd small { display: block; color: var(--ink-3); font-size: 13px; }\n  .facts { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--rule-2); border-bottom: 1px solid var(--rule-2); }\n  .facts div { padding: 10px 14px; border-right: 1px solid var(--rule-2); }\n  .facts div:first-child { padding-left: 18px; }\n  .facts div:last-child { border-right: 0; }\n  .facts small { color: var(--ink-3); font-size: 12px; display: block; line-height: 1.3; }\n  .facts b { font-weight: 500; font-size: 15px; }\n  .entry { padding: 14px 18px 18px; position: relative; }\n  .entry label { font-weight: 500; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }\n  .entry .row { display: flex; gap: 8px; align-items: stretch; }\n  .entry .inwrap { flex: 1; position: relative; display: flex; }\n  .entry input.big { flex: 1; width: 100%; font: 500 22px var(--sans); letter-spacing: -0.01em; text-align: right; min-height: 54px; padding-right: 52px; border-radius: 10px; }\n  .entry .unit { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); font-size: 13px; pointer-events: none; }\n  .entry .btn { min-width: 84px; min-height: 54px; }\n  .entry .live { display: flex; justify-content: space-between; margin-top: 12px; font-size: 14px; color: var(--ink-2); align-items: center; }\n  .entry .warn { color: var(--red); font-size: 14px; margin-top: 6px; min-height: 18px; }\n  .entry .who { color: var(--green); font-size: 13px; margin-top: 2px; }\n  .stamp { color: var(--green); background: var(--green-soft); font-weight: 500; font-size: 13px; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }\n  .quick { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }\n  .quick button { border: 1px solid var(--rule); background: var(--card); border-radius: 999px; padding: 0 14px; font: 500 13px var(--sans); cursor: pointer; min-height: 36px; color: var(--ink-2); }\n  .quick button:hover { border-color: var(--ink); }\n  .group-h { grid-column: 1 / -1; font: 600 14px var(--sans); color: var(--ink-2); margin: 6px 0 -4px; display: flex; gap: 8px; align-items: center; }\n  .savebar { position: sticky; bottom: 0; z-index: 4; margin-top: 18px; display: flex; justify-content: flex-end; gap: 12px; align-items: center; padding: 12px 0; background: linear-gradient(rgba(21,23,26,0), var(--paper) 35%); }\n  .savebar span { color: var(--ink-2); font-size: 14px; }\n  @media (min-width: 1000px) {\n    .slips { grid-template-columns: 1fr; gap: 0; background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); overflow: hidden; }\n    .group-h { margin: 0; padding: 10px 22px; background: var(--card-2); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); font-size: 13px; font-weight: 500; color: var(--ink-3); }\n    .group-h:first-child { border-top: 0; }\n    .group-h .ic { width: 16px; height: 16px; color: var(--green); }\n    .slip { border: 0; border-radius: 0; border-top: 1px solid var(--rule-2); display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.25fr) minmax(0, 1.5fr); align-items: start; }\n    .group-h + .slip { border-top: 0; }\n    .slip:focus-within { box-shadow: none; background: var(--card-2); }\n    .slip .hd { padding: 18px 16px 18px 22px; }\n    .facts { border: 0; padding: 14px 0; }\n    .facts div, .facts div:first-child { border: 0; padding: 4px 12px; }\n    .entry { padding: 16px 22px 14px 8px; }\n    .entry > label { font-size: 0; gap: 0; }\n    .entry > label .row { font-size: 15px; }\n    .entry input.big { min-height: 46px; font-size: 20px; }\n    .entry .btn { min-height: 46px; min-width: 76px; }\n    .quick { margin-top: 8px; }\n    .quick button { min-height: 32px; font-size: 13px; padding: 0 12px; }\n    .entry .live { margin-top: 8px; font-size: 13px; }\n    .entry .warn:empty { display: none; }\n    .xtra { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }\n    .xtra label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink-3); }\n    .xtra input { width: 100%; min-height: 40px; }\n    .lockmsg { margin-top: 10px; font-size: 13px; color: var(--amber); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }\n    .slip.locked { opacity: .8; }\n    .slip.saved .quick { display: none; }\n    .slip.saved:focus-within .quick { display: flex; }\n    .entry .live { justify-content: flex-start; gap: 10px; }\n    .entry .who { display: inline; margin-left: 10px; color: var(--ink-3); }\n    .entry .who::before { content: \"\u00b7 \"; }\n  }\n  @media (max-width: 860px) { .savebar { bottom: 64px; } }\n  @media (max-width: 400px) { .slips { grid-template-columns: 1fr; } }\n",html:"<div id=\"app\">\n  <div class=\"bar-top\">\n    <label class=\"f\" id=\"deptWrap\">C\u00f4ng \u0111o\u1ea1n c\u1ee7a anh/ch\u1ecb<select id=\"dept\"></select></label>\n    <label class=\"f\">Ng\u00e0y nh\u1eadp<input type=\"date\" id=\"day\"></label>\n  </div>\n  <div class=\"summary\" id=\"sum\"></div>\n  <div class=\"slips\" id=\"slips\"></div>\n  <div class=\"savebar\" id=\"savebar\" hidden><span id=\"dirtyTxt\"></span><button class=\"btn thread\" id=\"saveAll\" type=\"button\">L\u01b0u t\u1ea5t c\u1ea3</button></div>\n</div>",run:function(){
   const u = APP.shell({ title: "Nhập sản lượng cuối ngày", allow: APP.can.input });
   if (u) {
     const { ORDERS, DEPTS, TODAY, same } = DB;
@@ -1026,14 +1101,29 @@ const PAGES = {"audit":{t:"L\u1ecbch s\u1eed s\u1eeda \u00b7 S\u1ed5 Ti\u1ebfn \
     function card(x) {
       const { o, recv, row, doneBefore, min, max, plan } = x;
       const late = o.daysLeft < 0;
-      return `<article class="slip ${row ? "saved" : ""}" data-id="${o.id}" data-max="${max}" data-min="${min}" data-plan="${plan}" data-old="${row ? row.actual : ""}">
+      const dep = +sel.value, dd = day();
+      // khoá: số quá 3 ngày, chỉ quản trị mở được
+      const key = DB.unlockKey(o.id, dep, dd), opened = DB.UNLOCKS.includes(key);
+      const locked = DB.lockedDay(dd) && !opened && u.role !== "admin";
+      const adminOld = DB.lockedDay(dd) && u.role === "admin";
+      // số người, số giờ: lấy theo lần nhập gần nhất của công đoạn này cho đỡ gõ lại
+      const prev = (o.daily[dep] || []).filter((r) => r.people != null && !same(r.date, dd)).slice(-1)[0]
+        || ORDERS.flatMap((x) => x.daily[dep] || []).filter((r) => r.people != null).sort((a, b) => b.date - a.date)[0];
+      const vb = row ? row.bad ?? "" : "", vp = row ? row.people ?? "" : prev ? prev.people : "", vh = row ? row.hours ?? "" : prev ? prev.hours : "";
+      return `<article class="slip ${row ? "saved" : ""} ${locked ? "locked" : ""}" data-id="${o.id}" data-max="${max}" data-min="${min}" data-plan="${plan}" data-old="${row ? row.actual : ""}" data-ox="${row ? [row.bad ?? "", row.people ?? "", row.hours ?? ""].join("|") : ""}">
         <div class="hd"><div><b>${APP.esc(APP.title(o))}${APP.specTxt(o) ? " · " + APP.esc(APP.specTxt(o)) : ""}</b><span class="item">${APP.esc(o.item)}</span><small>${APP.esc(o.customer)} · hạn ${APP.date(o.due)}${late ? " (đã trễ)" : ""}</small></div>${row ? `<span class="stamp">✓ Đã nhập</span>` : APP.badge(o.status)}</div>
         <div class="facts"><div><small>Công đoạn trước đã giao</small><b>${APP.fmt(recv)}</b></div><div><small>Mình đã làm trước đó</small><b>${APP.fmt(doneBefore)}</b></div><div><small>Kế hoạch mỗi ngày</small><b>${APP.fmt(plan)}</b></div></div>
         <div class="entry">
           <label>Làm xong trong ngày
-            <span class="row"><span class="inwrap"><input class="big" type="text" inputmode="numeric" autocomplete="off" value="${row ? APP.fmt(row.actual) : ""}" placeholder="0" aria-label="Sản lượng ${o.id}"><span class="unit">${APP.esc(o.unit)}</span></span><button class="btn" data-save type="button">Lưu</button></span>
+            <span class="row"><span class="inwrap"><input class="big" type="text" inputmode="numeric" autocomplete="off" value="${row ? APP.fmt(row.actual) : ""}" placeholder="0" aria-label="Sản lượng ${o.id}" ${locked ? "disabled" : ""}><span class="unit">${APP.esc(o.unit)}</span></span><button class="btn" data-save type="button" ${locked ? "disabled" : ""}>Lưu</button></span>
           </label>
-          <div class="quick"><button type="button" data-q="${Math.min(plan, max)}">Bằng kế hoạch</button><button type="button" data-q="0">Không làm</button><button type="button" data-q="${max}">Làm hết phần còn</button></div>
+          <div class="xtra">
+            <label>Hỏng<input data-x="bad" inputmode="numeric" value="${vb === "" ? "" : APP.fmt(vb)}" placeholder="0" ${locked ? "disabled" : ""}></label>
+            <label>Số người<input data-x="people" inputmode="numeric" value="${vp}" placeholder="—" ${locked ? "disabled" : ""}></label>
+            <label>Số giờ làm<input data-x="hours" inputmode="decimal" value="${vh}" placeholder="—" ${locked ? "disabled" : ""}></label>
+          </div>
+          ${locked ? `<div class="lockmsg">Quá ${DB.EDIT_DAYS} ngày nên đã khoá. Cần quản trị mở cho sửa.</div>` : adminOld && row ? `<div class="lockmsg">Số quá ${DB.EDIT_DAYS} ngày: trưởng công đoạn không tự sửa được. ${opened ? "Đã mở cho sửa." : `<button type="button" class="btn ghost" data-unlock>Mở cho trưởng công đoạn sửa</button>`}</div>` : ""}
+          <div class="quick" ${locked ? "hidden" : ""}><button type="button" data-q="${Math.min(plan, max)}">Bằng kế hoạch</button><button type="button" data-q="0">Không làm</button><button type="button" data-q="${max}">Làm hết phần còn</button></div>
           ${needReason ? `<label style="margin-top:10px">Lý do sửa (quản lý bắt buộc ghi)<input data-reason placeholder="VD: phòng nhập thiếu ca tối"></label>` : ""}
           <div class="live"><span>So với kế hoạch ngày</span><span class="pct" data-pct>—</span></div>
           <div class="warn" data-warn role="alert"></div>
@@ -1063,6 +1153,10 @@ const PAGES = {"audit":{t:"L\u1ecbch s\u1eed s\u1eeda \u00b7 S\u1ed5 Ti\u1ebfn \
       if (v < 0) return { v, err: "Không nhập số âm. Muốn bớt số đã nhập thì sửa lại con số đúng." };
       if (v > max) return { v, err: `Vượt số công đoạn trước đã giao. Tối đa ${APP.fmt(max)}.` };
       if (v < min) return { v, err: `Công đoạn sau đã nhận hàng rồi, số ngày này không được thấp hơn ${APP.fmt(min)}.` };
+      const [b, pp, hh] = xval(c);
+      if (b !== "" && !/^\d+$/.test(b)) return { v, err: "Số hỏng phải là số nguyên, không âm." };
+      if (pp !== "" && (!/^\d+$/.test(pp) || +pp > 500)) return { v, err: "Số người phải là số nguyên từ 0 đến 500." };
+      if (hh !== "" && (!/^\d+(\.\d+)?$/.test(hh) || +hh > 24)) return { v, err: "Số giờ làm trong ngày từ 0 đến 24." };
       return { v, err: "" };
     }
     function update(c) {
@@ -1072,7 +1166,8 @@ const PAGES = {"audit":{t:"L\u1ecbch s\u1eed s\u1eeda \u00b7 S\u1ed5 Ti\u1ebfn \
       p.textContent = pc == null ? "—" : pc + "%"; p.className = "pct " + APP.pctCls(pc);
       c.querySelector("[data-warn]").textContent = err;
     }
-    function isDirty(c) { const v = num(c.querySelector("input.big").value); return v !== null && String(v) !== c.dataset.old; }
+    const xval = (c) => ["bad", "people", "hours"].map((k) => { const t = c.querySelector(`[data-x=${k}]`).value.replace(/[.\s]/g, "").replace(",", "."); return t === "" ? "" : t; });
+    function isDirty(c) { if (c.classList.contains("locked")) return false; const v = num(c.querySelector("input.big").value); return v !== null && (String(v) !== c.dataset.old || (c.dataset.old !== "" && xval(c).join("|") !== c.dataset.ox)); }
     function dirty() {
       const n = [...slips.querySelectorAll(".slip")].filter(isDirty).length;
       savebar.hidden = !n; dirtyTxt.textContent = n + " lệnh chưa lưu";
@@ -1089,22 +1184,33 @@ const PAGES = {"audit":{t:"L\u1ecbch s\u1eed s\u1eeda \u00b7 S\u1ed5 Ti\u1ebfn \
       const arr = (o.daily[dep] = o.daily[dep] || []);
       const row = arr.find((x) => same(x.date, dd));
       const old = row ? row.actual : 0;
-      if (row && old === v) return true;
+      const [xb, xp, xh] = xval(c), ext = { bad: xb === "" ? null : +xb, people: xp === "" ? null : +xp, hours: xh === "" ? null : +xh };
+      if (row && old === v) {
+        if ([row.bad ?? null, row.people ?? null, row.hours ?? null].join("|") === [ext.bad, ext.people, ext.hours].join("|")) return true;
+        DB.log({ who: u.name, order: o.id, dept: dep, field: "Hỏng · người · giờ " + APP.date(dd), from: [row.bad ?? "—", row.people ?? "—", row.hours ?? "—"].join(" · "), to: [ext.bad ?? "—", ext.people ?? "—", ext.hours ?? "—"].join(" · "), reason: r ? r.value.trim() : "Sửa số đã nhập" });
+        Object.assign(row, ext, { by: u.name, at: new Date() }); DB.refresh(o); DB.save(); return true;
+      }
       const i = o.route.indexOf(dep);
-      if (row) Object.assign(row, { actual: v, by: u.name, at: new Date() });
-      else { arr.push({ date: dd, plan: o.plan[i].perDay, actual: v, by: u.name, at: new Date() }); arr.sort((a, b) => a.date - b.date); }
+      if (row) Object.assign(row, ext, { actual: v, by: u.name, at: new Date() });
+      else { arr.push({ date: dd, plan: o.plan[i].perDay, actual: v, ...ext, by: u.name, at: new Date() }); arr.sort((a, b) => a.date - b.date); }
       DB.refresh(o);
       DB.log({ who: u.name, order: o.id, dept: dep, field: "Sản lượng " + APP.date(dd), from: old, to: v, reason: r ? r.value.trim() : row ? "Sửa số đã nhập" : "Nhập cuối ngày" });
       DB.save();
       return true;
     }
 
-    slips.addEventListener("input", (e) => { const c = e.target.closest(".slip"); if (c && e.target.matches("input.big")) { c.classList.remove("saved"); update(c); dirty(); } });
+    slips.addEventListener("input", (e) => { const c = e.target.closest(".slip"); if (c && e.target.matches("input.big, [data-x]")) { c.classList.remove("saved"); update(c); dirty(); } });
     slips.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("input.big")) { e.preventDefault(); e.target.closest(".slip").querySelector("[data-save]").click(); } });
     slips.addEventListener("click", (e) => {
       const c = e.target.closest(".slip"); if (!c) return;
       const inp = c.querySelector("input.big");
       if (e.target.dataset.q != null) { inp.value = APP.fmt(+e.target.dataset.q); c.classList.remove("saved"); update(c); dirty(); inp.focus(); }
+      if (e.target.closest("[data-unlock]")) {
+        const key = DB.unlockKey(c.dataset.id, +sel.value, day());
+        DB.UNLOCKS.push(key);
+        DB.log({ who: u.name, order: c.dataset.id, dept: +sel.value, field: "Mở sửa số " + APP.date(day()), from: "Khoá", to: "Mở cho trưởng công đoạn", reason: "Quản trị mở" });
+        DB.save(); render(); APP.toast("Đã mở cho trưởng công đoạn sửa số ngày này", "ok"); return;
+      }
       if (e.target.closest("[data-save]")) {
         const id = c.dataset.id;
         if (saveCard(c)) {
@@ -1189,9 +1295,11 @@ document.querySelector(".toggle").onclick = (e) => {
   if (!dark) document.documentElement.style.removeProperty("--fg");
 };
 
-}},"order-new":{t:"T\u1ea1o l\u1ec7nh \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }\n  .form .wide { grid-column: 1 / -1; }\n  .form label { display: flex; flex-direction: column; gap: 6px; font-weight: 500; font-size: 14px; }\n  .form .hint { font-weight: 400; color: var(--ink-3); font-size: 13px; }\n  .form .bad input, .form .bad select { border-color: var(--red); }\n  .form .msg { color: var(--red); font-size: 13px; font-weight: 400; }\n  .inunit { position: relative; display: flex; }\n  .inunit input { flex: 1; width: 100%; padding-right: 54px; }\n  .inunit span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); font-size: 13px; }\n  .steps { list-style: none; padding: 0; margin: 0; }\n  .steps li { display: grid; grid-template-columns: 40px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule-2); font-size: 14px; align-items: center; }\n  .steps .code { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; color: #fff; font: 600 12px var(--mono); }\n  .steps small { color: var(--ink-3); }\n  /* c\u00e1c d\u00f2ng Line \u00b7 M\u00e0u \u00b7 S\u1ed1 l\u01b0\u1ee3ng: m\u1ed7i d\u00f2ng tick th\u00e0nh m\u1ed9t l\u1ec7nh */\n  .rows-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }\n  .rows-h b { font-size: 14px; font-weight: 500; }\n  .rows-h small { color: var(--ink-3); font-size: 13px; }\n  .lrows { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }\n  .lrow { display: grid; grid-template-columns: 28px minmax(80px, 1fr) minmax(110px, 1.4fr) minmax(140px, 1.6fr) 40px 40px; gap: 8px; align-items: start; }\n  .lrow.off input:not([type=checkbox]) { opacity: .5; }\n  .lrow .ck { display: grid; place-items: center; height: 44px; }\n  .lrow .ck input { width: 20px; height: 20px; accent-color: var(--thread-bg); }\n  .lrow .f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }\n  .lrow .f input { width: 100%; }\n  .lrow .f.bad input { border-color: var(--red); }\n  .lrow .f .msg { color: var(--red); font-size: 12px; }\n  .lrow .ib { height: 44px; border: 1px solid var(--rule); background: var(--card); color: var(--ink-2); border-radius: 8px; cursor: pointer; font-size: 16px; }\n  .lrow .ib:hover { color: var(--ink); border-color: var(--ink-3); }\n  .lrow .ib[disabled] { opacity: .35; cursor: not-allowed; }\n  .lhead { display: grid; grid-template-columns: 28px minmax(80px, 1fr) minmax(110px, 1.4fr) minmax(140px, 1.6fr) 40px 40px; gap: 8px; font-size: 12px; color: var(--ink-3); margin-top: 10px; }\n  .lhead span:nth-child(5) { grid-column: 5 / 7; }\n  .addrow { margin-top: 10px; }\n  .lsum { margin-top: 10px; font-size: 14px; color: var(--ink-2); }\n  .lsum b { color: var(--ink); }\n  .rowsmsg { color: var(--red); font-size: 13px; }\n  @media (max-width: 640px) {\n    .form { grid-template-columns: 1fr; }\n    .lhead { display: none; }\n    .lrow { grid-template-columns: 28px 1fr 1fr 40px 40px; padding: 10px 0; border-bottom: 1px solid var(--rule); }\n    .lrow .f-q { grid-column: 2 / 4; grid-row: 2; }\n  }\n",html:"<div id=\"app\">\n  <div class=\"grid g-2\">\n    <form class=\"card\" id=\"f\" novalidate>\n      <header><h2>Th\u00f4ng tin l\u1ec7nh</h2><small>\u00d4 c\u00f3 d\u1ea5u * l\u00e0 b\u1eaft bu\u1ed9c</small></header>\n      <div class=\"body form\">\n        <label class=\"wide\">Kh\u00e1ch h\u00e0ng *<input name=\"customer\" required placeholder=\"T\u00ean c\u00f4ng ty / x\u01b0\u1edfng\" list=\"custs\"><datalist id=\"custs\"></datalist><span class=\"msg\"></span></label>\n        <label>D\u00f2ng h\u00e0ng *<select name=\"line\" required id=\"line\"></select><span class=\"hint\">Quy\u1ebft \u0111\u1ecbnh l\u1ec7nh \u0111i qua nh\u1eefng c\u00f4ng \u0111o\u1ea1n n\u00e0o</span><span class=\"msg\"></span></label>\n        <label>M\u00e3 h\u00e0ng *<input name=\"ma\" required placeholder=\"VD: SMLPS-052V\" autocomplete=\"off\" style=\"text-transform:uppercase\"><span class=\"msg\"></span></label>\n        <label>S\u1ed1 ch\u1ec9 th\u1ecb<input name=\"chiThi\" id=\"chiThi\" inputmode=\"numeric\"><span class=\"hint\">T\u1ef1 \u0111\u1ec1 xu\u1ea5t, s\u1eeda \u0111\u01b0\u1ee3c</span></label>\n        <label>T\u00ean h\u00e0ng *<input name=\"item\" required placeholder=\"VD: C\u00fac nh\u1ef1a kh\u1eafc logo\"><span class=\"msg\"></span></label>\n        <label>H\u1ea1n giao kh\u00e1ch *<input name=\"due\" type=\"date\" required><span class=\"hint\" id=\"dueHint\"></span><span class=\"msg\"></span></label>\n        <div class=\"wide\">\n          <div class=\"rows-h\"><b>Line \u00b7 M\u00e0u \u00b7 S\u1ed1 l\u01b0\u1ee3ng *</b><small>M\u1ed7i d\u00f2ng \u0111\u01b0\u1ee3c tick th\u00e0nh m\u1ed9t l\u1ec7nh. C\u00e1c \u00f4 \u1edf tr\u00ean d\u00f9ng chung.</small></div>\n          <div class=\"lhead\"><span></span><span>Line (c\u1ee1)</span><span>M\u00e0u</span><span>S\u1ed1 l\u01b0\u1ee3ng</span><span></span></div>\n          <div class=\"lrows\" id=\"lrows\"></div>\n          <datalist id=\"sizes\"></datalist><datalist id=\"maus\"></datalist>\n          <button class=\"btn ghost addrow\" type=\"button\" id=\"addRow\">+ Th\u00eam d\u00f2ng</button>\n          <div class=\"lsum\" id=\"lsum\"></div>\n          <div class=\"rowsmsg\" id=\"rowsMsg\" role=\"alert\"></div>\n        </div>\n        <label class=\"wide\">Ghi ch\u00fa cho x\u01b0\u1edfng<textarea name=\"note\" rows=\"3\" placeholder=\"Y\u00eau c\u1ea7u kh\u1eafc logo, \u0111\u00f3ng g\u00f3i theo t\u00fai 1.000 c\u00e1i\u2026\"></textarea></label>\n        <div class=\"wide\" style=\"display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap\">\n          <a class=\"btn ghost\" href=\"#orders\">Hu\u1ef7</a>\n          <button class=\"btn thread\" type=\"submit\" id=\"go\">T\u1ea1o l\u1ec7nh, g\u1eedi c\u00e1c c\u00f4ng \u0111o\u1ea1n \u01b0\u1edbc t\u00ednh</button>\n        </div>\n      </div>\n    </form>\n    <aside class=\"card\">\n      <header><h2>M\u1ed7i l\u1ec7nh s\u1ebd \u0111i qua</h2><small id=\"nsteps\"></small></header>\n      <div class=\"body\"><ol class=\"steps\" id=\"steps\"></ol>\n        <p class=\"note\" style=\"margin-top:14px\">Sau khi t\u1ea1o, m\u1ed7i c\u00f4ng \u0111o\u1ea1n ghi s\u1ed1 ng\u00e0y c\u1ea7n l\u00e0m. Qu\u1ea3n l\u00fd ch\u1ed1t k\u1ebf ho\u1ea1ch, r\u1ed3i c\u00e1c c\u00f4ng \u0111o\u1ea1n nh\u1eadp s\u1ea3n l\u01b0\u1ee3ng cu\u1ed1i ng\u00e0y.</p></div>\n    </aside>\n  </div>\n</div>",run:function(){
-  const u = APP.shell({ title: "Tạo lệnh sản xuất", allow: APP.can.editOrder });
-  if (u) {
+}},"order-new":{t:"T\u1ea1o l\u1ec7nh \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }\n  .form .wide { grid-column: 1 / -1; }\n  .form label { display: flex; flex-direction: column; gap: 6px; font-weight: 500; font-size: 14px; }\n  .form .hint { font-weight: 400; color: var(--ink-3); font-size: 13px; }\n  .form .bad input, .form .bad select { border-color: var(--red); }\n  .form .msg { color: var(--red); font-size: 13px; font-weight: 400; }\n  .inunit { position: relative; display: flex; }\n  .inunit input { flex: 1; width: 100%; padding-right: 54px; }\n  .inunit span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); font-size: 13px; }\n  .steps { list-style: none; padding: 0; margin: 0; }\n  .steps li { display: grid; grid-template-columns: 40px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule-2); font-size: 14px; align-items: center; }\n  .steps .code { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; color: #fff; font: 600 12px var(--mono); }\n  .steps small { color: var(--ink-3); }\n  /* c\u00e1c d\u00f2ng Line \u00b7 M\u00e0u \u00b7 S\u1ed1 l\u01b0\u1ee3ng: m\u1ed7i d\u00f2ng tick th\u00e0nh m\u1ed9t l\u1ec7nh */\n  .rows-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }\n  .rows-h b { font-size: 14px; font-weight: 500; }\n  .rows-h small { color: var(--ink-3); font-size: 13px; }\n  .lrows { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }\n  .lrow { display: grid; grid-template-columns: 28px minmax(80px, 1fr) minmax(110px, 1.4fr) minmax(140px, 1.6fr) 40px 40px; gap: 8px; align-items: start; }\n  .lrow.off input:not([type=checkbox]) { opacity: .5; }\n  .lrow .ck { display: grid; place-items: center; height: 44px; }\n  .lrow .ck input { width: 20px; height: 20px; accent-color: var(--thread-bg); }\n  .lrow .f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }\n  .lrow .f input { width: 100%; }\n  .lrow .f.bad input { border-color: var(--red); }\n  .lrow .f .msg { color: var(--red); font-size: 12px; }\n  .lrow .ib { height: 44px; border: 1px solid var(--rule); background: var(--card); color: var(--ink-2); border-radius: 8px; cursor: pointer; font-size: 16px; }\n  .lrow .ib:hover { color: var(--ink); border-color: var(--ink-3); }\n  .lrow .ib[disabled] { opacity: .35; cursor: not-allowed; }\n  .lhead { display: grid; grid-template-columns: 28px minmax(80px, 1fr) minmax(110px, 1.4fr) minmax(140px, 1.6fr) 40px 40px; gap: 8px; font-size: 12px; color: var(--ink-3); margin-top: 10px; }\n  .lhead span:nth-child(5) { grid-column: 5 / 7; }\n  .addrow { margin-top: 10px; }\n  .lsum { margin-top: 10px; font-size: 14px; color: var(--ink-2); }\n  .lsum b { color: var(--ink); }\n  .rowsmsg { color: var(--red); font-size: 13px; }\n  .editing .lrow .ck, .editing .lrow .ib, .editing .addrow, .editing .rows-h small { visibility: hidden; }\n  .editing .addrow { display: none; }\n  @media (max-width: 640px) {\n    .form { grid-template-columns: 1fr; }\n    .lhead { display: none; }\n    .lrow { grid-template-columns: 28px 1fr 1fr 40px 40px; padding: 10px 0; border-bottom: 1px solid var(--rule); }\n    .lrow .f-q { grid-column: 2 / 4; grid-row: 2; }\n  }\n",html:"<div id=\"app\">\n  <div class=\"grid g-2\">\n    <form class=\"card\" id=\"f\" novalidate>\n      <header><h2>Th\u00f4ng tin l\u1ec7nh</h2><small>\u00d4 c\u00f3 d\u1ea5u * l\u00e0 b\u1eaft bu\u1ed9c</small></header>\n      <div class=\"body form\">\n        <label class=\"wide\">Kh\u00e1ch h\u00e0ng *<input name=\"customer\" required placeholder=\"T\u00ean c\u00f4ng ty / x\u01b0\u1edfng\" list=\"custs\"><datalist id=\"custs\"></datalist><span class=\"msg\"></span></label>\n        <label>D\u00f2ng h\u00e0ng *<select name=\"line\" required id=\"line\"></select><span class=\"hint\">Quy\u1ebft \u0111\u1ecbnh l\u1ec7nh \u0111i qua nh\u1eefng c\u00f4ng \u0111o\u1ea1n n\u00e0o</span><span class=\"msg\"></span></label>\n        <label>M\u00e3 h\u00e0ng *<input name=\"ma\" required placeholder=\"VD: SMLPS-052V\" autocomplete=\"off\" style=\"text-transform:uppercase\"><span class=\"msg\"></span></label>\n        <label>S\u1ed1 ch\u1ec9 th\u1ecb<input name=\"chiThi\" id=\"chiThi\" inputmode=\"numeric\"><span class=\"hint\">T\u1ef1 \u0111\u1ec1 xu\u1ea5t, s\u1eeda \u0111\u01b0\u1ee3c</span></label>\n        <label>T\u00ean h\u00e0ng *<input name=\"item\" required placeholder=\"VD: C\u00fac nh\u1ef1a kh\u1eafc logo\"><span class=\"msg\"></span></label>\n        <label>H\u1ea1n giao kh\u00e1ch *<input name=\"due\" type=\"date\" required><span class=\"hint\" id=\"dueHint\"></span><span class=\"msg\"></span></label>\n        <div class=\"wide\">\n          <div class=\"rows-h\"><b>Line \u00b7 M\u00e0u \u00b7 S\u1ed1 l\u01b0\u1ee3ng *</b><small>M\u1ed7i d\u00f2ng \u0111\u01b0\u1ee3c tick th\u00e0nh m\u1ed9t l\u1ec7nh. C\u00e1c \u00f4 \u1edf tr\u00ean d\u00f9ng chung.</small></div>\n          <div class=\"lhead\"><span></span><span>Line (c\u1ee1)</span><span>M\u00e0u</span><span>S\u1ed1 l\u01b0\u1ee3ng</span><span></span></div>\n          <div class=\"lrows\" id=\"lrows\"></div>\n          <datalist id=\"sizes\"></datalist><datalist id=\"maus\"></datalist>\n          <button class=\"btn ghost addrow\" type=\"button\" id=\"addRow\">+ Th\u00eam d\u00f2ng</button>\n          <div class=\"lsum\" id=\"lsum\"></div>\n          <div class=\"rowsmsg\" id=\"rowsMsg\" role=\"alert\"></div>\n        </div>\n        <label class=\"wide\">Ghi ch\u00fa cho x\u01b0\u1edfng<textarea name=\"note\" rows=\"3\" placeholder=\"Y\u00eau c\u1ea7u kh\u1eafc logo, \u0111\u00f3ng g\u00f3i theo t\u00fai 1.000 c\u00e1i\u2026\"></textarea></label>\n        <div class=\"wide\" style=\"display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap\">\n          <a class=\"btn ghost\" href=\"#orders\">Hu\u1ef7</a>\n          <button class=\"btn thread\" type=\"submit\" id=\"go\">T\u1ea1o l\u1ec7nh, g\u1eedi c\u00e1c c\u00f4ng \u0111o\u1ea1n \u01b0\u1edbc t\u00ednh</button>\n        </div>\n      </div>\n    </form>\n    <aside class=\"card\">\n      <header><h2>M\u1ed7i l\u1ec7nh s\u1ebd \u0111i qua</h2><small id=\"nsteps\"></small></header>\n      <div class=\"body\"><ol class=\"steps\" id=\"steps\"></ol>\n        <p class=\"note\" style=\"margin-top:14px\">Sau khi t\u1ea1o, m\u1ed7i c\u00f4ng \u0111o\u1ea1n ghi s\u1ed1 ng\u00e0y c\u1ea7n l\u00e0m. Qu\u1ea3n l\u00fd ch\u1ed1t k\u1ebf ho\u1ea1ch, r\u1ed3i c\u00e1c c\u00f4ng \u0111o\u1ea1n nh\u1eadp s\u1ea3n l\u01b0\u1ee3ng cu\u1ed1i ng\u00e0y.</p></div>\n    </aside>\n  </div>\n</div>",run:function(){
+  const ED = DB.order(APP.qs("edit"));
+  const u = APP.shell({ title: ED ? "Sửa lệnh " + APP.title(ED) : "Tạo lệnh sản xuất", allow: APP.can.editOrder });
+  if (u && ED && ED.cancelled) { document.getElementById("f").innerHTML = `<div class="empty">Lệnh này đã huỷ, không sửa được.</div>`; }
+  else if (u) {
     const f = document.getElementById("f"), line = document.getElementById("line"), esc = APP.esc;
     line.innerHTML = `<option value="">Chọn dòng hàng</option>` + DB.PRODUCTS.map((p) => `<option value="${p.id}">${esc(p.name)} (${esc(p.unit)})</option>`).join("");
     const uniq = (arr) => [...new Set(arr.filter(Boolean))];
@@ -1202,6 +1310,10 @@ document.querySelector(".toggle").onclick = (e) => {
     const num = (s) => { const t = String(s).replace(/[.\s,]/g, ""); return /^\d+$/.test(t) ? +t : NaN; };
     const localDate = (v) => { const [y, m, d] = v.split("-").map(Number); return new Date(y, m - 1, d); };
     const unit = () => (line.value ? DB.product(line.value).unit : "cái");
+    // viết chuẩn để báo cáo không tách "16l trắng" và "16L Trắng" thành hai
+    const known = () => [...document.querySelectorAll("#maus option")].map((o) => o.value);
+    const normSize = (v) => { const t = String(v).trim().replace(/\s+/g, ""); const m = t.match(/^(\d+(?:[.,]\d+)?)l$/i); return m ? m[1] + "L" : t; };
+    const normMau = (v) => { const t = String(v).trim().replace(/\s+/g, " "); if (!t) return t; const k = known().find((x) => x.toLowerCase() === t.toLowerCase()); return k || t[0].toUpperCase() + t.slice(1); };
 
     // ---- các dòng Line · Màu · Số lượng ----
     let rows = [{ on: true, size: "", mau: "", qty: "" }];
@@ -1233,7 +1345,9 @@ document.querySelector(".toggle").onclick = (e) => {
       t.closest(".f")?.classList.remove("bad");
       summary();
     });
-    lrows.addEventListener("focusout", (e) => { const t = e.target; if (t.dataset.k === "qty") { const v = num(t.value); if (!Number.isNaN(v)) { t.value = APP.fmt(v); rows[+t.closest(".lrow").dataset.i].qty = t.value; } } });
+    lrows.addEventListener("focusout", (e) => { const t = e.target;
+      if (t.dataset.k === "size" || t.dataset.k === "mau") { const v = (t.dataset.k === "size" ? normSize : normMau)(t.value); if (v !== t.value) { t.value = v; rows[+t.closest(".lrow").dataset.i][t.dataset.k] = v; } }
+      if (t.dataset.k === "qty") { const v = num(t.value); if (!Number.isNaN(v)) { t.value = APP.fmt(v); rows[+t.closest(".lrow").dataset.i].qty = t.value; } } });
     lrows.addEventListener("click", (e) => {
       const r = e.target.closest(".lrow"); if (!r) return; const i = +r.dataset.i;
       if (e.target.closest("[data-dup]")) { rows.splice(i + 1, 0, { ...rows[i], on: true }); drawRows([i + 1, "mau"]); }
@@ -1260,8 +1374,51 @@ document.querySelector(".toggle").onclick = (e) => {
       dueHint.textContent = n > 0 ? `Còn ${n} ngày kể từ hôm nay` : "";
     });
 
+    // ---- sửa lệnh: một dòng, xưởng đã làm thì khoá số lượng và dòng hàng ----
+    const started = ED && ED.route.some((d) => (ED.daily[d] || []).some((x) => x.actual > 0));
+    if (ED) {
+      f.classList.add("editing");
+      f.customer.value = ED.customer; line.value = ED.line; f.ma.value = ED.ma; f.chiThi.value = ED.chiThi || ""; f.item.value = ED.item; f.note.value = ED.note || "";
+      f.due.value = APP.iso(ED.due); f.due.dispatchEvent(new Event("change"));
+      rows = [{ on: true, size: ED.size || "", mau: ED.mau || ED.quyCach || "", qty: APP.fmt(ED.qty) }];
+      if (!ED.preState) line.disabled = true;
+      drawRows(); preview();
+      if (started) { const q = lrows.querySelector("[data-k=qty]"); q.disabled = true; q.title = "Xưởng đã bắt đầu làm, không sửa số lượng được nữa"; }
+      document.querySelector("#f header h2").textContent = "Sửa lệnh " + APP.title(ED);
+      go.textContent = "Lưu thay đổi";
+      document.querySelector('#f a.btn.ghost[href="#orders"], #f a.btn.ghost').setAttribute("href", "#order?id=" + ED.id);
+      lsum.innerHTML = started ? `<span style="color:var(--amber)">Xưởng đã bắt đầu làm: không sửa được số lượng và dòng hàng. Muốn bỏ lệnh thì bấm Huỷ lệnh ở trang lệnh.</span>`
+        : !ED.preState ? `<span style="color:var(--ink-3)">Kế hoạch đã chốt: không đổi dòng hàng được. Sửa số lượng thì số mỗi ngày cần làm tự tính lại.</span>` : "";
+    }
+    function saveEdit(r) {
+      const [y, m, d] = f.due.value.split("-").map(Number);
+      const nv = { customer: f.customer.value.trim(), ma: f.ma.value.trim().toUpperCase(), chiThi: f.chiThi.value.trim(), item: f.item.value.trim(), note: f.note.value.trim(), size: r.size, mau: r.mau, due: new Date(y, m - 1, d) };
+      if (!started) nv.qty = num(r.qty);
+      const label = { customer: "Khách hàng", ma: "Mã hàng", chiThi: "Số chỉ thị", item: "Tên hàng", note: "Ghi chú", size: "Line", mau: "Màu", due: "Hạn giao", qty: "Số lượng", line: "Dòng hàng" };
+      const show = (k, v) => (k === "due" ? APP.dateY(v) : k === "qty" ? APP.fmt(v) : k === "line" ? DB.product(v).name : v || "—");
+      let n = 0;
+      Object.entries(nv).forEach(([k, v]) => {
+        const old = ED[k];
+        if ((k === "due" ? old.getTime() === v.getTime() : old === v)) return;
+        DB.log({ who: u.name, order: ED.id, dept: null, field: label[k], from: show(k, old), to: show(k, v), reason: "Sửa lệnh" }); ED[k] = v; n++;
+      });
+      if (ED.preState && line.value !== ED.line) {
+        const p = DB.product(line.value);
+        DB.log({ who: u.name, order: ED.id, dept: null, field: "Dòng hàng", from: show("line", ED.line), to: p.name, reason: "Sửa lệnh · các công đoạn ước tính lại" });
+        Object.assign(ED, { line: p.id, unit: p.unit, route: p.route.slice(), plan: p.route.map((dep, i) => ({ dept: dep, estimate: null, days: null, lag: i * 2, perDay: 0 })), preState: "estimating" }); n++;
+      }
+      ED.quyCach = `${ED.mau} ${ED.size}`.trim(); ED.color = ED.mau;
+      if (!ED.preState && nv.qty) ED.plan.forEach((p) => { p.perDay = Math.max(100, Math.ceil(ED.qty / p.days / 100) * 100); });
+      DB.refresh(ED); DB.save();
+      APP.toast(n ? `Đã lưu ${n} thay đổi · ghi vào lịch sử sửa` : "Không có gì thay đổi", "ok");
+      setTimeout(() => (location.href = "#order?id=" + ED.id), 800);
+    }
+    let busy = false;
     f.onsubmit = (e) => {
       e.preventDefault();
+      if (busy) return;
+      rows.forEach((r) => { r.size = normSize(r.size); r.mau = normMau(r.mau); });
+      lrows.querySelectorAll(".lrow").forEach((el) => { const r = rows[+el.dataset.i]; el.querySelector("[data-k=size]").value = r.size; el.querySelector("[data-k=mau]").value = r.mau; });
       let first = null;
       const mark = (el, m) => { const box = el.closest("label, .f"); box.classList.toggle("bad", !!m); box.querySelector(".msg").textContent = m; if (m && !first) first = el; };
       f.querySelectorAll("[required]").forEach((el) => {
@@ -1285,6 +1442,12 @@ document.querySelector(".toggle").onclick = (e) => {
       const on = rows.filter((r) => r.on);
       if (!on.length) { rowsMsg.textContent = "Tick ít nhất một dòng để tạo lệnh."; if (!first) first = lrows.querySelector("input"); }
       if (first) { first.focus(); return; }
+      const ma0 = f.ma.value.trim().toUpperCase();
+      // mã hàng này đã có lệnh cùng line + màu đang chạy: hỏi lại để khỏi làm trùng
+      const dup = on.map((r) => DB.ORDERS.find((o) => o !== ED && o.status !== "done" && (o.ma || "").toUpperCase() === ma0 && (o.size || "").toLowerCase() === r.size.toLowerCase() && (o.mau || "").toLowerCase() === r.mau.toLowerCase())).filter(Boolean);
+      if (dup.length && !confirm(`Mã ${ma0} đã có lệnh đang chạy: ${dup.map((o) => APP.specTxt(o) + " (" + o.id + ", " + APP.qtyU(o.qty, o.unit) + ")").join("; ")}.\nVẫn tạo thêm lệnh?`)) return;
+      busy = true; go.disabled = true;
+      if (ED) return saveEdit(on[0]);
 
       const p = DB.product(line.value), [y, m, d] = f.due.value.split("-").map(Number);
       const ma = f.ma.value.trim().toUpperCase(), made = [];
@@ -1302,11 +1465,14 @@ document.querySelector(".toggle").onclick = (e) => {
     };
   }
 
-}},"order":{t:"Chi ti\u1ebft l\u1ec7nh \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .head-card { display: grid; grid-template-columns: 1fr auto; gap: 20px; padding: 22px 24px; }\n  .head-card h2 { font-size: 28px; letter-spacing: -0.025em; }\n  .meta { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 12px; color: var(--ink-2); font-size: 14px; }\n  .meta b { color: var(--ink); display: block; font-size: 15px; }\n  .ring { width: 116px; height: 116px; }\n  .say { margin-top: 16px; font-size: 15px; padding: 12px 16px; border-radius: 10px; background: var(--paper); }\n  .flowbar { display: flex; gap: 0; overflow-x: auto; padding: 18px 20px 14px; }\n  .flowbar .st { flex: 1; min-width: 110px; text-align: center; position: relative; }\n  .flowbar .st::before { content: \"\"; position: absolute; top: 17px; left: -50%; right: 50%; border-top: 2px solid var(--rule); z-index: 0; }\n  .flowbar .st:first-child::before { display: none; }\n  .flowbar .st.done::before, .flowbar .st.cur::before { border-top-color: var(--green); }\n  .flowbar .c { width: 36px; height: 36px; margin: 0 auto 8px; border-radius: 50%; display: grid; place-items: center; font-weight: 500; font-size: 12px; background: var(--card); border: 2px solid var(--rule); position: relative; z-index: 1; color: var(--ink-3); }\n  .flowbar .st.done .c { background: var(--green); border-color: var(--green); color: #fff; }\n  .flowbar .st.cur .c { border-color: var(--thread); color: var(--thread); box-shadow: 0 0 0 4px var(--thread-soft); }\n  .flowbar b { display: block; font-size: 14px; font-weight: 500; }\n  .flowbar small { color: var(--ink-3); font-size: 13px; }\n  .matrix td, .matrix th { text-align: right; padding: 9px 12px; font-size: 13px; }\n  .matrix th:first-child, .matrix td:first-child { text-align: left; font-family: var(--sans); position: sticky; left: 0; background: var(--card); }\n  @media (max-width: 600px) { .head-card { grid-template-columns: 1fr; } .ring { width: 90px; height: 90px; } }\n",html:"<div id=\"app\"><div id=\"body\"></div></div>",run:function(){
+}},"order":{t:"Chi ti\u1ebft l\u1ec7nh \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .head-card { display: grid; grid-template-columns: 1fr auto; gap: 20px; padding: 22px 24px; }\n  .head-card h2 { font-size: 28px; letter-spacing: -0.025em; }\n  .meta { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 12px; color: var(--ink-2); font-size: 14px; }\n  .meta b { color: var(--ink); display: block; font-size: 15px; }\n  .ring { width: 116px; height: 116px; }\n  .say { margin-top: 16px; font-size: 15px; padding: 12px 16px; border-radius: 10px; background: var(--paper); }\n  .flowbar { display: flex; gap: 0; overflow-x: auto; padding: 18px 20px 14px; }\n  .flowbar .st { flex: 1; min-width: 110px; text-align: center; position: relative; }\n  .flowbar .st::before { content: \"\"; position: absolute; top: 17px; left: -50%; right: 50%; border-top: 2px solid var(--rule); z-index: 0; }\n  .flowbar .st:first-child::before { display: none; }\n  .flowbar .st.done::before, .flowbar .st.cur::before { border-top-color: var(--green); }\n  .flowbar .c { width: 36px; height: 36px; margin: 0 auto 8px; border-radius: 50%; display: grid; place-items: center; font-weight: 500; font-size: 12px; background: var(--card); border: 2px solid var(--rule); position: relative; z-index: 1; color: var(--ink-3); }\n  .flowbar .st.done .c { background: var(--green); border-color: var(--green); color: #fff; }\n  .flowbar .st.cur .c { border-color: var(--thread); color: var(--thread); box-shadow: 0 0 0 4px var(--thread-soft); }\n  .flowbar b { display: block; font-size: 14px; font-weight: 500; }\n  .flowbar small { color: var(--ink-3); font-size: 13px; }\n  .matrix td, .matrix th { text-align: right; padding: 9px 12px; font-size: 13px; }\n  .matrix th:first-child, .matrix td:first-child { text-align: left; font-family: var(--sans); position: sticky; left: 0; background: var(--card); }\n  @media (max-width: 600px) { .head-card { grid-template-columns: 1fr; } .ring { width: 90px; height: 90px; } }\n  .chips { display: flex; gap: 6px; flex-wrap: wrap; }\n  .chips button { border: 1px solid var(--rule); background: var(--card); color: var(--ink-2); border-radius: 999px; padding: 0 12px; min-height: 32px; font: 500 13px var(--sans); cursor: pointer; }\n  .chips button.on { background: var(--ink); color: #15171a; border-color: var(--ink); }\n  .legend2 { display: flex; gap: 8px 18px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--ink-2); margin-top: 8px; }\n  .legend2 i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }\n  .legend2 i.dash { background: repeating-linear-gradient(90deg, var(--ink-3) 0 5px, transparent 5px 9px); }\n",html:"<div id=\"app\"><div id=\"body\"></div></div>",run:function(){
   const o = DB.order(APP.qs("id")) || DB.ORDERS[0];
   const me = APP.user();
   const canPlan = o && o.preState && me && APP.can.estimate(me) && (me.role !== "dept" || o.route.includes(me.dept));
-  const u = APP.shell({ title: o ? "Lệnh " + APP.title(o) : "Không tìm thấy lệnh", actions: `<a class="btn ghost" href="#orders">← Toàn cảnh</a>` + (canPlan ? `<a class="btn thread" href="#plan?id=${o.id}">Lập kế hoạch</a>` : "") });
+  const canEdit = o && !o.cancelled && me && APP.can.editOrder(me);
+  const u = APP.shell({ title: o ? "Lệnh " + APP.title(o) : "Không tìm thấy lệnh", actions: `<a class="btn ghost" href="#orders">← Toàn cảnh</a>`
+    + (canEdit ? `<a class="btn ghost" href="#order-new?edit=${o.id}" id="editO">Sửa lệnh</a><button class="btn ghost danger" type="button" id="cancelO">Huỷ lệnh</button>` : "")
+    + (canPlan && !o.cancelled ? `<a class="btn thread" href="#plan?id=${o.id}">Lập kế hoạch</a>` : "") });
   if (u && o) {
     const pct = o.preState ? 0 : o.overall;
     const C = 2 * Math.PI * 46;
@@ -1314,7 +1480,7 @@ document.querySelector(".toggle").onclick = (e) => {
     let tone = "";
     if (o.status === "risk" || o.status === "late") tone = "background:var(--red-soft);color:var(--red)";
     if (o.status === "done") tone = "background:var(--green-soft);color:var(--green)";
-    const forecast = o.status === "running" ? " Dự báo kịp hạn giao." : o.status === "risk" ? " Theo tốc độ 3 ngày gần nhất, có nguy cơ không kịp hạn." : o.status === "late" ? ` Đã quá hạn ${-o.daysLeft} ngày.` : "";
+    const forecast = o.status === "running" ? " Dự báo kịp hạn giao." : o.status === "risk" ? " Theo tốc độ 7 ngày nhập gần nhất, có nguy cơ không kịp hạn." : o.status === "late" ? ` Đã quá hạn ${-o.daysLeft} ngày.` : "";
     let html = `
     <section class="card head-card">
       <div>
@@ -1326,7 +1492,8 @@ document.querySelector(".toggle").onclick = (e) => {
           <span>Hạn giao<b class="mono">${APP.dateY(o.due)}</b></span>
           <span>Còn lại<b class="${o.daysLeft < 0 && o.status !== "done" ? "days neg" : ""}" style="text-align:left">${o.status === "done" ? "Đã xong" : o.daysLeft < 0 ? "Trễ " + -o.daysLeft + " ngày" : o.daysLeft + " ngày"}</b></span>
         </div>
-        <div class="say" style="${tone}">${APP.where(o)}.${forecast}</div>
+        ${o.cancelled ? `<div class="say" style="background:var(--paper-2);color:var(--ink-2)"><b>Đã huỷ</b> ngày ${APP.dateY(o.cancelled.at)} bởi ${APP.esc(o.cancelled.by)}. Lý do: ${APP.esc(o.cancelled.reason)}. Số đã nhập vẫn giữ để tra lại.</div>`
+          : `<div class="say" style="${tone}">${APP.where(o)}.${forecast}</div>`}
         ${o.note ? `<p class="note" style="margin:12px 0 0">Ghi chú: ${APP.esc(o.note)}</p>` : ""}
       </div>
       <svg class="ring" viewBox="0 0 110 110" role="img" aria-label="Đã xong ${pct}%">
@@ -1349,20 +1516,31 @@ document.querySelector(".toggle").onclick = (e) => {
         </tbody></table></div></section>`;
     } else {
       html += `<section class="card mt"><header><h2>Tiến độ từng công đoạn</h2><small>Công đoạn sau chỉ nhập tối đa bằng số công đoạn trước đã giao</small></header>
-      <div class="tbl-wrap"><table class="stack"><thead><tr><th>Công đoạn</th><th class="n">Số ngày KH</th><th class="n">Mỗi ngày cần</th><th class="n">Công đoạn trước giao</th><th class="n">Đã làm</th><th style="min-width:160px">Tiến độ</th><th class="n">Đạt kế hoạch</th></tr></thead><tbody>
+      <div class="tbl-wrap"><table class="stack"><thead><tr><th>Công đoạn</th><th class="n">Số ngày KH</th><th class="n">Mỗi ngày cần</th><th class="n">Công đoạn trước giao</th><th class="n">Đã làm</th><th style="min-width:160px">Tiến độ</th><th class="n">Đạt kế hoạch</th><th class="n">Hỏng</th><th class="n">Người · giờ</th></tr></thead><tbody>
       ${o.route.map((id, i) => {
         const d = DB.dept(id);
         const recv = i === 0 ? o.qty : o.done[i - 1];
-        const p = o.plan[i], pc = o.pct[i];
+        const p = o.plan[i], pc = o.pct[i], rows = o.daily[id] || [];
+        const behind = Math.min(o.qty, rows.reduce((a, x) => a + x.plan, 0)) - o.done[i];
+        const bad = rows.reduce((a, x) => a + (x.bad || 0), 0);
+        const ppl = rows.filter((x) => x.people != null), gio = rows.reduce((a, x) => a + (x.people || 0) * (x.hours || 0), 0);
         return `<tr><td class="head" data-l="Công đoạn"><b>${d.code}</b> · ${APP.esc(d.name)}<span class="sub">${APP.esc(d.lead)}</span></td>
           <td class="n" data-l="Số ngày KH">${p.days}<span class="sub">công đoạn ước ${p.estimate}</span></td>
           <td class="n" data-l="Mỗi ngày cần">${APP.fmt(p.perDay)}</td>
           <td class="n" data-l="Công đoạn trước giao">${APP.fmt(recv)}</td>
           <td class="n" data-l="Đã làm">${APP.fmt(o.done[i])}</td>
           <td data-l="Tiến độ"><div class="bar" style="width:100%;min-width:120px"><b style="width:${Math.min(o.done[i] / o.qty, 1) * 100}%;background:${d.color}"></b></div></td>
-          <td class="n" data-l="Đạt kế hoạch"><span class="pct ${APP.pctCls(pc)}">${pc == null ? "—" : pc + "%"}</span></td></tr>`;
+          <td class="n" data-l="Đạt kế hoạch"><span class="pct ${APP.pctCls(pc)}">${pc == null ? "—" : pc + "%"}</span>${behind > 0 && o.done[i] < o.qty ? `<span class="sub" style="color:var(--red)">chậm ${APP.fmt(behind)}</span>` : ""}</td>
+          <td class="n" data-l="Hỏng">${bad ? APP.fmt(bad) : "—"}${bad && o.done[i] ? `<span class="sub">${(bad / (bad + o.done[i]) * 100).toFixed(1).replace(".", ",")}%</span>` : ""}</td>
+          <td class="n" data-l="Người · giờ">${ppl.length ? `${APP.fmt(ppl.reduce((a, x) => a + x.people, 0))} lượt người<span class="sub">${APP.fmt(gio)} giờ công</span>` : "—"}</td></tr>`;
       }).join("")}</tbody></table></div></section>`;
 
+      // biểu đồ đường: kế hoạch cộng dồn (nét đứt) và thực tế cộng dồn (nét liền) của một công đoạn
+      // mở sẵn công đoạn đang chậm nhiều nhất so với kế hoạch; không ai chậm thì mở công đoạn đang làm
+      const lagOf = (i) => Math.min(o.qty, (o.daily[o.route[i]] || []).reduce((a, x) => a + x.plan, 0)) - o.done[i];
+      const worst = o.route.map((_, i) => i).filter((i) => o.done[i] < o.qty).sort((a, b) => lagOf(b) - lagOf(a))[0];
+      const curIdx = worst != null && lagOf(worst) > 0 ? worst : Math.min(o.stage - 1, o.route.length - 1);
+      html += `<section class="card mt"><header><h2>Kế hoạch và thực tế cộng dồn</h2><div class="chips" id="chChips">${o.route.map((id, i) => `<button type="button" data-i="${i}" class="${i === curIdx ? "on" : ""}">${DB.dept(id).code} · ${APP.esc(DB.dept(id).name)}</button>`).join("")}</div></header><div class="body"><div id="chart"></div></div></section>`;
       const dates = [...new Set(o.route.flatMap((id) => (o.daily[id] || []).map((x) => x.date.getTime())))].sort((a, b) => a - b).slice(-10);
       html += `<section class="card mt"><header><h2>Kế hoạch và thực tế theo ngày</h2><small>10 ngày gần nhất · số làm được / % so kế hoạch</small></header>
         ${dates.length ? `<div class="tbl-wrap"><table class="matrix"><thead><tr><th>Công đoạn</th>${dates.map((t) => `<th>${APP.date(new Date(t))}</th>`).join("")}</tr></thead><tbody>
@@ -1374,10 +1552,43 @@ document.querySelector(".toggle").onclick = (e) => {
         }).join("")}</tr>`).join("")}</tbody></table></div>` : `<div class="empty">Chưa có công đoạn nào nhập sản lượng.</div>`}</section>`;
     }
     document.getElementById("body").outerHTML = html;
+    function chart(i) {
+      const el = document.getElementById("chart"); if (!el) return;
+      const dep = o.route[i], rows = (o.daily[dep] || []).slice().sort((a, b) => a.date - b.date), color = DB.dept(dep).color;
+      if (!rows.length) { el.innerHTML = `<div class="empty">Công đoạn này chưa nhập số ngày nào.</div>`; return; }
+      let cp = 0, ca = 0; const pts = rows.map((x) => ({ d: x.date, p: (cp = Math.min(o.qty, cp + x.plan)), a: (ca += x.actual) }));
+      const W = 720, H = 220, L = 64, B = 28, T = 12, R = 12, max = Math.max(o.qty, cp, ca) || 1, n = pts.length;
+      const X = (k) => L + (n === 1 ? (W - L - R) / 2 : (k / (n - 1)) * (W - L - R)), Y = (v) => T + (1 - v / max) * (H - T - B);
+      const line = (f) => pts.map((q, k) => `${X(k).toFixed(1)},${Y(f(q)).toFixed(1)}`).join(" ");
+      const gap = ca - cp;
+      el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Kế hoạch và thực tế cộng dồn">
+        ${[0, 0.5, 1].map((t) => `<line x1="${L}" x2="${W - R}" y1="${Y(max * t)}" y2="${Y(max * t)}" stroke="var(--rule)"/><text x="${L - 8}" y="${Y(max * t) + 4}" text-anchor="end" font-size="11" fill="var(--ink-3)">${APP.short(Math.round(max * t))}</text>`).join("")}
+        <line x1="${L}" x2="${W - R}" y1="${Y(o.qty)}" y2="${Y(o.qty)}" stroke="var(--green)" stroke-dasharray="2 4"/>
+        <polyline points="${line((q) => q.p)}" fill="none" stroke="var(--ink-3)" stroke-width="2" stroke-dasharray="6 5"/>
+        <polyline points="${line((q) => q.a)}" fill="none" stroke="${color}" stroke-width="2.5"/>
+        ${pts.map((q, k) => `<circle cx="${X(k)}" cy="${Y(q.a)}" r="3" fill="${color}"><title>${APP.date(q.d)}: làm ${APP.fmt(q.a)} · kế hoạch ${APP.fmt(q.p)}</title></circle>`).join("")}
+        <text x="${L}" y="${H - 8}" font-size="11" fill="var(--ink-3)">${APP.date(pts[0].d)}</text><text x="${W - R}" y="${H - 8}" font-size="11" fill="var(--ink-3)" text-anchor="end">${APP.date(pts[n - 1].d)}</text>
+      </svg>
+      <div class="legend2"><span><i style="background:${color}"></i>Thực tế cộng dồn ${APP.fmt(ca)}</span><span><i class="dash"></i>Kế hoạch cộng dồn ${APP.fmt(cp)}</span><span><i style="background:var(--green)"></i>Số lượng lệnh ${APP.fmt(o.qty)}</span><b style="color:${gap < 0 ? "var(--red)" : "var(--green)"}">${gap < 0 ? "Chậm " + APP.fmt(-gap) : gap > 0 ? "Vượt " + APP.fmt(gap) : "Đúng kế hoạch"}</b></div>`;
+    }
+    const chips = document.getElementById("chChips");
+    if (chips) { chips.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; chips.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); chart(+b.dataset.i); }; chart(+chips.querySelector("button.on").dataset.i); }
+    const cb = document.getElementById("cancelO");
+    if (cb) cb.onclick = () => {
+      const started = o.route.some((d) => (o.daily[d] || []).some((x) => x.actual > 0));
+      const r = prompt(`Huỷ lệnh ${APP.title(o)} ${APP.specTxt(o)} (${APP.qtyU(o.qty, o.unit)})?${started ? "\nXưởng đã làm được một phần, số đã nhập vẫn được giữ lại." : ""}\n\nGhi lý do huỷ:`);
+      if (r === null) return;
+      if (!r.trim()) return APP.toast("Cần ghi lý do mới huỷ được", "bad");
+      DB.cancel(o, r.trim(), me.name);
+      DB.log({ who: me.name, order: o.id, dept: null, field: "Huỷ lệnh", from: DB.STATUS[o.status].label, to: "Đã huỷ", reason: r.trim() });
+      DB.refresh(o); DB.save();
+      APP.toast(`Đã huỷ ${APP.title(o)} · xem lại ở thẻ "Đã huỷ" của Toàn cảnh`, "ok");
+      setTimeout(() => (location.href = "#orders?status=cancelled"), 900);
+    };
   }
   if (u && !o) document.getElementById("body").innerHTML = `<section class="card"><div class="empty">Lệnh này không còn (có thể đã bấm "Xoá hết, làm lại từ đầu").<br><a class="btn ghost" style="margin-top:14px" href="#orders">Về Toàn cảnh đơn hàng</a></div></section>`;
 
-}},"orders":{t:"To\u00e0n c\u1ea3nh \u0111\u01a1n h\u00e0ng \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .crumbs small .pill { display: inline-block; margin-left: 8px; }\n  .pill { background: var(--green-soft); color: var(--green); border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 500; }\n\n  .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }\n  .kc:focus-visible { outline: 2px solid var(--thread); outline-offset: 2px; }\n  .kc { text-align: left; background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); padding: 12px 16px; cursor: pointer; color: var(--ink-2); font: 500 13px var(--sans); transition: border-color .12s, background .12s; }\n  .kc:hover { border-color: #454b52; }\n  .kc.on { border-color: var(--ink); background: var(--card-2); }\n  .kc b { display: block; font-size: 26px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.15; margin-top: 4px; color: var(--ink); }\n  .kc.k-running b { color: var(--teal); } .kc.k-risk b { color: var(--amber); } .kc.k-late b { color: var(--red); } .kc.k-done b { color: var(--green); }\n  .kc.zero b { color: #5d646c; }\n\n  .bar-f { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; padding: 12px 16px; }\n  .bar-f input[type=search] { flex: 1; min-width: 220px; }\n  .bar-f select { min-width: 150px; }\n  .ck { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-2); cursor: pointer; min-height: 40px; user-select: none; }\n  .ck input { width: 16px; height: 16px; min-height: 0; padding: 0; accent-color: var(--thread); }\n  .bar-f .btn { margin-left: auto; min-height: 36px; font-size: 13px; padding: 0 14px; }\n  .xf { display: inline-flex; align-items: center; gap: 6px; background: var(--thread-soft); color: var(--thread); border: 0; border-radius: 999px; padding: 0 6px 0 12px; min-height: 32px; font: 500 13px var(--sans); cursor: pointer; }\n  .xf .ic { width: 15px; height: 15px; }\n\n  .board-wrap { overflow: auto; border-top: 1px solid var(--rule); }\n  /* b\u1ea3ng cu\u1ed9n trong khung cao b\u1eb1ng m\u00e0n h\u00ecnh \u0111\u1ec3 d\u00f2ng ti\u00eau \u0111\u1ec1 c\u1ed9t lu\u00f4n \u0111\u1ee9ng y\u00ean */\n  @media (min-width: 861px) { .board-wrap { max-height: calc(100vh - 112px); } }\n  table.board { border-collapse: separate; border-spacing: 0; min-width: 1040px; width: 100%; }\n  .board th { position: sticky; top: 0; z-index: 2; background: var(--card-2); border-top: 0; padding: 8px 10px; font-size: 12px; color: var(--ink-3); }\n  .board th.k { min-width: 92px; }\n  .board td { padding: 10px 10px; border-bottom: 1px solid var(--rule-2); vertical-align: middle; background: var(--card); }\n  .board .c-don { position: sticky; left: 0; z-index: 1; min-width: 236px; max-width: 260px; padding-left: 18px; border-right: 1px solid var(--rule-2); }\n  .board th.c-don { z-index: 3; background: var(--card-2); }\n  .board .ma { font-weight: 600; font-size: 14px; color: var(--ink); text-decoration: none; }\n  .board .ma:hover { color: var(--thread); }\n  .tag { display: inline-block; margin-left: 8px; padding: 0 6px; border-radius: 4px; background: var(--paper-2); color: var(--ink-2); font-size: 12px; font-weight: 600; line-height: 20px; vertical-align: 1px; }\n  .board .ct { display: block; font-size: 12px; color: var(--ink-3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n  .board .at { display: block; font-size: 13px; color: var(--green); margin-top: 0; }\n  .board .at.risk { color: var(--amber); } .board .at.late { color: var(--red); } .board .at.wait { color: var(--ink-3); }\n  .board .it { display: block; font-size: 12px; color: var(--ink-3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n  .board .sl, .board .hg, .board .eta { white-space: nowrap; font-weight: 500; }\n  .board .sl { text-align: right; }\n  .board .sl small, .board .hg small, .board .eta small { display: block; color: var(--ink-3); font-weight: 400; font-size: 12px; }\n  .board .hg small.soon { color: var(--amber); } .board .hg small.neg { color: var(--red); }\n  .board .eta.over { color: var(--red); }\n  .cell .ctop { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }\n  .cell .ctop b { font-weight: 600; white-space: nowrap; }\n  .cell .ctop span { color: var(--ink-3); font-size: 12px; }\n  .cell .bar { margin-top: 8px; height: 4px; background: #31363c; }\n  td.cell.ok .ctop b { color: var(--green); }\n  td.cell.ok .bar > b { background: var(--green); }\n  td.cell.late .ctop b { color: var(--red); }\n  td.cell.late .bar > b { background: var(--red); }\n  td.cell.zero .ctop b, td.cell.zero .ctop span { color: var(--ink-3); font-weight: 400; }\n  td.cell.na { color: #7a8088; text-align: center; font-size: 13px; }\n  td.cell.wait { color: var(--ink-3); font-size: 13px; }\n  .board tr.grp td { background: var(--paper); padding: 8px 18px; font-size: 13px; color: var(--ink-3); border-bottom: 1px solid var(--rule-2); position: sticky; left: 0; }\n  .board tr.grp b { color: var(--ink); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; margin-right: 6px; font-size: 13px; }\n  .board tr.row { cursor: pointer; }\n  .board tr.row:hover td { background: var(--card-2); }\n  .m-st { display: none; }\n  .st-pill { display: inline-block; padding: 2px 10px; border-radius: 6px; font-size: 13px; font-weight: 500; white-space: nowrap; }\n  .legend { display: flex; gap: 16px; flex-wrap: wrap; padding: 12px 20px; font-size: 13px; color: var(--ink-3); border-top: 1px solid var(--rule-2); }\n  .legend span::before { content: \"\"; display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; }\n  .legend .l1::before { background: var(--green); } .legend .l2::before { background: var(--thread); } .legend .l3::before { background: var(--red); }\n  body .page { max-width: none; }\n    @media (max-width: 860px) {\n    .crumbs small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n    .kpis { gap: 6px; margin-bottom: 12px; }\n    .kc { padding: 8px 8px 10px; font-size: 12px; line-height: 1.25; min-height: 64px; display: flex; flex-direction: column; justify-content: space-between; }\n    .kc b { font-size: 22px; }\n    .bar-f { padding: 12px 14px; }\n    .bar-f .btn { display: none; }\n    .bar-f { gap: 8px 12px; }\n    .bar-f input[type=search] { flex: 1 1 100%; min-width: 0; }\n    .bar-f select { flex: 1 1 0; min-width: 0; }\n    .ck { font-size: 13px; }\n    .m-st { display: block; margin-top: 6px; }\n    .board .c-don { min-width: 200px; max-width: 210px; padding-left: 14px; }\n    .board tr.grp td { padding-left: 14px; }\n  }\n",html:"<div id=\"app\">\n  <div class=\"kpis\" id=\"kpis\"></div>\n  <section class=\"card\">\n    <div class=\"bar-f\">\n      <input id=\"q\" type=\"search\" placeholder=\"T\u00ecm l\u1ec7nh, m\u00e3 h\u00e0ng, m\u00e0u, kh\u00e1ch\u2026\" aria-label=\"T\u00ecm l\u1ec7nh\">\n      <select id=\"cu\" aria-label=\"L\u1ecdc theo kh\u00e1ch\"><option value=\"\">M\u1ecdi kh\u00e1ch</option></select>\n      <label class=\"ck\"><input type=\"checkbox\" id=\"grp\" checked>G\u1ed9p theo kh\u00e1ch</label>\n      <label class=\"ck\"><input type=\"checkbox\" id=\"cl\">G\u1ed3m l\u1ec7nh \u0111\u00e3 \u0111\u00f3ng 7 ng\u00e0y</label>\n      <span id=\"xf\"></span>\n      <button class=\"btn ghost\" id=\"exp\" type=\"button\">T\u1ea3i Excel</button>\n    </div>\n    <div class=\"board-wrap\"><table class=\"board\"><thead id=\"head\"></thead><tbody id=\"rows\"></tbody></table></div>\n    <div class=\"empty\" id=\"none\" hidden>Kh\u00f4ng c\u00f3 l\u1ec7nh n\u00e0o kh\u1edbp b\u1ed9 l\u1ecdc. <button class=\"btn ghost\" id=\"clear\" type=\"button\">B\u1ecf l\u1ecdc</button></div>\n    <div class=\"legend\"><span class=\"l1\">C\u00f4ng \u0111o\u1ea1n \u0111\u00e3 xong</span><span class=\"l2\">\u0110ang l\u00e0m</span><span class=\"l3\">L\u1ec7nh tr\u1ec5 ho\u1eb7c nguy c\u01a1 tr\u1ec5: c\u00f4ng \u0111o\u1ea1n \u0111ang ch\u1eadm</span><span>\u2014 : l\u1ec7nh kh\u00f4ng \u0111i qua c\u00f4ng \u0111o\u1ea1n n\u00e0y</span></div>\n  </section>\n</div>",run:function(){
+}},"orders":{t:"To\u00e0n c\u1ea3nh \u0111\u01a1n h\u00e0ng \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .crumbs small .pill { display: inline-block; margin-left: 8px; }\n  .pill { background: var(--green-soft); color: var(--green); border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 500; }\n\n  .kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }\n  .kc:focus-visible { outline: 2px solid var(--thread); outline-offset: 2px; }\n  .kc { text-align: left; background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); padding: 12px 16px; cursor: pointer; color: var(--ink-2); font: 500 13px var(--sans); transition: border-color .12s, background .12s; }\n  .kc:hover { border-color: #454b52; }\n  .kc.on { border-color: var(--ink); background: var(--card-2); }\n  .kc b { display: block; font-size: 26px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.15; margin-top: 4px; color: var(--ink); }\n  .kc.k-running b { color: var(--teal); } .kc.k-risk b { color: var(--amber); } .kc.k-late b { color: var(--red); } .kc.k-done b { color: var(--green); }\n  .kc.zero b { color: #5d646c; }\n\n  .bar-f { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; padding: 12px 16px; }\n  .bar-f input[type=search] { flex: 1; min-width: 220px; }\n  .bar-f select { min-width: 150px; }\n  .ck { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-2); cursor: pointer; min-height: 40px; user-select: none; }\n  .ck input { width: 16px; height: 16px; min-height: 0; padding: 0; accent-color: var(--thread); }\n  .bar-f .btn { margin-left: auto; min-height: 36px; font-size: 13px; padding: 0 14px; }\n  .xf { display: inline-flex; align-items: center; gap: 6px; background: var(--thread-soft); color: var(--thread); border: 0; border-radius: 999px; padding: 0 6px 0 12px; min-height: 32px; font: 500 13px var(--sans); cursor: pointer; }\n  .xf .ic { width: 15px; height: 15px; }\n\n  .board-wrap { overflow: auto; border-top: 1px solid var(--rule); }\n  /* b\u1ea3ng cu\u1ed9n trong khung cao b\u1eb1ng m\u00e0n h\u00ecnh \u0111\u1ec3 d\u00f2ng ti\u00eau \u0111\u1ec1 c\u1ed9t lu\u00f4n \u0111\u1ee9ng y\u00ean */\n  @media (min-width: 861px) { .board-wrap { max-height: calc(100vh - 112px); } }\n  table.board { border-collapse: separate; border-spacing: 0; min-width: 1040px; width: 100%; }\n  .board th { position: sticky; top: 0; z-index: 2; background: var(--card-2); border-top: 0; padding: 8px 10px; font-size: 12px; color: var(--ink-3); }\n  .board th.k { min-width: 92px; }\n  .board td { padding: 10px 10px; border-bottom: 1px solid var(--rule-2); vertical-align: middle; background: var(--card); }\n  .board .c-don { position: sticky; left: 0; z-index: 1; min-width: 236px; max-width: 260px; padding-left: 18px; border-right: 1px solid var(--rule-2); }\n  .board th.c-don { z-index: 3; background: var(--card-2); }\n  .board .ma { font-weight: 600; font-size: 14px; color: var(--ink); text-decoration: none; }\n  .board .ma:hover { color: var(--thread); }\n  .tag { display: inline-block; margin-left: 8px; padding: 0 6px; border-radius: 4px; background: var(--paper-2); color: var(--ink-2); font-size: 12px; font-weight: 600; line-height: 20px; vertical-align: 1px; }\n  .board .ct { display: block; font-size: 12px; color: var(--ink-3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n  .board .at { display: block; font-size: 13px; color: var(--green); margin-top: 0; }\n  .board .at.risk { color: var(--amber); } .board .at.late { color: var(--red); } .board .at.wait { color: var(--ink-3); }\n  .board .it { display: block; font-size: 12px; color: var(--ink-3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n  .board .sl, .board .hg, .board .eta { white-space: nowrap; font-weight: 500; }\n  .board .sl { text-align: right; }\n  .board .sl small, .board .hg small, .board .eta small { display: block; color: var(--ink-3); font-weight: 400; font-size: 12px; }\n  .board .hg small.soon { color: var(--amber); } .board .hg small.neg { color: var(--red); }\n  .board .eta.over { color: var(--red); }\n  .cell .ctop { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }\n  .cell .ctop b { font-weight: 600; white-space: nowrap; }\n  .cell .ctop span { color: var(--ink-3); font-size: 12px; }\n  .cell .bar { margin-top: 8px; height: 4px; background: #31363c; }\n  td.cell.ok .ctop b { color: var(--green); }\n  td.cell.ok .bar > b { background: var(--green); }\n  td.cell.late .ctop b { color: var(--red); }\n  td.cell.late .bar > b { background: var(--red); }\n  td.cell.zero .ctop b, td.cell.zero .ctop span { color: var(--ink-3); font-weight: 400; }\n  td.cell.na { color: #7a8088; text-align: center; font-size: 13px; }\n  td.cell.wait { color: var(--ink-3); font-size: 13px; }\n  .board tr.grp td { background: var(--paper); padding: 8px 18px; font-size: 13px; color: var(--ink-3); border-bottom: 1px solid var(--rule-2); position: sticky; left: 0; }\n  .board tr.grp b { color: var(--ink); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; margin-right: 6px; font-size: 13px; }\n  .board tr.row { cursor: pointer; }\n  .board tr.row:hover td { background: var(--card-2); }\n  .m-st { display: none; }\n  .st-pill { display: inline-block; padding: 2px 10px; border-radius: 6px; font-size: 13px; font-weight: 500; white-space: nowrap; }\n  .legend { display: flex; gap: 16px; flex-wrap: wrap; padding: 12px 20px; font-size: 13px; color: var(--ink-3); border-top: 1px solid var(--rule-2); }\n  .legend span::before { content: \"\"; display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; }\n  .legend .l1::before { background: var(--green); } .legend .l2::before { background: var(--thread); } .legend .l3::before { background: var(--red); }\n  body .page { max-width: none; }\n    @media (max-width: 860px) {\n    .crumbs small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n    .kpis { gap: 6px; margin-bottom: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }\n    .kc { padding: 8px 8px 10px; font-size: 12px; line-height: 1.25; min-height: 64px; display: flex; flex-direction: column; justify-content: space-between; }\n    .kc b { font-size: 22px; }\n    .bar-f { padding: 12px 14px; }\n    .bar-f .btn { display: none; }\n    .bar-f { gap: 8px 12px; }\n    .bar-f input[type=search] { flex: 1 1 100%; min-width: 0; }\n    .bar-f select { flex: 1 1 0; min-width: 0; }\n    .ck { font-size: 13px; }\n    .m-st { display: block; margin-top: 6px; }\n    .board .c-don { min-width: 200px; max-width: 210px; padding-left: 14px; }\n    .board tr.grp td { padding-left: 14px; }\n  }\n",html:"<div id=\"app\">\n  <div class=\"kpis\" id=\"kpis\"></div>\n  <section class=\"card\">\n    <div class=\"bar-f\">\n      <input id=\"q\" type=\"search\" placeholder=\"T\u00ecm l\u1ec7nh, m\u00e3 h\u00e0ng, m\u00e0u, kh\u00e1ch\u2026\" aria-label=\"T\u00ecm l\u1ec7nh\">\n      <select id=\"cu\" aria-label=\"L\u1ecdc theo kh\u00e1ch\"><option value=\"\">M\u1ecdi kh\u00e1ch</option></select>\n      <label class=\"ck\"><input type=\"checkbox\" id=\"grp\" checked>G\u1ed9p theo kh\u00e1ch</label>\n      <label class=\"ck\"><input type=\"checkbox\" id=\"cl\">G\u1ed3m l\u1ec7nh \u0111\u00e3 \u0111\u00f3ng 7 ng\u00e0y</label>\n      <span id=\"xf\"></span>\n      <button class=\"btn ghost\" id=\"exp\" type=\"button\">T\u1ea3i Excel</button>\n    </div>\n    <div class=\"board-wrap\"><table class=\"board\"><thead id=\"head\"></thead><tbody id=\"rows\"></tbody></table></div>\n    <div class=\"empty\" id=\"none\" hidden>Kh\u00f4ng c\u00f3 l\u1ec7nh n\u00e0o kh\u1edbp b\u1ed9 l\u1ecdc. <button class=\"btn ghost\" id=\"clear\" type=\"button\">B\u1ecf l\u1ecdc</button></div>\n    <div class=\"legend\"><span class=\"l1\">C\u00f4ng \u0111o\u1ea1n \u0111\u00e3 xong</span><span class=\"l2\">\u0110ang l\u00e0m</span><span class=\"l3\">L\u1ec7nh tr\u1ec5 ho\u1eb7c nguy c\u01a1 tr\u1ec5: c\u00f4ng \u0111o\u1ea1n \u0111ang ch\u1eadm</span><span>\u2014 : l\u1ec7nh kh\u00f4ng \u0111i qua c\u00f4ng \u0111o\u1ea1n n\u00e0y</span></div>\n  </section>\n</div>",run:function(){
   const me = APP.user();
   const u = APP.shell({ title: "Toàn cảnh đơn hàng", actions: me && APP.can.editOrder(me) ? `<a class="btn thread" href="#order-new">${APP.icon("plus")}<span>Tạo lệnh</span></a>` : "" });
   if (u) {
@@ -1400,6 +1611,7 @@ document.querySelector(".toggle").onclick = (e) => {
       ["risk", "Nguy cơ trễ", (o) => o.status === "risk"],
       ["late", "Đã trễ hạn", (o) => o.status === "late"],
       ["done", "Xong", recentDone],
+      ["cancelled", "Đã huỷ", () => true, DB.CANCELLED],
     ];
     // bộ lọc phụ từ link khác: ?status=estimating, ?k=3
     let card = "open", extra = null;
@@ -1411,8 +1623,8 @@ document.querySelector(".toggle").onclick = (e) => {
     if (extra) card = "all";
 
     function kpis() {
-      document.getElementById("kpis").innerHTML = CARDS.map(([k, t, f]) => {
-        const n = ORDERS.filter(f).length;
+      document.getElementById("kpis").innerHTML = CARDS.map(([k, t, f, src]) => {
+        const n = (src || ORDERS).filter(f).length;
         return `<button class="kc k-${k} ${card === k ? "on" : ""} ${n ? "" : "zero"}" data-k="${k}" type="button">${t}<b>${n}</b></button>`;
       }).join("");
       document.getElementById("xf").innerHTML = extra ? `<button class="xf" id="xfx" type="button">${esc(extra.label)}${APP.icon("x")}</button>` : "";
@@ -1423,7 +1635,7 @@ document.querySelector(".toggle").onclick = (e) => {
     function list() {
       const t = q.value.trim().toLowerCase();
       const cf = CARDS.find((c) => c[0] === card);
-      return ORDERS.filter((o) => (extra ? extra.test(o) : cf[2](o) || (card === "open" && cl.checked && recentDone(o)))
+      return (cf && cf[3] && !extra ? cf[3] : ORDERS).filter((o) => (extra ? extra.test(o) : cf[2](o) || (card === "open" && cl.checked && recentDone(o)))
         && (!t || [o.id, o.ma, o.customer, o.item, o.chiThi, o.quyCach, o.size, o.mau].join(" ").toLowerCase().includes(t))
         && (!cu.value || o.customer === cu.value));
     }
@@ -1456,7 +1668,7 @@ document.querySelector(".toggle").onclick = (e) => {
           <span class="at ${atCls}">${APP.where(o)}</span><span class="m-st">${pill(o.status)}</span></td>
         <td class="sl">${APP.short(o.qty)}<small>${esc(o.unit)}</small></td>
         <td class="hg">${APP.date(o.due)}<small class="${hgCls}">${hgTxt}</small></td>
-        <td class="eta ${over ? "over" : ""}">${o.eta ? APP.date(o.eta) : "—"}<small>${o.preState ? "chờ kế hoạch" : done ? "đã xong" : over ? "sau hạn " + Math.round((o.eta - o.due) / DAY) + " ngày" : (o.due - o.eta) / DAY >= 1 ? "trước hạn " + Math.round((o.due - o.eta) / DAY) + " ngày" : "đúng hạn"}</small></td>
+        <td class="eta ${over ? "over" : ""}">${o.eta ? APP.date(o.eta) : "—"}<small>${o.cancelled ? "đã huỷ" : o.preState ? "chờ kế hoạch" : done ? "đã xong" : over ? "sau hạn " + Math.round((o.eta - o.due) / DAY) + " ngày" : (o.due - o.eta) / DAY >= 1 ? "trước hạn " + Math.round((o.due - o.eta) / DAY) + " ngày" : "đúng hạn"}</small></td>
         ${cols.map((d) => cell(o, d)).join("")}
         <td>${pill(o.status)}</td>
       </tr>`;
@@ -1496,7 +1708,7 @@ document.querySelector(".toggle").onclick = (e) => {
     kpis(); render();
   }
 
-}},"plan":{t:"L\u1eadp k\u1ebf ho\u1ea1ch \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .pick { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; }\n  .pick a { flex: none; text-decoration: none; border: 1px solid var(--rule); background: var(--card); border-radius: var(--r); padding: 12px 14px; min-width: 220px; position: relative; }\n  .pick a.on { border-color: var(--thread); box-shadow: 0 0 0 3px rgba(91,130,255,.22); }\n  .pick b { font-weight: 500; font-size: 14px; }\n  .pick small { display: block; color: var(--ink-3); font-size: 13px; }\n  .pick .me-flag { display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--thread); }\n  .est input { width: 84px; text-align: right; min-height: 40px; }\n  .est input.need { border-color: var(--thread); background: var(--thread-soft); }\n  .gantt { position: relative; height: 18px; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 30 - 1px), var(--rule-2) calc(100% / 30 - 1px) calc(100% / 30)); border-radius: 4px; min-width: 200px; }\n  .gantt b { position: absolute; top: 3px; bottom: 3px; border-radius: 3px; }\n  .gantt .due { position: absolute; top: -4px; bottom: -4px; border-left: 2px solid var(--red); }\n  .lock { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 16px 22px; border-top: 1px solid var(--rule); }\n  .route { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); }\n  .route i { color: var(--ink-3); font-style: normal; }\n  td .unitday { color: var(--ink-3); font-size: 12px; margin-left: 4px; }\n  .grp { display: flex; gap: 10px; align-items: flex-start; margin: 4px 20px 0; padding: 12px 14px; border: 1px solid var(--thread-bg); border-radius: 10px; background: var(--thread-soft); font-size: 14px; color: var(--ink); cursor: pointer; }\n  .grp input { width: 20px; height: 20px; margin-top: 1px; flex: none; accent-color: var(--thread-bg); }\n  .grp small { display: block; color: var(--ink-3); font-size: 13px; margin-top: 2px; }\n",html:"<div id=\"app\">\n  <div class=\"pick\" id=\"pick\"></div>\n  <section class=\"card mt\" id=\"sheet\"></section>\n</div>",run:function(){
+}},"plan":{t:"L\u1eadp k\u1ebf ho\u1ea1ch \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .pick { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; }\n  .pick a { flex: none; text-decoration: none; border: 1px solid var(--rule); background: var(--card); border-radius: var(--r); padding: 12px 14px; min-width: 220px; position: relative; }\n  .pick a.on { border-color: var(--thread); box-shadow: 0 0 0 3px rgba(91,130,255,.22); }\n  .pick b { font-weight: 500; font-size: 14px; }\n  .pick small { display: block; color: var(--ink-3); font-size: 13px; }\n  .pick .me-flag { display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--thread); }\n  .est input { width: 84px; text-align: right; min-height: 40px; }\n  .est input.need { border-color: var(--thread); background: var(--thread-soft); }\n  .gantt { position: relative; height: 18px; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 30 - 1px), var(--rule-2) calc(100% / 30 - 1px) calc(100% / 30)); border-radius: 4px; min-width: 200px; }\n  .gantt b { position: absolute; top: 3px; bottom: 3px; border-radius: 3px; }\n  .gantt .due { position: absolute; top: -4px; bottom: -4px; border-left: 2px solid var(--red); }\n  .lock { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 16px 22px; border-top: 1px solid var(--rule); }\n  .route { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); }\n  .route i { color: var(--ink-3); font-style: normal; }\n  td .unitday { color: var(--ink-3); font-size: 12px; margin-left: 4px; }\n  .lock > div:first-child { min-width: 0; }\n  .lock .badge { white-space: normal; line-height: 1.45; height: auto; padding-top: 3px; padding-bottom: 3px; }\n  .grp { display: flex; gap: 10px; align-items: flex-start; margin: 4px 20px 0; padding: 12px 14px; border: 1px solid var(--thread-bg); border-radius: 10px; background: var(--thread-soft); font-size: 14px; color: var(--ink); cursor: pointer; }\n  .grp input { width: 20px; height: 20px; margin-top: 1px; flex: none; accent-color: var(--thread-bg); }\n  .grp small { display: block; color: var(--ink-3); font-size: 13px; margin-top: 2px; }\n",html:"<div id=\"app\">\n  <div class=\"pick\" id=\"pick\"></div>\n  <section class=\"card mt\" id=\"sheet\"></section>\n</div>",run:function(){
   const u = APP.shell({ title: "Lập kế hoạch", allow: APP.can.estimate });
   if (u) {
     const { ORDERS, TODAY, DAY } = DB;
@@ -1514,7 +1726,9 @@ document.querySelector(".toggle").onclick = (e) => {
 
       const editable = !!cur.preState;
       const rows = cur.plan.map((p, i) => ({ dept: p.dept, estimate: p.estimate ?? null, days: p.days ?? null, lag: p.lag ?? i * 2 }));
-      const daysLeft = Math.round((cur.due - TODAY) / DAY);
+      // đếm theo ngày làm việc: bỏ Chủ nhật và ngày nghỉ quản trị khai báo
+      const daysLeft = DB.workBetween(TODAY, cur.due);
+      const endDate = (n) => APP.date(DB.workDate(TODAY, Math.max(0, n - 1)));
       const daysOf = (r) => r.days || r.estimate;
       // các lệnh khác cùng mã hàng, cùng quy trình, cũng đang chờ kế hoạch: ước tính / chốt một lần cho cả nhóm
       const sibs = editable ? ORDERS.filter((o) => o !== cur && o.preState && o.ma && o.ma === cur.ma && o.route.join() === cur.route.join()) : [];
@@ -1536,24 +1750,24 @@ document.querySelector(".toggle").onclick = (e) => {
             <td class="n est" data-l="Quản lý chốt (ngày)">${isMgr && editable ? `<input type="number" min="1" max="120" inputmode="numeric" data-i="${i}" data-k="days" value="${r.days ?? ""}" placeholder="${r.estimate ?? ""}" aria-label="Số ngày chốt ${d.code}">` : (r.days ?? "—")}</td>
             <td class="n est" data-l="Bắt đầu sau (ngày)">${isMgr && editable ? `<input type="number" min="0" max="120" inputmode="numeric" data-i="${i}" data-k="lag" value="${r.lag}" aria-label="${d.code} bắt đầu sau bao nhiêu ngày">` : r.lag}</td>
             <td class="n" data-l="Mỗi ngày cần làm">${per ? APP.fmt(per) + `<span class="unitday">${APP.esc(cur.unit)}</span>` : "—"}</td>
-            <td data-l="Lịch" style="min-width:220px"><div class="gantt">${days ? `<b style="left:${(r.lag / span) * 100}%;width:${(days / span) * 100}%;background:${d.color}" title="Ngày ${r.lag + 1} → ${r.lag + days}"></b>` : ""}<span class="due" style="left:${(daysLeft / span) * 100}%"></span></div></td>
+            <td data-l="Lịch" style="min-width:220px"><div class="gantt">${days ? `<b style="left:${(r.lag / span) * 100}%;width:${(days / span) * 100}%;background:${d.color}" title="${endDate(r.lag + 1)} → ${endDate(r.lag + days)}"></b>` : ""}<span class="due" style="left:${(daysLeft / span) * 100}%"></span></div></td>
           </tr>`;
         }).join("");
         const missing = rows.filter((r) => !daysOf(r)).length;
         const over = end > daysLeft;
         const route = cur.route.map((id) => DB.dept(id).code + " " + APP.esc(DB.dept(id).name)).join(` <i>→</i> `);
         sheet.innerHTML = `
-          <header><h2>${APP.esc(APP.title(cur))}${APP.specTxt(cur) ? " · " + APP.esc(APP.specTxt(cur)) : ""}</h2><small>${APP.esc(cur.customer)} · ${APP.qtyU(cur.qty, cur.unit)} · còn ${daysLeft} ngày đến hạn</small></header>
+          <header><h2>${APP.esc(APP.title(cur))}${APP.specTxt(cur) ? " · " + APP.esc(APP.specTxt(cur)) : ""}</h2><small>${APP.esc(cur.customer)} · ${APP.qtyU(cur.qty, cur.unit)} · còn ${daysLeft} ngày làm việc đến hạn ${APP.date(cur.due)} (nghỉ Chủ nhật${DB.HOLIDAYS.length ? " và " + DB.HOLIDAYS.length + " ngày nghỉ" : ""})</small></header>
           <div class="body" style="padding-bottom:4px">
             <div class="route"><b>Quy trình ${APP.esc(DB.product(cur.line).name)}:</b> ${route}</div>
             <p class="note" style="margin:12px 0 0">${editable
               ? (u.role === "dept" ? `Anh/chị ghi số ngày công đoạn mình cần để làm hết ${APP.qtyU(cur.qty, cur.unit)}, rồi bấm <b>Lưu ước tính</b>. Quản lý sẽ xem và chốt.` : `Các công đoạn ghi số ngày cần làm. Quản lý chỉnh số ngày và ngày bắt đầu (công đoạn sau gối đầu công đoạn trước), xem thanh lịch không vượt vạch đỏ hạn giao rồi bấm <b>Chốt kế hoạch</b>.`)
               : `Kế hoạch lệnh này đã chốt${cur.lockedBy ? " bởi " + APP.esc(cur.lockedBy) : ""}. Muốn đổi, quản lý sửa ở đây sẽ được ghi vào lịch sử.`}</p>
           </div>
-          <div class="tbl-wrap"><table class="stack"><thead><tr><th>Công đoạn</th><th class="n">Công đoạn ước tính (ngày)</th><th class="n">Quản lý chốt (ngày)</th><th class="n">Bắt đầu sau (ngày)</th><th class="n">Mỗi ngày cần làm</th><th>Lịch · vạch đỏ là hạn giao</th></tr></thead><tbody>${body}</tbody></table></div>
+          <div class="tbl-wrap"><table class="stack"><thead><tr><th>Công đoạn</th><th class="n">Công đoạn ước tính (ngày)</th><th class="n">Quản lý chốt (ngày)</th><th class="n">Bắt đầu sau (ngày)</th><th class="n">Mỗi ngày cần làm</th><th>Lịch theo ngày làm việc · vạch đỏ là hạn giao</th></tr></thead><tbody>${body}</tbody></table></div>
           ${sibs.length ? `<label class="grp"><input type="checkbox" id="grpAll" ${applyAll ? "checked" : ""}><span>Dùng cùng số ngày cho <b>${sibs.length} lệnh khác</b> cùng mã ${APP.esc(cur.ma)}: ${sibs.map((o) => APP.esc(APP.specTxt(o) || o.id)).join(", ")}<small>Lệnh nào khác thì bỏ tick, mở lệnh đó sửa riêng.</small></span></label>` : ""}
           <div class="lock">
-            <div>${missing ? `<span class="badge t-brass">Còn ${missing} công đoạn chưa ước tính</span>` : over ? `<span class="badge t-red">Dự kiến xong ngày thứ ${end}, trễ ${end - daysLeft} ngày so với hạn</span>` : `<span class="badge t-green">Kịp hạn · xong ngày thứ ${end}, dư ${daysLeft - end} ngày</span>`}</div>
+            <div>${missing ? `<span class="badge t-brass">Còn ${missing} công đoạn chưa ước tính</span>` : over ? `<span class="badge t-red">Dự kiến xong ${endDate(end)} (ngày làm việc thứ ${end}), trễ ${end - daysLeft} ngày so với hạn</span>` : `<span class="badge t-green">Kịp hạn · xong ${endDate(end)} (ngày làm việc thứ ${end}), dư ${daysLeft - end} ngày</span>`}</div>
             ${editable ? `<div style="display:flex;gap:8px;flex-wrap:wrap">
               ${isMgr ? `<button class="btn ghost" id="auto" type="button" title="Công đoạn sau bắt đầu khi công đoạn trước làm được khoảng 1/4">Xếp lịch gợi ý</button>` : ""}
               <button class="btn ${isMgr ? "ghost" : "thread"}" id="save" type="button">Lưu ước tính</button>
@@ -1636,7 +1850,7 @@ document.querySelector(".toggle").onclick = (e) => {
     }
   }
 
-}},"settings":{t:"C\u00e0i \u0111\u1eb7t x\u01b0\u1edfng \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .seg { display: inline-flex; background: var(--paper-2); border-radius: 999px; padding: 3px; gap: 2px; margin-bottom: 16px; }\n  .seg button { border: 0; background: none; border-radius: 999px; padding: 0 16px; min-height: 36px; font: 500 14px var(--sans); color: var(--ink-2); cursor: pointer; }\n  .seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--rule); }\n  .lead-txt { color: var(--ink-2); font-size: 15px; margin: 0 0 16px; max-width: 70ch; }\n\n  /* c\u00f4ng \u0111o\u1ea1n */\n  .krow { display: grid; grid-template-columns: 44px minmax(0, 1.4fr) minmax(0, 1.1fr) 170px 150px 44px; gap: 12px; align-items: center; padding: 12px 22px; border-top: 1px solid var(--rule-2); }\n  .krow.hd { border-top: 1px solid var(--rule); background: var(--card-2); font-size: 13px; color: var(--ink-3); font-weight: 500; padding-top: 9px; padding-bottom: 9px; }\n  .krow.off > *:not(.tg-wrap) { opacity: .5; }\n  .kcode { position: relative; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 500; font-size: 13px; cursor: pointer; overflow: hidden; }\n  .kcode input { position: absolute; inset: 0; opacity: 0; cursor: pointer; min-height: 0; padding: 0; border: 0; }\n  .krow input[type=text], .krow input[type=number] { width: 100%; min-width: 0; }\n  .capw { position: relative; display: flex; }\n  .capw input { padding-right: 62px; text-align: right; }\n  .capw span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); font-size: 13px; pointer-events: none; }\n  .tg { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; color: var(--ink-2); user-select: none; min-height: 40px; }\n  .tg input { position: absolute; opacity: 0; width: 1px; height: 1px; }\n  .tg i { width: 36px; height: 22px; border-radius: 999px; background: #3a4047; position: relative; transition: background .15s; flex: none; }\n  .tg i::after { content: \"\"; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }\n  .tg input:checked + i { background: var(--green); }\n  .tg input:checked + i::after { transform: translateX(14px); }\n  .tg input:focus-visible + i { outline: 2px solid var(--thread); outline-offset: 2px; }\n  .del { background: none; border: 0; color: var(--ink-3); cursor: pointer; width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center; }\n  .del:hover:not([disabled]) { color: var(--red); background: var(--red-soft); }\n  .del[disabled] { opacity: .3; cursor: not-allowed; }\n\n  /* d\u00f2ng h\u00e0ng */\n  .prow { padding: 18px 22px; border-top: 1px solid var(--rule-2); display: grid; grid-template-columns: minmax(0, 1fr) 140px 44px; gap: 12px 14px; align-items: end; }\n  .prow:first-of-type { border-top: 1px solid var(--rule); }\n  .prow label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--ink-2); font-weight: 500; }\n  .prow .flow { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }\n  .flow .lbl { font-size: 13px; color: var(--ink-3); margin-right: 4px; }\n  .step { display: inline-flex; align-items: center; gap: 2px; background: var(--paper); border: 1px solid var(--rule); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 14px; min-height: 36px; }\n  .step .d { width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; flex: none; }\n  .step b { font-weight: 500; margin-right: 4px; }\n  .step button { border: 0; background: none; width: 28px; height: 28px; border-radius: 999px; cursor: pointer; color: var(--ink-3); display: grid; place-items: center; font-size: 15px; line-height: 1; }\n  .step button:hover:not([disabled]) { background: var(--card); color: var(--ink); }\n  .step button[disabled] { opacity: .25; cursor: default; }\n  .flow .arr { color: #4a5057; }\n  .flow select { min-height: 36px; border-radius: 999px; padding: 0 12px; font-size: 14px; border-style: dashed; color: var(--ink-2); }\n  .used { grid-column: 1 / -1; font-size: 13px; color: var(--ink-3); margin-top: -4px; }\n  .row-act { padding: 14px 22px 18px; border-top: 1px solid var(--rule-2); }\n  .savebar { position: sticky; bottom: 0; z-index: 4; margin-top: 16px; display: flex; justify-content: flex-end; gap: 12px; align-items: center; padding: 12px 0; background: linear-gradient(rgba(21,23,26,0), var(--paper) 35%); }\n  .savebar span { color: var(--ink-2); font-size: 14px; }\n  @media (max-width: 960px) {\n    .krow { grid-template-columns: 44px 1fr 44px; }\n    .krow.hd { display: none; }\n    .krow .k-lead, .krow .k-cap, .krow .tg-wrap { grid-column: 2 / 3; }\n  }\n  @media (max-width: 860px) { .savebar { bottom: 64px; } }\n  @media (max-width: 560px) { .prow { grid-template-columns: 1fr 44px; } .prow .p-unit { grid-column: 1 / 2; } }\n",html:"<div id=\"app\">\n  <div class=\"seg\" role=\"tablist\"><button type=\"button\" class=\"on\" data-tab=\"k\" role=\"tab\">C\u00e1c c\u00f4ng \u0111o\u1ea1n s\u1ea3n xu\u1ea5t</button><button type=\"button\" data-tab=\"p\" role=\"tab\">D\u00f2ng h\u00e0ng v\u00e0 quy tr\u00ecnh</button></div>\n\n  <section id=\"tabK\">\n    <p class=\"lead-txt\">M\u1ed7i c\u00f4ng \u0111o\u1ea1n l\u00e0 m\u1ed9t ph\u00f2ng ho\u1eb7c m\u1ed9t t\u1ed5 trong x\u01b0\u1edfng. C\u00f4ng su\u1ea5t m\u1ed7i ng\u00e0y d\u00f9ng \u0111\u1ec3 g\u1ee3i \u00fd s\u1ed1 ng\u00e0y khi c\u00f4ng \u0111o\u1ea1n \u01b0\u1edbc t\u00ednh m\u1ed9t l\u1ec7nh m\u1edbi.</p>\n    <div class=\"card\">\n      <div class=\"krow hd\"><span>M\u00e0u</span><span>T\u00ean c\u00f4ng \u0111o\u1ea1n</span><span>Tr\u01b0\u1edfng c\u00f4ng \u0111o\u1ea1n</span><span>C\u00f4ng su\u1ea5t m\u1ed7i ng\u00e0y</span><span>Tr\u1ea1ng th\u00e1i</span><span></span></div>\n      <div id=\"klist\"></div>\n      <div class=\"row-act\"><button class=\"btn ghost\" id=\"addD\" type=\"button\">+ Th\u00eam c\u00f4ng \u0111o\u1ea1n</button></div>\n    </div>\n  </section>\n\n  <section id=\"tabP\" hidden>\n    <p class=\"lead-txt\">M\u1ed7i d\u00f2ng h\u00e0ng c\u00f3 \u0111\u01a1n v\u1ecb t\u00ednh v\u00e0 quy tr\u00ecnh ri\u00eang: \u0111i qua nh\u1eefng c\u00f4ng \u0111o\u1ea1n n\u00e0o, theo th\u1ee9 t\u1ef1 n\u00e0o. Khi t\u1ea1o l\u1ec7nh, ch\u1ecdn d\u00f2ng h\u00e0ng l\u00e0 l\u1ec7nh t\u1ef1 \u0111i \u0111\u00fang c\u00e1c c\u00f4ng \u0111o\u1ea1n \u0111\u00f3. \u0110\u1ed5i quy tr\u00ecnh ch\u1ec9 \u00e1p d\u1ee5ng cho l\u1ec7nh t\u1ea1o sau.</p>\n    <div class=\"card\">\n      <div id=\"plist\"></div>\n      <div class=\"row-act\"><button class=\"btn ghost\" id=\"addP\" type=\"button\">+ Th\u00eam d\u00f2ng h\u00e0ng</button></div>\n    </div>\n  </section>\n\n  <datalist id=\"units\"><option value=\"c\u00e1i\"><option value=\"b\u1ed9\"><option value=\"chi\u1ebfc\"><option value=\"\u0111\u00f4i\"><option value=\"kg\"><option value=\"m\u00e9t\"><option value=\"cu\u1ed9n\"><option value=\"th\u00f9ng\"></datalist>\n  <div class=\"savebar\"><span id=\"dirty\"></span><button class=\"btn ghost\" id=\"undo\" type=\"button\" hidden>B\u1ecf thay \u0111\u1ed5i</button><button class=\"btn thread\" id=\"save\" type=\"button\" disabled>L\u01b0u c\u00e0i \u0111\u1eb7t</button></div>\n</div>",run:function(){
+}},"settings":{t:"C\u00e0i \u0111\u1eb7t x\u01b0\u1edfng \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .seg { display: inline-flex; background: var(--paper-2); border-radius: 999px; padding: 3px; gap: 2px; margin-bottom: 16px; }\n  .seg button { border: 0; background: none; border-radius: 999px; padding: 0 16px; min-height: 36px; font: 500 14px var(--sans); color: var(--ink-2); cursor: pointer; }\n  .seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--rule); }\n  .lead-txt { color: var(--ink-2); font-size: 15px; margin: 0 0 16px; max-width: 70ch; }\n\n  /* c\u00f4ng \u0111o\u1ea1n */\n  .krow { display: grid; grid-template-columns: 44px minmax(0, 1.4fr) minmax(0, 1.1fr) 170px 150px 44px; gap: 12px; align-items: center; padding: 12px 22px; border-top: 1px solid var(--rule-2); }\n  .krow.hd { border-top: 1px solid var(--rule); background: var(--card-2); font-size: 13px; color: var(--ink-3); font-weight: 500; padding-top: 9px; padding-bottom: 9px; }\n  .krow.off > *:not(.tg-wrap) { opacity: .5; }\n  .kcode { position: relative; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 500; font-size: 13px; cursor: pointer; overflow: hidden; }\n  .kcode input { position: absolute; inset: 0; opacity: 0; cursor: pointer; min-height: 0; padding: 0; border: 0; }\n  .krow input[type=text], .krow input[type=number] { width: 100%; min-width: 0; }\n  .capw { position: relative; display: flex; }\n  .capw input { padding-right: 62px; text-align: right; }\n  .capw span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); font-size: 13px; pointer-events: none; }\n  .tg { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; color: var(--ink-2); user-select: none; min-height: 40px; }\n  .tg input { position: absolute; opacity: 0; width: 1px; height: 1px; }\n  .tg i { width: 36px; height: 22px; border-radius: 999px; background: #3a4047; position: relative; transition: background .15s; flex: none; }\n  .tg i::after { content: \"\"; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }\n  .tg input:checked + i { background: var(--green); }\n  .tg input:checked + i::after { transform: translateX(14px); }\n  .tg input:focus-visible + i { outline: 2px solid var(--thread); outline-offset: 2px; }\n  .del { background: none; border: 0; color: var(--ink-3); cursor: pointer; width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center; }\n  .del:hover:not([disabled]) { color: var(--red); background: var(--red-soft); }\n  .del[disabled] { opacity: .3; cursor: not-allowed; }\n\n  /* d\u00f2ng h\u00e0ng */\n  .prow { padding: 18px 22px; border-top: 1px solid var(--rule-2); display: grid; grid-template-columns: minmax(0, 1fr) 140px 44px; gap: 12px 14px; align-items: end; }\n  .prow:first-of-type { border-top: 1px solid var(--rule); }\n  .prow label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--ink-2); font-weight: 500; }\n  .prow .flow { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }\n  .flow .lbl { font-size: 13px; color: var(--ink-3); margin-right: 4px; }\n  .step { display: inline-flex; align-items: center; gap: 2px; background: var(--paper); border: 1px solid var(--rule); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 14px; min-height: 36px; }\n  .step .d { width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; flex: none; }\n  .step b { font-weight: 500; margin-right: 4px; }\n  .step button { border: 0; background: none; width: 28px; height: 28px; border-radius: 999px; cursor: pointer; color: var(--ink-3); display: grid; place-items: center; font-size: 15px; line-height: 1; }\n  .step button:hover:not([disabled]) { background: var(--card); color: var(--ink); }\n  .step button[disabled] { opacity: .25; cursor: default; }\n  .flow .arr { color: #4a5057; }\n  .flow select { min-height: 36px; border-radius: 999px; padding: 0 12px; font-size: 14px; border-style: dashed; color: var(--ink-2); }\n  .used { grid-column: 1 / -1; font-size: 13px; color: var(--ink-3); margin-top: -4px; }\n  .row-act { padding: 14px 22px 18px; border-top: 1px solid var(--rule-2); }\n  .savebar { position: sticky; bottom: 0; z-index: 4; margin-top: 16px; display: flex; justify-content: flex-end; gap: 12px; align-items: center; padding: 12px 0; background: linear-gradient(rgba(21,23,26,0), var(--paper) 35%); }\n  .savebar span { color: var(--ink-2); font-size: 14px; }\n  @media (max-width: 960px) {\n    .krow { grid-template-columns: 44px 1fr 44px; }\n    .krow.hd { display: none; }\n    .krow .k-lead, .krow .k-cap, .krow .tg-wrap { grid-column: 2 / 3; }\n  }\n  @media (max-width: 860px) { .savebar { bottom: 64px; } }\n  @media (max-width: 560px) { .prow { grid-template-columns: 1fr 44px; } .prow .p-unit { grid-column: 1 / 2; } }\n  .hol-add { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; padding: 16px 20px; border-bottom: 1px solid var(--rule); }\n  .hol-add label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500; }\n  .hol-add .grow { flex: 1 1 200px; }\n  .hol-list { list-style: none; margin: 0; padding: 0; }\n  .hol-list li { display: grid; grid-template-columns: 120px 90px 1fr 44px; gap: 12px; align-items: center; padding: 10px 20px; border-bottom: 1px solid var(--rule); font-size: 14px; }\n  .hol-list li span { color: var(--ink-3); }\n  .hol-list li.empty { display: block; color: var(--ink-3); }\n",html:"<div id=\"app\">\n  <div class=\"seg\" role=\"tablist\"><button type=\"button\" class=\"on\" data-tab=\"k\" role=\"tab\">C\u00e1c c\u00f4ng \u0111o\u1ea1n s\u1ea3n xu\u1ea5t</button><button type=\"button\" data-tab=\"p\" role=\"tab\">D\u00f2ng h\u00e0ng v\u00e0 quy tr\u00ecnh</button><button type=\"button\" data-tab=\"h\" role=\"tab\">Ng\u00e0y ngh\u1ec9</button></div>\n\n  <section id=\"tabK\">\n    <p class=\"lead-txt\">M\u1ed7i c\u00f4ng \u0111o\u1ea1n l\u00e0 m\u1ed9t ph\u00f2ng ho\u1eb7c m\u1ed9t t\u1ed5 trong x\u01b0\u1edfng. C\u00f4ng su\u1ea5t m\u1ed7i ng\u00e0y d\u00f9ng \u0111\u1ec3 g\u1ee3i \u00fd s\u1ed1 ng\u00e0y khi c\u00f4ng \u0111o\u1ea1n \u01b0\u1edbc t\u00ednh m\u1ed9t l\u1ec7nh m\u1edbi.</p>\n    <div class=\"card\">\n      <div class=\"krow hd\"><span>M\u00e0u</span><span>T\u00ean c\u00f4ng \u0111o\u1ea1n</span><span>Tr\u01b0\u1edfng c\u00f4ng \u0111o\u1ea1n</span><span>C\u00f4ng su\u1ea5t m\u1ed7i ng\u00e0y</span><span>Tr\u1ea1ng th\u00e1i</span><span></span></div>\n      <div id=\"klist\"></div>\n      <div class=\"row-act\"><button class=\"btn ghost\" id=\"addD\" type=\"button\">+ Th\u00eam c\u00f4ng \u0111o\u1ea1n</button></div>\n    </div>\n  </section>\n\n  <section id=\"tabP\" hidden>\n    <p class=\"lead-txt\">M\u1ed7i d\u00f2ng h\u00e0ng c\u00f3 \u0111\u01a1n v\u1ecb t\u00ednh v\u00e0 quy tr\u00ecnh ri\u00eang: \u0111i qua nh\u1eefng c\u00f4ng \u0111o\u1ea1n n\u00e0o, theo th\u1ee9 t\u1ef1 n\u00e0o. Khi t\u1ea1o l\u1ec7nh, ch\u1ecdn d\u00f2ng h\u00e0ng l\u00e0 l\u1ec7nh t\u1ef1 \u0111i \u0111\u00fang c\u00e1c c\u00f4ng \u0111o\u1ea1n \u0111\u00f3. \u0110\u1ed5i quy tr\u00ecnh ch\u1ec9 \u00e1p d\u1ee5ng cho l\u1ec7nh t\u1ea1o sau.</p>\n    <div class=\"card\">\n      <div id=\"plist\"></div>\n      <div class=\"row-act\"><button class=\"btn ghost\" id=\"addP\" type=\"button\">+ Th\u00eam d\u00f2ng h\u00e0ng</button></div>\n    </div>\n  </section>\n  <section id=\"tabH\" hidden>\n    <p class=\"lead-txt\">X\u01b0\u1edfng ngh\u1ec9 m\u1ecdi Ch\u1ee7 nh\u1eadt. Th\u00eam ng\u00e0y l\u1ec5, T\u1ebft, ng\u00e0y ngh\u1ec9 ri\u00eang \u1edf \u0111\u00e2y: k\u1ebf ho\u1ea1ch v\u00e0 ng\u00e0y d\u1ef1 ki\u1ebfn xong t\u1ef1 b\u1ecf qua nh\u1eefng ng\u00e0y n\u00e0y. L\u01b0u ngay khi th\u00eam ho\u1eb7c xo\u00e1.</p>\n    <div class=\"card\">\n      <div class=\"hol-add\"><label>Ng\u00e0y ngh\u1ec9<input type=\"date\" id=\"hDate\"></label><label class=\"grow\">Ghi ch\u00fa<input id=\"hNote\" placeholder=\"VD: T\u1ebft D\u01b0\u01a1ng l\u1ecbch\"></label><button class=\"btn thread\" id=\"addH\" type=\"button\">Th\u00eam ng\u00e0y ngh\u1ec9</button></div>\n      <ul class=\"hol-list\" id=\"hlist\"></ul>\n    </div>\n  </section>\n\n  <datalist id=\"units\"><option value=\"c\u00e1i\"><option value=\"b\u1ed9\"><option value=\"chi\u1ebfc\"><option value=\"\u0111\u00f4i\"><option value=\"kg\"><option value=\"m\u00e9t\"><option value=\"cu\u1ed9n\"><option value=\"th\u00f9ng\"></datalist>\n  <div class=\"savebar\"><span id=\"dirty\"></span><button class=\"btn ghost\" id=\"undo\" type=\"button\" hidden>B\u1ecf thay \u0111\u1ed5i</button><button class=\"btn thread\" id=\"save\" type=\"button\" disabled>L\u01b0u c\u00e0i \u0111\u1eb7t</button></div>\n</div>",run:function(){
   const u = APP.shell({ title: "Cài đặt", allow: APP.can.settings });
   if (u) {
     const COLORS = ["#2B59FF", "#0E9F6E", "#D97706", "#7C3AED", "#DB2777", "#0891B2", "#65A30D", "#475569"];
@@ -1653,7 +1867,7 @@ document.querySelector(".toggle").onclick = (e) => {
     document.querySelector(".seg").onclick = (e) => {
       const b = e.target.closest("button"); if (!b) return;
       document.querySelectorAll(".seg button").forEach((x) => x.classList.toggle("on", x === b));
-      tabK.hidden = b.dataset.tab !== "k"; tabP.hidden = b.dataset.tab !== "p";
+      tabK.hidden = b.dataset.tab !== "k"; tabP.hidden = b.dataset.tab !== "p"; tabH.hidden = b.dataset.tab !== "h";
       if (b.dataset.tab === "p") renderP();
     };
 
@@ -1750,6 +1964,32 @@ document.querySelector(".toggle").onclick = (e) => {
       renderK(); renderP();
     };
     renderK(); renderP();
+
+    // ---- ngày nghỉ: lưu ngay ----
+    const notes = (DB.HOLIDAY_NOTES = DB.HOLIDAY_NOTES || JSON.parse(localStorage.getItem("sx_hnote") || "{}"));
+    function renderH() {
+      const list = DB.HOLIDAYS.slice().sort();
+      hlist.innerHTML = list.length ? list.map((d) => { const [y, m, dd] = d.split("-"); const x = new Date(+y, m - 1, +dd);
+        return `<li><b>${APP.dateY(x)}</b><span>${["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"][x.getDay()]}</span><span class="nt">${APP.esc(notes[d] || "")}</span><button type="button" class="del" data-h="${d}" aria-label="Xoá ngày nghỉ ${APP.dateY(x)}">${APP.icon("x")}</button></li>`; }).join("")
+        : `<li class="empty">Chưa khai báo ngày nghỉ nào ngoài Chủ nhật.</li>`;
+    }
+    addH.onclick = () => {
+      const v = hDate.value; if (!v) return APP.toast("Chọn ngày nghỉ trước", "bad");
+      const [y, m, d] = v.split("-").map(Number), x = new Date(y, m - 1, d);
+      if (x.getDay() === 0) return APP.toast("Chủ nhật đã là ngày nghỉ sẵn", "bad");
+      if (DB.HOLIDAYS.includes(v)) return APP.toast("Ngày này đã có trong danh sách", "bad");
+      DB.HOLIDAYS.push(v); notes[v] = hNote.value.trim(); localStorage.setItem("sx_hnote", JSON.stringify(notes));
+      DB.log({ who: u.name, order: "—", dept: null, field: "Ngày nghỉ", from: "—", to: APP.dateY(x) + (notes[v] ? " · " + notes[v] : ""), reason: "Thêm ngày nghỉ" });
+      DB.ORDERS.forEach(DB.refresh); DB.save(); hDate.value = ""; hNote.value = ""; renderH();
+      APP.toast(`Đã thêm ngày nghỉ ${APP.dateY(x)} · kế hoạch tự bỏ qua ngày này`, "ok");
+    };
+    hlist.onclick = (e) => {
+      const b = e.target.closest("[data-h]"); if (!b) return;
+      const v = b.dataset.h; DB.HOLIDAYS.splice(DB.HOLIDAYS.indexOf(v), 1);
+      DB.log({ who: u.name, order: "—", dept: null, field: "Ngày nghỉ", from: v.split("-").reverse().join("/"), to: "—", reason: "Xoá ngày nghỉ" });
+      DB.ORDERS.forEach(DB.refresh); DB.save(); renderH(); APP.toast("Đã xoá ngày nghỉ", "ok");
+    };
+    renderH();
   }
 
 }},"tv":{t:"B\u1ea3ng \u0111i\u1ec1u h\u00e0nh \u00b7 S\u1ed5 Ti\u1ebfn \u0110\u1ed9",css:"\n  .live { display: inline-flex; align-items: center; gap: 6px; color: var(--green); font-weight: 500; margin-left: 8px; }\n  .live::before { content: \"\"; width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: blink 2s infinite; }\n  @keyframes blink { 50% { opacity: .3; } }\n  .tk { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }\n  .tk .card { padding: 14px 18px 16px; }\n  .tk small { color: var(--ink-2); font-size: 13px; font-weight: 500; }\n  .tk b { display: block; font-size: 30px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.15; margin: 6px 0 2px; }\n  .tk span { color: var(--ink-3); font-size: 12px; }\n  .tk .red b { color: var(--red); } .tk .amber b { color: var(--amber); } .tk .green b { color: var(--green); } .tk .teal b { color: var(--teal); }\n  .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; align-items: start; }\n  .load { border-top: 1px solid var(--rule); padding: 6px 0 10px; }\n  .ld { display: grid; grid-template-columns: 110px minmax(0, 1fr) 190px; gap: 14px; align-items: center; padding: 9px 22px; text-decoration: none; }\n  a.ld:hover { background: var(--card-2); }\n  .ld .nm { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n  .ld .bar { height: 8px; }\n  .ld .bar > b.red { background: var(--red); } .ld .bar > b.amber { background: var(--amber); }\n  .ld .tx { font-size: 13px; color: var(--ink-3); text-align: right; white-space: nowrap; }\n  .ld .tx em { font-style: normal; color: var(--red); }\n  .late-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }\n  .late-list li a { display: block; padding: 11px 22px; border-bottom: 1px solid var(--rule-2); text-decoration: none; }\n  .late-list li:last-child a { border-bottom: 0; }\n  .late-list li a:hover { background: var(--card-2); }\n  .late-list .l1 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; }\n  .late-list .l1 b { font-weight: 600; }\n  .late-list .l1 .cu { color: var(--ink-3); font-size: 13px; }\n  .late-list .l2 { font-size: 13px; color: var(--ink-3); margin-top: 2px; }\n  .st-pill { display: inline-block; padding: 1px 8px; border-radius: 6px; font-size: 12px; font-weight: 500; }\n  .tv-exit { display: none; }\n  body.tv .tv-exit { display: inline-flex; }\n  body.tv .tv-in { display: none; }\n  @media (max-width: 1180px) { .tk { grid-template-columns: repeat(3, minmax(0, 1fr)); } }\n  @media (max-width: 860px) {\n    .tk { grid-template-columns: 1fr 1fr; gap: 8px; }\n    .tk .card { padding: 12px 14px; }\n    .tk b { font-size: 24px; }\n    .two { grid-template-columns: 1fr; }\n    .ld { grid-template-columns: 84px minmax(0, 1fr); padding: 8px 16px; row-gap: 4px; }\n    .ld .tx { grid-column: 1 / -1; text-align: left; }\n    .late-list li a { padding: 10px 16px; }\n    .top-act .tv-in, .top-act .lk { display: none; }\n  }\n",html:"<div id=\"app\">\n  <section class=\"tk\" id=\"tk\"></section>\n  <section class=\"two\">\n    <div class=\"card\"><header><h2>T\u1ea3i theo c\u00f4ng \u0111o\u1ea1n</h2><small>L\u1ec7nh \u0111ang n\u1eb1m \u1edf c\u00f4ng \u0111o\u1ea1n \u00b7 s\u1ed1 c\u00f2n ph\u1ea3i l\u00e0m</small></header><div class=\"load\" id=\"load\"></div></div>\n    <div class=\"card\"><header><h2>L\u1ec7nh tr\u1ec5 / s\u1eafp tr\u1ec5</h2><small id=\"lateN\"></small></header><ul class=\"late-list\" id=\"late\"></ul></div>\n  </section>\n</div>",run:function(){
