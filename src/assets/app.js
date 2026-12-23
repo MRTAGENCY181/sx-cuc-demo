@@ -145,6 +145,46 @@
     });
   }
 
+
+  // Bản demo: một người phải đóng nhiều vai. Thanh này chỉ ra ai làm gì tiếp theo, bấm là đổi đúng vai, mở đúng trang.
+  function nextStep() {
+    const userOf = (f) => DB.USERS.find(f);
+    const focus = qs("id") || qs("edit");
+    const live = DB.ORDERS.filter((o) => o.status !== "done");
+    const ord = [...live].sort((a, b) => (b.id === focus) - (a.id === focus) || a.seq - b.seq);
+    for (const o of ord) {
+      if (o.preState === "new" || o.preState === "estimating") {
+        const i = o.plan.findIndex((p) => p.estimate == null); if (i < 0) continue;
+        const d = DB.dept(o.route[i]), left = o.plan.filter((p) => p.estimate == null).length;
+        return { step: "Bước 2 · Các công đoạn ước tính", who: userOf((x) => x.role === "dept" && x.dept === d.id), href: "plan.html?id=" + o.id,
+          text: `<b>${esc(d.code + " " + d.name)}</b> ghi số ngày cần làm cho lệnh <b>${esc(title(o))}</b>${left > 1 ? ` (còn ${left} công đoạn chưa ghi)` : ""}` };
+      }
+      if (o.preState === "confirming") return { step: "Bước 3 · Quản lý chốt kế hoạch", who: userOf((x) => x.role === "manager"), href: "plan.html?id=" + o.id,
+        text: `Đủ số ngày của các công đoạn. <b>Quản lý</b> xem lại rồi bấm Chốt kế hoạch cho lệnh <b>${esc(title(o))}</b>` };
+    }
+    for (const o of ord) {
+      if (o.preState) continue;
+      const d = o.route.find((id) => needsEntry(o, id));
+      if (d) { const dd = DB.dept(d); return { step: "Bước 4 · Nhập sản lượng cuối ngày", who: userOf((x) => x.role === "dept" && x.dept === d), href: "input.html",
+        text: `<b>${esc(dd.code + " " + dd.name)}</b> nhập số làm được hôm nay cho lệnh <b>${esc(title(o))}</b>` }; }
+    }
+    if (live.length) return { step: "Hết việc hôm nay", next: true, text: "Các công đoạn đã nhập xong hôm nay. Bấm <b>Sang ngày mai</b> để xưởng làm tiếp." };
+    return { step: "Bước 1 · Marketing tạo lệnh", who: userOf((x) => x.role === "marketing"), href: "order-new.html",
+      text: DB.ORDERS.length ? "Các lệnh đã xong. <b>Marketing</b> tạo lệnh mới để thử tiếp." : "<b>Marketing</b> tạo lệnh sản xuất đầu tiên." };
+  }
+  function nextBar(u) {
+    const s = nextStep(); if (!s) return "";
+    const roleName = (x) => x.role === "dept" ? DB.dept(x.dept).code + " " + DB.dept(x.dept).name : DB.ROLES[x.role];
+    const base = (h) => String(h).replace(/^#/, "").replace(/\.html.*$|\?.*$/, "");
+    const here = base(location.hash.slice(1)) || "index", hid = qs("id");
+    let act = "";
+    if (s.next) act = `<button type="button" class="btn thread nb-go" data-nb="day">Sang ngày mai →</button>`;
+    else if (s.who && s.who.username !== u.username) act = `<button type="button" class="btn thread nb-go" data-nb="as" data-u="${s.who.username}" data-h="${s.href}">Đổi sang vai ${esc(roleName(s.who))} và làm →</button>`;
+    else if (here !== base(s.href) || (/\?id=/.test(s.href) && s.href.split("?id=")[1] !== hid)) act = `<a class="btn thread nb-go" href="${s.href}">Làm bước này →</a>`;
+    else act = `<span class="nb-here">Anh/chị đang ở đúng chỗ, làm ngay bên dưới</span>`;
+    return `<div class="nextbar" role="status"><div class="nb-txt"><span class="nb-k">Bước tiếp theo · ${esc(s.step)}</span><span class="nb-t">${s.text}${s.who ? ` <small>(${esc(s.who.name)})</small>` : ""}</span></div>${act}</div>`;
+  }
+
   function shell(opts) {
     const u = user();
     if (!u) { location.href = "index.html"; return null; }
@@ -192,7 +232,7 @@
           <div class="crumbs"><small>Hôm nay ${dateY(DB.TODAY)}</small><h1>${opts.title}</h1></div>
           <div class="top-act">${opts.actions || ""}</div>
         </header>
-        <div class="page">${content}</div>
+        <div class="page">${opts.tv ? "" : nextBar(u)}${content}</div>
       </main>
       <nav class="tabbar">${items.slice(0, 5).map((n) => `<a href="${n.href}" class="${page === n.href ? "on" : ""}">${icon(n.ic)}<span>${n.tab}</span>${dot(n.href)}</a>`).join("")}</nav>`;
     document.getElementById("logout").onclick = logout;
@@ -210,6 +250,17 @@
       if (!confirm("Xoá hết các lệnh và số đã nhập, ngày demo về hôm nay?")) return;
       DB.reset(); location.href = home(u); location.reload();
     };
+    const bindBar = () => document.querySelectorAll("[data-nb]").forEach((b) => (b.onclick = () => {
+      if (b.dataset.nb === "day") return document.getElementById("nextDay").click();
+      localStorage.setItem(KEY, JSON.stringify({ username: b.dataset.u }));
+      location.href = b.dataset.h; location.reload();
+    }));
+    bindBar();
+    // lưu xong thì thanh "Bước tiếp theo" vẽ lại theo dữ liệu mới
+    if (!opts.tv && !DB._barHook) {
+      DB._barHook = true; const save0 = DB.save;
+      DB.save = function () { const r = save0.apply(this, arguments); setTimeout(() => { const el = document.querySelector(".nextbar"), cu = user(); if (el && cu) { el.outerHTML = nextBar(cu); bindBar(); } }, 0); return r; };
+    }
     const side = document.getElementById("side"), scrim = document.getElementById("scrim");
     document.getElementById("menu").onclick = () => { side.classList.add("open"); scrim.classList.add("on"); };
     scrim.onclick = () => { side.classList.remove("open"); scrim.classList.remove("on"); };
@@ -256,5 +307,5 @@
     clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2800);
   }
 
-  window.APP = { vnDate, spec, specTxt, fmt, qtyU, short, title, date, dateY, time, esc, qs, iso, user, login, logout, home, can, icon, shell, badge, holes, where, needsEntry, pctCls, toast, MARK, BRAND };
+  window.APP = { nextStep, vnDate, spec, specTxt, fmt, qtyU, short, title, date, dateY, time, esc, qs, iso, user, login, logout, home, can, icon, shell, badge, holes, where, needsEntry, pctCls, toast, MARK, BRAND };
 })();

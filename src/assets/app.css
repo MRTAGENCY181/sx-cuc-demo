@@ -209,7 +209,9 @@ a.dept-row:hover { background: var(--card-2); }
   .scrim { display: block; position: fixed; inset: 0; background: rgba(0, 0, 0, .55); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 25; }
   .scrim.on { opacity: 1; pointer-events: auto; }
   .only-m { display: grid; }
-  .top { padding: 12px 14px; }
+  .top { padding: 12px 14px; flex-wrap: wrap; row-gap: 8px; }
+  .top-act:has(.btn + .btn) { flex-basis: 100%; }
+  .top-act:has(.btn + .btn) .btn { flex: 1; justify-content: center; }
   .crumbs h1 { font-size: 21px; }
   .page { padding: 4px 14px 100px; }
   .tabbar { display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; background: rgba(26, 28, 32, .96); backdrop-filter: blur(12px); border-top: 1px solid var(--rule); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); }
@@ -269,3 +271,13 @@ body.tv .top { position: static; }
 .dvn-cal:hover { color: var(--ink); background: rgba(255,255,255,.06); }
 .dvn-cal:disabled { opacity: .4; cursor: default; }
 .dvn > .dvn-bad { border-color: var(--red); }
+
+/* thanh "Bước tiếp theo" của bản demo */
+.nextbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 4px 0 20px; padding: 14px 16px 14px 18px; border: 1px solid rgba(91,130,255,.45); border-left: 4px solid var(--thread); border-radius: 10px; background: rgba(91,130,255,.08); }
+.nextbar .nb-txt { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 320px; }
+.nextbar .nb-k { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--thread); }
+.nextbar .nb-t { font-size: 15px; line-height: 1.45; color: var(--ink); }
+.nextbar .nb-t small { color: var(--ink-3); font-size: 13px; }
+.nextbar .nb-go { white-space: nowrap; }
+.nextbar .nb-here { font-size: 13px; color: var(--ink-3); }
+@media (max-width: 720px) { .nextbar .nb-go { width: 100%; justify-content: center; white-space: normal; } }
