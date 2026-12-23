@@ -140,7 +140,7 @@
       const isToday = same(dd, TODAY);
       document.getElementById("sum").innerHTML = list.length
         ? `<div class="grow">${todo.length ? `<b>${todo.length}</b> lệnh ${isToday ? "hôm nay" : "ngày " + APP.date(dd)} chưa nhập` : `<b style="color:var(--green)">Đã nhập đủ</b> ${list.length} lệnh`} · ${dep.code} ${APP.esc(dep.name)}</div><span style="color:var(--ink-3);font-size:13px">Gõ số rồi bấm Lưu hoặc phím Enter</span>`
-        : `<div class="grow">Công đoạn ${dep.code} không có lệnh nào cần nhập ngày ${APP.date(dd)}.</div>`;
+        : `<div class="grow">Công đoạn ${dep.code} không có lệnh nào cần nhập ngày ${APP.date(dd)}.<br><span style="color:var(--ink-3);font-size:13px">Lệnh chỉ hiện ở đây sau khi quản lý chốt kế hoạch${(DB.dept(sel.value) && DB.ORDERS.some((o) => o.route.indexOf(+sel.value) > 0)) ? ", và công đoạn trước đã giao hàng sang" : ""}.</span></div>`;
       slips.innerHTML = (todo.length ? (done.length ? `<div class="group-h">Chưa nhập</div>` : "") + todo.map(card).join("") : "")
         + (done.length ? `<div class="group-h">${APP.icon("check")} Đã nhập, bấm vào ô để sửa</div>` + done.map(card).join("") : "");
       slips.querySelectorAll(".slip").forEach(update);

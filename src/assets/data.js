@@ -2,14 +2,22 @@
    Xưởng làm nhiều dòng hàng; mỗi dòng hàng đi qua một chuỗi khâu riêng (quy trình).
    Mọi thao tác (tạo đơn, ước tính, chốt, nhập sản lượng, cài đặt) ghi vào localStorage. */
 (function () {
-  // Ngày của bản demo: bắt đầu 22/12/2026, bấm "Sang ngày mai" để cho xưởng chạy thêm một ngày
-  const DAY_KEY = "sx_day";
+  // Ngày của bản demo = ngày thật hôm nay; bấm "Sang ngày mai" để cho xưởng chạy thêm một ngày.
+  // Ngày bắt đầu ghi lại lúc mở lần đầu, nên dữ liệu đã nhập không trôi khi qua ngày thật.
+  const DAY_KEY = "sx_day", BASE_KEY = "sx_base", SAMPLE_KEY = "sx_mau";
+  // ?mau=1 trên link: nạp lệnh mẫu (để FwdLab tự demo); mặc định khách bắt đầu trống
+  if (/[?&]mau=1\b/.test(location.search + location.hash)) localStorage.setItem(SAMPLE_KEY, "1");
+  const SAMPLE = localStorage.getItem(SAMPLE_KEY) === "1";
+  // lần đầu mở bản này: bỏ ngày lệch + dữ liệu của bản demo cũ còn sót trên máy
+  if (!localStorage.getItem(BASE_KEY)) ["sx_day", "sx_db_v6"].forEach((k) => localStorage.removeItem(k));
+  if (!localStorage.getItem(BASE_KEY)) { const n = new Date(); localStorage.setItem(BASE_KEY, `${n.getFullYear()}-${n.getMonth() + 1}-${n.getDate()}`); }
+  const [by, bm, bd] = localStorage.getItem(BASE_KEY).split("-").map(Number);
   const OFF = Math.max(0, parseInt(localStorage.getItem(DAY_KEY) || "0", 10) || 0);
-  const TODAY = new Date(2026, 11, 22 + OFF);
+  const TODAY = new Date(by, bm - 1, bd + OFF);
   const DAY = 86400000;
-  const KEY = "sx_db_v6";
-  // dữ liệu mẫu luôn dựng quanh ngày 22/12/2026, không trôi theo ngày demo
-  const BASE = new Date(2026, 11, 22);
+  const KEY = "sx_db_v7";
+  // lệnh mẫu dựng quanh ngày bắt đầu, không trôi theo ngày demo
+  const BASE = new Date(by, bm - 1, bd);
   const d = (off) => new Date(BASE.getTime() + off * DAY);
   const sum = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
   const same = (a, b) => a.toDateString() === b.toDateString();
@@ -128,13 +136,13 @@
   function seed() {
     const depts = SEED_DEPTS.map((x) => ({ ...x }));
     const products = SEED_PRODUCTS.map((x) => ({ ...x, route: x.route.slice() }));
-    const orders = SEED_ORDERS.map((row, i) => buildOrder(row, i, depts, products));
+    const orders = SAMPLE ? SEED_ORDERS.map((row, i) => buildOrder(row, i, depts, products)) : [];
     // cùng mã đơn thì chung một số chỉ thị
     const ct = {};
     orders.forEach((o) => { if (!ct[o.ma]) { const c = o.created; ct[o.ma] = `${c.getFullYear()}${pad(c.getMonth() + 1, 2)}${pad(c.getDate(), 2)}${pad(Object.keys(ct).length + 1, 2)}`; } o.chiThi = ct[o.ma]; });
     const A = (y, m, dd, h, mi, who, order, dept, field, from, to, reason) => ({ at: new Date(y, m, dd, h, mi), who, order, dept, field, from, to, reason });
     const o = (i) => orders[i].id;
-    const audit = [
+    const audit = !SAMPLE ? [] : [
       A(2026, 11, 22, 9, 14, "Vũ Đức Thành", o(2), 5, "Sản lượng 21/12", 96000, 104000, "Phòng nhập thiếu 1 ca tối"),
       A(2026, 11, 21, 17, 42, "Đỗ Minh Khang", o(0), 5, "Sản lượng 21/12", 0, 142000, "Nhập cuối ngày"),
       A(2026, 11, 21, 17, 30, "Lê Thị Mai", o(4), 2, "Sản lượng 21/12", 0, 61000, "Nhập cuối ngày"),
@@ -156,7 +164,7 @@
   const DATE_KEYS = ["created", "due", "start", "date", "at"];
   function revive(k, v) { return DATE_KEYS.includes(k) && typeof v === "string" ? new Date(v) : v; }
   function load() {
-    try { const s = localStorage.getItem(KEY); if (s) { const x = JSON.parse(s, revive); if (x && x.v === 6) return x; } } catch (e) {}
+    try { const s = localStorage.getItem(KEY); if (s) { const x = JSON.parse(s, revive); if (x && x.v === 7) return x; } } catch (e) {}
     return null;
   }
   const state = load() || seed();
@@ -207,9 +215,11 @@
 
   DB.save = function () {
     const strip = (o) => { const { done, finished, stage, curDept, status, daysLeft, pct, planEnd, overall, eta, doneAt, ...rest } = o; return rest; };
-    localStorage.setItem(KEY, JSON.stringify({ v: 6, depts: DB.DEPTS, products: DB.PRODUCTS, orders: DB.ORDERS.map(strip), audit: DB.AUDIT, users: DB.USERS }));
+    localStorage.setItem(KEY, JSON.stringify({ v: 7, depts: DB.DEPTS, products: DB.PRODUCTS, orders: DB.ORDERS.map(strip), audit: DB.AUDIT, users: DB.USERS }));
   };
-  DB.reset = function () { localStorage.removeItem(KEY); localStorage.removeItem(DAY_KEY); };
+  // xoá hết lệnh đã nhập, ngày demo về hôm nay thật
+  DB.reset = function () { [KEY, DAY_KEY, BASE_KEY].forEach((k) => localStorage.removeItem(k)); };
+  DB.SAMPLE = SAMPLE;
   DB.dayOffset = OFF;
   DB.nextDay = function () { DB.save(); localStorage.setItem(DAY_KEY, String(OFF + 1)); };
   DB.log = function (entry) { DB.AUDIT.unshift({ at: new Date(), ...entry }); };

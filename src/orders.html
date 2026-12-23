@@ -192,6 +192,10 @@
     function render() {
       const l = list();
       none.hidden = !!l.length;
+      // chưa có lệnh nào trong xưởng: mời tạo lệnh đầu tiên thay vì báo "không khớp bộ lọc"
+      if (!DB.ORDERS.length) none.innerHTML = APP.can.editOrder(u)
+        ? `Chưa có lệnh nào. Bấm <b>Tạo lệnh</b> để bắt đầu, hoặc làm theo <a href="guide.html" style="color:var(--thread)">Hướng dẫn thử</a>.<br><a class="btn thread" style="margin-top:14px" href="order-new.html">${APP.icon("plus")}<span>Tạo lệnh đầu tiên</span></a>`
+        : `Chưa có lệnh nào. Marketing tạo lệnh xong sẽ hiện ở đây. Xem <a href="guide.html" style="color:var(--thread)">Hướng dẫn thử</a>.`;
       const urg = (o) => (o.status === "done" ? 9e15 : o.due.getTime());
       if (!grp.checked) { rows.innerHTML = l.sort((a, b) => urg(a) - urg(b)).map(row).join(""); return; }
       const groups = {};

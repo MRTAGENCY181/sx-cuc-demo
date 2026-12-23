@@ -95,6 +95,7 @@
     function render() {
       const l = list();
       none.hidden = !!l.length;
+      if (!DB.ORDERS.length) none.textContent = "Chưa có lệnh nào. Marketing tạo lệnh xong, lệnh sẽ hiện ở đây theo từng khách: đặt bao nhiêu, làm ra bao nhiêu, đã xuất bao nhiêu.";
       const g = {};
       l.forEach((o) => (g[o.customer] = g[o.customer] || []).push(o));
       const tot = (a, f) => a.reduce((s, o) => s + f(o), 0);

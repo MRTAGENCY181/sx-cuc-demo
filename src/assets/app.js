@@ -133,7 +133,7 @@
           <div class="db-h">Bản demo</div>
           <label>Xem với vai<select id="asRole">${DB.USERS.map((x) => `<option value="${x.username}" ${x.username === u.username ? "selected" : ""}>${x.role === "dept" ? DB.dept(x.dept).code + " · " + esc(DB.dept(x.dept).name) : esc(DB.ROLES[x.role])}</option>`).join("")}</select></label>
           <div class="db-day"><span>Hôm nay trong demo: <b style="color:var(--ink)">${dateY(DB.TODAY)}</b></span><button type="button" id="nextDay" title="Cho xưởng chạy sang ngày hôm sau để nhập tiếp">Sang ngày mai →</button></div>
-          <button class="reset" id="reset" type="button">${icon("reset")}<span>Làm lại dữ liệu mẫu</span></button>
+          <button class="reset" id="reset" type="button">${icon("reset")}<span>Xoá hết, làm lại từ đầu</span></button>
         </div>
         <div class="me">
           <div class="avatar">${esc(u.name.split(" ").pop()[0].toUpperCase())}</div>
@@ -163,7 +163,7 @@
       DB.nextDay(); location.reload();
     };
     document.getElementById("reset").onclick = () => {
-      if (!confirm("Xoá mọi thứ đã nhập thử, đưa về dữ liệu mẫu và ngày 22/12/2026?")) return;
+      if (!confirm("Xoá hết các lệnh và số đã nhập, ngày demo về hôm nay?")) return;
       DB.reset(); location.href = home(u); location.reload();
     };
     const side = document.getElementById("side"), scrim = document.getElementById("scrim");

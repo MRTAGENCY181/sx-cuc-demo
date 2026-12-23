@@ -75,7 +75,7 @@
     function render() {
       const run = ORDERS.filter((o) => ["running", "risk", "late"].includes(o.status));
       const late = run.filter((o) => o.status === "late"), risk = run.filter((o) => o.status === "risk");
-      const okPct = run.length ? Math.round(run.filter((o) => o.status === "running").length / run.length * 100) : 100;
+      const okPct = run.length ? Math.round(run.filter((o) => o.status === "running").length / run.length * 100) : null;
       const month = sumLast((x) => x.date.getMonth() === TODAY.getMonth() && x.date.getFullYear() === TODAY.getFullYear());
       let tPlan = 0, tAct = 0;
       ORDERS.forEach((o) => (o.daily[o.route[o.route.length - 1]] || []).forEach((x) => { if (same(x.date, TODAY)) { tPlan += x.plan; tAct += x.actual; } }));
@@ -84,7 +84,7 @@
       const week = ORDERS.filter((o) => o.status !== "done" && o.due >= mon && o.due <= sun);
       tk.innerHTML = [
         ["", "Lệnh đang chạy", run.length, `${late.length} trễ · ${risk.length} sắp trễ`],
-        [okPct >= 80 ? "green" : okPct >= 50 ? "amber" : "red", "Kịp hạn (dự báo)", okPct + "%", "theo tốc độ từng công đoạn"],
+        [okPct == null ? "" : okPct >= 80 ? "green" : okPct >= 50 ? "amber" : "red", "Kịp hạn (dự báo)", okPct == null ? "—" : okPct + "%", okPct == null ? "chưa có lệnh đang chạy" : "theo tốc độ từng công đoạn"],
         ["teal", `Sản lượng tháng ${TODAY.getMonth() + 1}`, APP.fmt(month), "công đoạn cuối · đã xuất"],
         ["", "Xuất hôm nay", APP.fmt(tAct), tPlan ? `đạt ${Math.round(tAct / tPlan * 100)}% kế hoạch hôm nay` : "chưa có kế hoạch hôm nay"],
         [week.length ? "amber" : "", "Hạn giao tuần này", week.length, `${APP.date(mon)}–${APP.date(sun)} · ${APP.short(week.reduce((s, o) => s + o.qty - o.finished, 0))} còn phải xuất`],
