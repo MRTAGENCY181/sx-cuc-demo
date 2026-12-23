@@ -90,7 +90,7 @@
       const f = from.value ? new Date(from.value + "T00:00") : null, t = to.value ? new Date(to.value + "T23:59") : null;
       const s = q.value.trim().toLowerCase();
       return ORDERS.filter((o) => (!cu.value || o.customer === cu.value) && (!f || o.created >= f) && (!t || o.created <= t)
-        && (!s || [o.ma, o.quyCach, o.chiThi, o.item, o.id].join(" ").toLowerCase().includes(s)));
+        && (!s || [o.ma, o.quyCach, o.size, o.mau, o.chiThi, o.item, o.id].join(" ").toLowerCase().includes(s)));
     }
     function render() {
       const l = list();
@@ -109,7 +109,7 @@
             const diff = shipped(o) - o.qty;
             return `<tr class="row" data-id="${o.id}">
               <td class="c1">${APP.dateY(o.created)}</td>
-              <td class="c2"><a class="ma" href="order.html?id=${o.id}">${esc(APP.title(o))}</a>${o.quyCach ? `<span class="tag">${esc(o.quyCach)}</span>` : ""}<span class="sub"><span class="dm">Đặt ${APP.date(o.created)} · </span>Số chỉ thị ${esc(o.chiThi)} · ${o.id}</span></td>
+              <td class="c2"><a class="ma" href="order.html?id=${o.id}">${esc(APP.title(o))}</a>${APP.spec(o)}<span class="sub"><span class="dm">Đặt ${APP.date(o.created)} · </span>Số chỉ thị ${esc(o.chiThi)} · ${o.id}</span></td>
               <td class="n">${APP.fmt(o.qty)} <span class="sub" style="display:inline">${esc(o.unit)}</span></td>
               <td class="n">${APP.fmt(made(o))}</td>
               <td class="n">${APP.fmt(shipped(o))}</td>
@@ -129,8 +129,8 @@
       (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => APP.toast("Đã chép link kèm bộ lọc đang chọn", "ok"), () => prompt("Chép link:", url));
     };
     exp.onclick = () => {
-      const csv = [["Khách hàng", "Ngày đặt", "Mã hàng", "Quy cách", "Số chỉ thị", "Mã lệnh", "Đặt", "Đơn vị", "Làm ra thực tế", "Đã xuất", "Chênh (xuất - đặt)", "Hạn giao", "Tình trạng"].join(","),
-        ...list().map((o) => [o.customer, APP.dateY(o.created), APP.title(o), o.quyCach, o.chiThi, o.id, o.qty, o.unit, made(o), shipped(o), shipped(o) - o.qty, APP.dateY(o.due), STATUS[o.status].label].map((x) => `"${String(x ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");
+      const csv = [["Khách hàng", "Ngày đặt", "Mã hàng", "Line", "Màu", "Số chỉ thị", "Mã lệnh", "Đặt", "Đơn vị", "Làm ra thực tế", "Đã xuất", "Chênh (xuất - đặt)", "Hạn giao", "Tình trạng"].join(","),
+        ...list().map((o) => [o.customer, APP.dateY(o.created), APP.title(o), o.size || "", o.mau || o.quyCach || "", o.chiThi, o.id, o.qty, o.unit, made(o), shipped(o), shipped(o) - o.qty, APP.dateY(o.due), STATUS[o.status].label].map((x) => `"${String(x ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
       a.download = "lich-su-dat-hang.csv"; a.click();

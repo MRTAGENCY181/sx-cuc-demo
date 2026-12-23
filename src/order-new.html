@@ -19,7 +19,34 @@
   .steps li { display: grid; grid-template-columns: 40px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule-2); font-size: 14px; align-items: center; }
   .steps .code { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; color: #fff; font: 600 12px var(--mono); }
   .steps small { color: var(--ink-3); }
-  @media (max-width: 640px) { .form { grid-template-columns: 1fr; } }
+  /* các dòng Line · Màu · Số lượng: mỗi dòng tick thành một lệnh */
+  .rows-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .rows-h b { font-size: 14px; font-weight: 500; }
+  .rows-h small { color: var(--ink-3); font-size: 13px; }
+  .lrows { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .lrow { display: grid; grid-template-columns: 28px minmax(80px, 1fr) minmax(110px, 1.4fr) minmax(140px, 1.6fr) 40px 40px; gap: 8px; align-items: start; }
+  .lrow.off input:not([type=checkbox]) { opacity: .5; }
+  .lrow .ck { display: grid; place-items: center; height: 44px; }
+  .lrow .ck input { width: 20px; height: 20px; accent-color: var(--thread-bg); }
+  .lrow .f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .lrow .f input { width: 100%; }
+  .lrow .f.bad input { border-color: var(--red); }
+  .lrow .f .msg { color: var(--red); font-size: 12px; }
+  .lrow .ib { height: 44px; border: 1px solid var(--rule); background: var(--card); color: var(--ink-2); border-radius: 8px; cursor: pointer; font-size: 16px; }
+  .lrow .ib:hover { color: var(--ink); border-color: var(--ink-3); }
+  .lrow .ib[disabled] { opacity: .35; cursor: not-allowed; }
+  .lhead { display: grid; grid-template-columns: 28px minmax(80px, 1fr) minmax(110px, 1.4fr) minmax(140px, 1.6fr) 40px 40px; gap: 8px; font-size: 12px; color: var(--ink-3); margin-top: 10px; }
+  .lhead span:nth-child(5) { grid-column: 5 / 7; }
+  .addrow { margin-top: 10px; }
+  .lsum { margin-top: 10px; font-size: 14px; color: var(--ink-2); }
+  .lsum b { color: var(--ink); }
+  .rowsmsg { color: var(--red); font-size: 13px; }
+  @media (max-width: 640px) {
+    .form { grid-template-columns: 1fr; }
+    .lhead { display: none; }
+    .lrow { grid-template-columns: 28px 1fr 1fr 40px 40px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+    .lrow .f-q { grid-column: 2 / 4; grid-row: 2; }
+  }
 </style>
 </head>
 <body>
@@ -31,20 +58,27 @@
         <label class="wide">Khách hàng *<input name="customer" required placeholder="Tên công ty / xưởng" list="custs"><datalist id="custs"></datalist><span class="msg"></span></label>
         <label>Dòng hàng *<select name="line" required id="line"></select><span class="hint">Quyết định lệnh đi qua những công đoạn nào</span><span class="msg"></span></label>
         <label>Mã hàng *<input name="ma" required placeholder="VD: SMLPS-052V" autocomplete="off" style="text-transform:uppercase"><span class="msg"></span></label>
-        <label>Quy cách (màu, cỡ)<input name="quyCach" placeholder="VD: WT 16L"></label>
         <label>Số chỉ thị<input name="chiThi" id="chiThi" inputmode="numeric"><span class="hint">Tự đề xuất, sửa được</span></label>
-        <label>Tên hàng *<input name="item" required placeholder="VD: Cúc nhựa khắc logo 16L, trắng"><span class="msg"></span></label>
-        <label>Số lượng *<span class="inunit"><input name="qty" required inputmode="numeric" placeholder="VD: 1.000.000" autocomplete="off"><span id="unit">cái</span></span><span class="msg"></span></label>
+        <label>Tên hàng *<input name="item" required placeholder="VD: Cúc nhựa khắc logo"><span class="msg"></span></label>
         <label>Hạn giao khách *<input name="due" type="date" required><span class="hint" id="dueHint"></span><span class="msg"></span></label>
+        <div class="wide">
+          <div class="rows-h"><b>Line · Màu · Số lượng *</b><small>Mỗi dòng được tick thành một lệnh. Các ô ở trên dùng chung.</small></div>
+          <div class="lhead"><span></span><span>Line (cỡ)</span><span>Màu</span><span>Số lượng</span><span></span></div>
+          <div class="lrows" id="lrows"></div>
+          <datalist id="sizes"></datalist><datalist id="maus"></datalist>
+          <button class="btn ghost addrow" type="button" id="addRow">+ Thêm dòng</button>
+          <div class="lsum" id="lsum"></div>
+          <div class="rowsmsg" id="rowsMsg" role="alert"></div>
+        </div>
         <label class="wide">Ghi chú cho xưởng<textarea name="note" rows="3" placeholder="Yêu cầu khắc logo, đóng gói theo túi 1.000 cái…"></textarea></label>
         <div class="wide" style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
           <a class="btn ghost" href="orders.html">Huỷ</a>
-          <button class="btn thread" type="submit">Tạo lệnh, gửi các công đoạn ước tính</button>
+          <button class="btn thread" type="submit" id="go">Tạo lệnh, gửi các công đoạn ước tính</button>
         </div>
       </div>
     </form>
     <aside class="card">
-      <header><h2>Lệnh này sẽ đi qua</h2><small id="nsteps"></small></header>
+      <header><h2>Mỗi lệnh sẽ đi qua</h2><small id="nsteps"></small></header>
       <div class="body"><ol class="steps" id="steps"></ol>
         <p class="note" style="margin-top:14px">Sau khi tạo, mỗi công đoạn ghi số ngày cần làm. Quản lý chốt kế hoạch, rồi các công đoạn nhập sản lượng cuối ngày.</p></div>
     </aside>
@@ -55,26 +89,69 @@
 <script>
   const u = APP.shell({ title: "Tạo lệnh sản xuất", allow: APP.can.editOrder });
   if (u) {
-    const f = document.getElementById("f"), line = document.getElementById("line");
-    line.innerHTML = `<option value="">Chọn dòng hàng</option>` + DB.PRODUCTS.map((p) => `<option value="${p.id}">${APP.esc(p.name)} (${APP.esc(p.unit)})</option>`).join("");
-    document.getElementById("custs").innerHTML = [...new Set(DB.ORDERS.map((o) => o.customer))].map((c) => `<option value="${APP.esc(c)}">`).join("");
-    const localDate = (v) => { const [y, m, d] = v.split("-").map(Number); return new Date(y, m - 1, d); };
+    const f = document.getElementById("f"), line = document.getElementById("line"), esc = APP.esc;
+    line.innerHTML = `<option value="">Chọn dòng hàng</option>` + DB.PRODUCTS.map((p) => `<option value="${p.id}">${esc(p.name)} (${esc(p.unit)})</option>`).join("");
+    const uniq = (arr) => [...new Set(arr.filter(Boolean))];
+    document.getElementById("custs").innerHTML = uniq(DB.ORDERS.map((o) => o.customer)).map((c) => `<option value="${esc(c)}">`).join("");
+    // gợi ý Line, Màu: lấy từ các lệnh đã tạo, thêm vài giá trị hay dùng
+    document.getElementById("sizes").innerHTML = uniq([...DB.ORDERS.map((o) => o.size), "14L", "16L", "18L", "20L", "24L", "28L", "32L"]).map((c) => `<option value="${esc(c)}">`).join("");
+    document.getElementById("maus").innerHTML = uniq([...DB.ORDERS.map((o) => o.mau), "Trắng", "Đen", "Ngà", "Xanh navy", "Be", "Nâu", "Đỏ", "Trong"]).map((c) => `<option value="${esc(c)}">`).join("");
     const num = (s) => { const t = String(s).replace(/[.\s,]/g, ""); return /^\d+$/.test(t) ? +t : NaN; };
+    const localDate = (v) => { const [y, m, d] = v.split("-").map(Number); return new Date(y, m - 1, d); };
+    const unit = () => (line.value ? DB.product(line.value).unit : "cái");
+
+    // ---- các dòng Line · Màu · Số lượng ----
+    let rows = [{ on: true, size: "", mau: "", qty: "" }];
+    function rowHtml(r, i) {
+      return `<div class="lrow ${r.on ? "" : "off"}" data-i="${i}">
+        <label class="ck" title="Tick để tạo lệnh cho dòng này"><input type="checkbox" data-k="on" ${r.on ? "checked" : ""} aria-label="Tạo lệnh dòng ${i + 1}"></label>
+        <span class="f"><input data-k="size" list="sizes" value="${esc(r.size)}" placeholder="16L" autocomplete="off" aria-label="Line dòng ${i + 1}"><span class="msg"></span></span>
+        <span class="f"><input data-k="mau" list="maus" value="${esc(r.mau)}" placeholder="Trắng" autocomplete="off" aria-label="Màu dòng ${i + 1}"><span class="msg"></span></span>
+        <span class="f f-q"><span class="inunit"><input data-k="qty" inputmode="numeric" value="${esc(r.qty)}" placeholder="800.000" autocomplete="off" aria-label="Số lượng dòng ${i + 1}"><span>${esc(unit())}</span></span><span class="msg"></span></span>
+        <button type="button" class="ib" data-dup title="Nhân bản dòng này, chỉ cần đổi màu" aria-label="Nhân bản dòng ${i + 1}">⧉</button>
+        <button type="button" class="ib" data-del title="Xoá dòng" aria-label="Xoá dòng ${i + 1}" ${rows.length < 2 ? "disabled" : ""}>✕</button>
+      </div>`;
+    }
+    function drawRows(focus) {
+      lrows.innerHTML = rows.map(rowHtml).join("");
+      summary();
+      if (focus) { const el = lrows.querySelector(`.lrow[data-i="${focus[0]}"] [data-k="${focus[1]}"]`); if (el) { el.focus(); el.select && el.select(); } }
+    }
+    function summary() {
+      const on = rows.filter((r) => r.on), tot = on.reduce((a, r) => a + (num(r.qty) || 0), 0);
+      lsum.innerHTML = on.length ? `Đang chọn <b>${on.length}</b> dòng · tổng <b>${APP.fmt(tot)}</b> ${esc(unit())}` : `<span style="color:var(--amber)">Chưa tick dòng nào</span>`;
+      go.textContent = on.length > 1 ? `Tạo ${on.length} lệnh, gửi các công đoạn ước tính` : "Tạo lệnh, gửi các công đoạn ước tính";
+    }
+    lrows.addEventListener("input", (e) => {
+      const t = e.target, k = t.dataset.k; if (!k) return;
+      const i = +t.closest(".lrow").dataset.i;
+      rows[i][k] = k === "on" ? t.checked : t.value;
+      if (k === "on") t.closest(".lrow").classList.toggle("off", !t.checked);
+      t.closest(".f")?.classList.remove("bad");
+      summary();
+    });
+    lrows.addEventListener("focusout", (e) => { const t = e.target; if (t.dataset.k === "qty") { const v = num(t.value); if (!Number.isNaN(v)) { t.value = APP.fmt(v); rows[+t.closest(".lrow").dataset.i].qty = t.value; } } });
+    lrows.addEventListener("click", (e) => {
+      const r = e.target.closest(".lrow"); if (!r) return; const i = +r.dataset.i;
+      if (e.target.closest("[data-dup]")) { rows.splice(i + 1, 0, { ...rows[i], on: true }); drawRows([i + 1, "mau"]); }
+      if (e.target.closest("[data-del]") && rows.length > 1) { rows.splice(i, 1); drawRows(); }
+    });
+    addRow.onclick = () => { const last = rows[rows.length - 1]; rows.push({ on: true, size: last ? last.size : "", mau: "", qty: "" }); drawRows([rows.length - 1, last && last.size ? "mau" : "size"]); };
 
     function preview() {
       const p = DB.product(line.value);
-      document.getElementById("unit").textContent = line.value ? p.unit : "";
       document.getElementById("nsteps").textContent = line.value ? p.route.length + " công đoạn" : "";
-      steps.innerHTML = line.value ? p.route.map((id) => { const d = DB.dept(id); return `<li><span class="code" style="background:${d.color}">${d.code}</span><span><b>${APP.esc(d.name)}</b><br><small>Trưởng công đoạn: ${APP.esc(d.lead)}</small></span></li>`; }).join("")
+      steps.innerHTML = line.value ? p.route.map((id) => { const d = DB.dept(id); return `<li><span class="code" style="background:${d.color}">${d.code}</span><span><b>${esc(d.name)}</b><br><small>Trưởng công đoạn: ${esc(d.lead)}</small></span></li>`; }).join("")
         : `<li style="grid-template-columns:1fr;color:var(--ink-3)">Chọn dòng hàng để xem các công đoạn.</li>`;
+      lrows.querySelectorAll(".inunit span").forEach((s) => (s.textContent = unit()));
+      summary();
     }
-    line.onchange = preview; preview();
+    line.onchange = preview; drawRows(); preview();
     // số chỉ thị đề xuất: năm tháng ngày + số thứ tự trong ngày; trùng mã hàng thì dùng lại số cũ
     const today = APP.iso(DB.TODAY).replace(/-/g, "");
     const nextCt = () => today + String(DB.ORDERS.filter((o) => (o.chiThi || "").startsWith(today)).map((o) => o.chiThi).filter((v, i, a) => a.indexOf(v) === i).length + 1).padStart(2, "0");
     f.chiThi.value = nextCt();
     f.ma.addEventListener("change", () => { const same = DB.ORDERS.find((o) => (o.ma || "").toUpperCase() === f.ma.value.trim().toUpperCase()); if (same) { f.chiThi.value = same.chiThi; f.customer.value ||= same.customer; } });
-    f.qty.addEventListener("blur", () => { const v = num(f.qty.value); if (!Number.isNaN(v)) f.qty.value = APP.fmt(v); });
     f.due.addEventListener("change", () => {
       const n = f.due.value ? Math.round((localDate(f.due.value) - DB.TODAY) / DB.DAY) : 0;
       dueHint.textContent = n > 0 ? `Còn ${n} ngày kể từ hôm nay` : "";
@@ -82,26 +159,43 @@
 
     f.onsubmit = (e) => {
       e.preventDefault();
-      let ok = true;
+      let first = null;
+      const mark = (el, m) => { const box = el.closest("label, .f"); box.classList.toggle("bad", !!m); box.querySelector(".msg").textContent = m; if (m && !first) first = el; };
       f.querySelectorAll("[required]").forEach((el) => {
-        const lab = el.closest("label"), msg = lab.querySelector(".msg");
         let m = "";
         if (!el.value.trim()) m = "Chưa nhập ô này.";
-        else if (el.name === "qty" && (Number.isNaN(num(el.value)) || num(el.value) < 1)) m = "Số lượng phải là số nguyên lớn hơn 0.";
         else if (el.name === "due" && localDate(el.value) <= DB.TODAY) m = "Hạn giao phải sau hôm nay.";
-        lab.classList.toggle("bad", !!m); msg.textContent = m; if (m && ok) { el.focus(); ok = false; }
+        mark(el, m);
       });
-      if (!ok) return;
-      const p = DB.product(line.value), { id, seq } = DB.nextId();
-      const [y, m, d] = f.due.value.split("-").map(Number);
-      const o = { id, seq, customer: f.customer.value.trim(), line: p.id, ma: f.ma.value.trim().toUpperCase(), quyCach: f.quyCach.value.trim(), chiThi: f.chiThi.value.trim(), item: f.item.value.trim(), color: f.quyCach.value.trim() || "—", qty: num(f.qty.value), unit: p.unit,
-        route: p.route.slice(), created: new Date(DB.TODAY), due: new Date(y, m - 1, d), start: new Date(DB.TODAY),
-        plan: p.route.map((dep, i) => ({ dept: dep, estimate: null, days: null, lag: i * 2, perDay: 0 })), daily: {}, note: f.note.value.trim(), preState: "estimating", createdBy: u.name };
-      DB.ORDERS.push(o); DB.refresh(o);
-      DB.log({ who: u.name, order: id, dept: null, field: "Tạo lệnh", from: "—", to: APP.qtyU(o.qty, o.unit), reason: o.customer });
+      // các dòng được tick
+      const seen = {};
+      rowsMsg.textContent = "";
+      lrows.querySelectorAll(".lrow").forEach((el) => {
+        const r = rows[+el.dataset.i], [s, mu, q] = ["size", "mau", "qty"].map((k) => el.querySelector(`[data-k="${k}"]`));
+        if (!r.on) { [s, mu, q].forEach((x) => mark(x, "")); return; }
+        mark(s, r.size.trim() ? "" : "Nhập line.");
+        const key = (r.size.trim() + "|" + r.mau.trim()).toLowerCase();
+        mark(mu, !r.mau.trim() ? "Nhập màu." : seen[key] ? "Trùng line và màu với dòng trên." : "");
+        seen[key] = true;
+        mark(q, Number.isNaN(num(r.qty)) || num(r.qty) < 1 ? "Số lượng phải là số lớn hơn 0." : "");
+      });
+      const on = rows.filter((r) => r.on);
+      if (!on.length) { rowsMsg.textContent = "Tick ít nhất một dòng để tạo lệnh."; if (!first) first = lrows.querySelector("input"); }
+      if (first) { first.focus(); return; }
+
+      const p = DB.product(line.value), [y, m, d] = f.due.value.split("-").map(Number);
+      const ma = f.ma.value.trim().toUpperCase(), made = [];
+      on.forEach((r) => {
+        const { id, seq } = DB.nextId(), size = r.size.trim(), mau = r.mau.trim();
+        const o = { id, seq, customer: f.customer.value.trim(), line: p.id, ma, size, mau, quyCach: `${mau} ${size}`.trim(), chiThi: f.chiThi.value.trim(), item: f.item.value.trim(), color: mau, qty: num(r.qty), unit: p.unit,
+          route: p.route.slice(), created: new Date(DB.TODAY), due: new Date(y, m - 1, d), start: new Date(DB.TODAY),
+          plan: p.route.map((dep, i) => ({ dept: dep, estimate: null, days: null, lag: i * 2, perDay: 0 })), daily: {}, note: f.note.value.trim(), preState: "estimating", createdBy: u.name };
+        DB.ORDERS.push(o); DB.refresh(o); made.push(o);
+        DB.log({ who: u.name, order: id, dept: null, field: "Tạo lệnh", from: "—", to: `${size} · ${mau} · ${APP.qtyU(o.qty, o.unit)}`, reason: o.customer });
+      });
       DB.save();
-      APP.toast(`Đã tạo lệnh ${o.ma} · đã gửi ${p.route.length} công đoạn ước tính`, "ok");
-      setTimeout(() => (location.href = "order.html?id=" + id), 900);
+      APP.toast(made.length > 1 ? `Đã tạo ${made.length} lệnh ${ma} · đã gửi các công đoạn ước tính` : `Đã tạo lệnh ${ma} · đã gửi ${p.route.length} công đoạn ước tính`, "ok");
+      setTimeout(() => (location.href = made.length > 1 ? "orders.html?q=" + encodeURIComponent(ma) : "order.html?id=" + made[0].id), 900);
     };
   }
 </script>

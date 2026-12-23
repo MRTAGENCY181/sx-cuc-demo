@@ -58,9 +58,9 @@
     }
     const btn = (usr, page, label, main) => usr ? `<button type="button" class="${main ? "main" : ""}" data-u="${usr.username}" data-go="${page}">${label}</button>` : "";
     const S = [
-      ["Marketing tạo lệnh", "Nhập khách, dòng hàng (quyết định lệnh đi qua công đoạn nào), mã hàng, quy cách, số lượng, hạn giao. Bấm <b>Tạo lệnh</b> là lệnh gửi sang các công đoạn ước tính.",
+      ["Marketing tạo lệnh", "Nhập khách, dòng hàng (quyết định lệnh đi qua công đoạn nào), mã hàng, tên hàng, hạn giao một lần. Bên dưới mỗi dòng là một <b>Line · Màu · Số lượng</b>: bấm <b>⧉</b> để nhân bản dòng rồi đổi màu, tick dòng nào thì tạo lệnh dòng đó. Bấm <b>Tạo lệnh</b> là các lệnh gửi sang các công đoạn ước tính.",
         btn(user("marketing"), "order-new.html", "Vào vai <b>Marketing</b> · Tạo lệnh", true)],
-      ["Từng công đoạn ước tính số ngày", "Mỗi trưởng công đoạn mở lệnh đang chờ, ghi số ngày cần để làm hết, bấm <b>Lưu ước tính</b>. Đủ các công đoạn thì lệnh tự chuyển cho quản lý.",
+      ["Từng công đoạn ước tính số ngày", "Mỗi trưởng công đoạn mở lệnh đang chờ, ghi số ngày cần để làm hết, bấm <b>Lưu ước tính</b>. Các lệnh cùng mã hàng được ước tính một lần cho cả nhóm. Đủ các công đoạn thì lệnh tự chuyển cho quản lý.",
         depts.map((d) => btn(user("dept", d.id), planUrl, `${d.code} · ${esc(d.name)}`)).join("")],
       ["Quản lý chốt kế hoạch", "Xem số ngày các công đoạn ghi, bấm <b>Xếp lịch gợi ý</b> để công đoạn sau gối đầu công đoạn trước, xem thanh lịch không vượt vạch đỏ hạn giao rồi bấm <b>Chốt kế hoạch</b>.",
         btn(user("manager"), planUrl, "Vào vai <b>Quản lý sản xuất</b> · Lập kế hoạch", true)],

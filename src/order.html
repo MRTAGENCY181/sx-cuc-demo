@@ -47,7 +47,7 @@
     let html = `
     <section class="card head-card">
       <div>
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${APP.badge(o.status)} <span style="color:var(--ink-3);font-size:13px">${o.quyCach ? APP.esc(o.quyCach) + " · " : ""}Số chỉ thị ${APP.esc(o.chiThi || "—")}</span></div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${APP.badge(o.status)} <span style="color:var(--ink-3);font-size:13px">${APP.specTxt(o) ? APP.esc(APP.specTxt(o)) + " · " : ""}Số chỉ thị ${APP.esc(o.chiThi || "—")}</span></div>
         <h2 style="margin-top:8px">${APP.esc(o.customer)}</h2>
         <div class="meta">
           <span>Hàng<b>${APP.esc(o.item)}</b></span><span>Dòng hàng<b>${APP.esc(DB.product(o.line).name)}</b></span>

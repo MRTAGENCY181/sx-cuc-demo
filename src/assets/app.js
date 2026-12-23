@@ -14,6 +14,11 @@
   const time = (x) => x.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const qs = (k) => new URLSearchParams(location.hash.split("?")[1] || "").get(k);
+  // Line (cỡ) và Màu của lệnh thành hai nhãn riêng; lệnh cũ chỉ có "quy cách" thì hiện nguyên
+  const spec = (o) => o.size || o.mau
+    ? [o.size && `<span class="tag" title="Line">${esc(o.size)}</span>`, o.mau && `<span class="tag tag-m" title="Màu">${esc(o.mau)}</span>`].filter(Boolean).join("")
+    : o.quyCach ? `<span class="tag">${esc(o.quyCach)}</span>` : "";
+  const specTxt = (o) => [o.size, o.mau].filter(Boolean).join(" · ") || o.quyCach || "";
   const iso = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
 
   function user() {
@@ -211,5 +216,5 @@
     clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2800);
   }
 
-  window.APP = { fmt, qtyU, short, title, date, dateY, time, esc, qs, iso, user, login, logout, home, can, icon, shell, badge, holes, where, needsEntry, pctCls, toast, MARK, BRAND };
+  window.APP = { spec, specTxt, fmt, qtyU, short, title, date, dateY, time, esc, qs, iso, user, login, logout, home, can, icon, shell, badge, holes, where, needsEntry, pctCls, toast, MARK, BRAND };
 })();

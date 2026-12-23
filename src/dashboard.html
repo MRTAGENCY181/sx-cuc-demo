@@ -89,7 +89,7 @@
     riskCount.textContent = risk.length + " lệnh";
     document.getElementById("risk").innerHTML = risk.length ? risk.slice(0, 6).map((o) => `
       <li>
-        <a href="order.html?id=${o.id}" style="text-decoration:none"><span class="id">${APP.esc(APP.title(o))}${o.quyCach ? " · " + APP.esc(o.quyCach) : ""}</span> ${APP.badge(o.status)}<span class="sub" style="display:block;color:var(--ink-3);font-size:13px;margin-top:2px">${APP.esc(o.customer)} · ${APP.where(o)}</span></a>
+        <a href="order.html?id=${o.id}" style="text-decoration:none"><span class="id">${APP.esc(APP.title(o))}${APP.specTxt(o) ? " · " + APP.esc(APP.specTxt(o)) : ""}</span> ${APP.badge(o.status)}<span class="sub" style="display:block;color:var(--ink-3);font-size:13px;margin-top:2px">${APP.esc(o.customer)} · ${APP.where(o)}</span></a>
         <span class="days ${o.daysLeft < 0 ? "neg" : ""}">${o.daysLeft < 0 ? "Trễ " + -o.daysLeft : "Còn " + o.daysLeft} ngày<br><small style="color:var(--ink-3);font-weight:400">hạn ${APP.date(o.due)}</small></span></li>`).join("") : `<li class="empty">Không có lệnh nào trễ.</li>`;
 
     const yest = new Date(TODAY - DAY);

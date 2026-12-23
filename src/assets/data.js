@@ -86,18 +86,22 @@
     ["Tân Bình Jeans", "P4", "TBSNP-007", "SV 17mm", "Khuy bấm jean 17mm, bạc", 300000, -45, -28, null, 1.4],
   ];
 
+  const MAU_CODE = { WT: "Trắng", BK: "Đen", IV: "Ngà", NV: "Xanh navy", AB: "Đồng cổ", SV: "Bạc", CL: "Trong" };
   const pad = (n, w) => String(n).padStart(w, "0");
   const makeId = (created, seq) => `DH-${pad(created.getFullYear() % 100, 2)}${pad(created.getMonth() + 1, 2)}-${pad(seq, 3)}`;
 
   function buildOrder(row, idx, depts, products) {
     const [customer, line, ma, quyCach, item, qty, startOff, dueOff, preState, slow = 1] = row;
-    const color = quyCach;
+    // quy cách mẫu dạng "WT 16L" = mã màu + line (cỡ)
+    const [mc, size = ""] = quyCach.split(/\s+/);
+    const mau = MAU_CODE[mc] || mc;
+    const color = mau;
     const r = rng(idx * 977 + 13);
     const prod = products.find((p) => p.id === line);
     const route = prod.route.slice();
     const created = d(startOff - 3);
     const totalSpan = Math.max(dueOff - startOff, 8);
-    const order = { id: makeId(created, idx + 1), seq: idx + 1, customer, line, ma, quyCach, chiThi: `${created.getFullYear()}${pad(created.getMonth() + 1, 2)}${pad(created.getDate(), 2)}${pad((idx % 9) + 1, 2)}`, item, color, qty, unit: prod.unit, route,
+    const order = { id: makeId(created, idx + 1), seq: idx + 1, customer, line, ma, size, mau, quyCach: `${mau} ${size}`.trim(), chiThi: `${created.getFullYear()}${pad(created.getMonth() + 1, 2)}${pad(created.getDate(), 2)}${pad((idx % 9) + 1, 2)}`, item, color, qty, unit: prod.unit, route,
       created, due: d(dueOff), start: d(startOff), plan: [], daily: {}, note: "", preState, lockedBy: null };
 
     route.forEach((dep, i) => {

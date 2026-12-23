@@ -21,6 +21,9 @@
   .route { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); }
   .route i { color: var(--ink-3); font-style: normal; }
   td .unitday { color: var(--ink-3); font-size: 12px; margin-left: 4px; }
+  .grp { display: flex; gap: 10px; align-items: flex-start; margin: 4px 20px 0; padding: 12px 14px; border: 1px solid var(--thread-bg); border-radius: 10px; background: var(--thread-soft); font-size: 14px; color: var(--ink); cursor: pointer; }
+  .grp input { width: 20px; height: 20px; margin-top: 1px; flex: none; accent-color: var(--thread-bg); }
+  .grp small { display: block; color: var(--ink-3); font-size: 13px; margin-top: 2px; }
 </style>
 </head>
 <body>
@@ -50,6 +53,10 @@
       const rows = cur.plan.map((p, i) => ({ dept: p.dept, estimate: p.estimate ?? null, days: p.days ?? null, lag: p.lag ?? i * 2 }));
       const daysLeft = Math.round((cur.due - TODAY) / DAY);
       const daysOf = (r) => r.days || r.estimate;
+      // các lệnh khác cùng mã hàng, cùng quy trình, cũng đang chờ kế hoạch: ước tính / chốt một lần cho cả nhóm
+      const sibs = editable ? ORDERS.filter((o) => o !== cur && o.preState && o.ma && o.ma === cur.ma && o.route.join() === cur.route.join()) : [];
+      let applyAll = sibs.length > 0;
+      const canEstDept = (deptId) => u.role === "admin" || (u.role === "dept" && u.dept === deptId);
 
       function render() {
         let end = 0;
@@ -57,7 +64,7 @@
         const span = Math.max(30, daysLeft + 4, end + 2);
         const body = rows.map((r, i) => {
           const d = DB.dept(r.dept);
-          const canEst = editable && (u.role === "admin" || (u.role === "dept" && u.dept === d.id));
+          const canEst = editable && canEstDept(d.id);
           const days = daysOf(r);
           const per = days ? Math.ceil(cur.qty / days / 100) * 100 : null;
           return `<tr>
@@ -73,7 +80,7 @@
         const over = end > daysLeft;
         const route = cur.route.map((id) => DB.dept(id).code + " " + APP.esc(DB.dept(id).name)).join(` <i>→</i> `);
         sheet.innerHTML = `
-          <header><h2>${APP.esc(APP.title(cur))}${cur.quyCach ? " · " + APP.esc(cur.quyCach) : ""}</h2><small>${APP.esc(cur.customer)} · ${APP.qtyU(cur.qty, cur.unit)} · còn ${daysLeft} ngày đến hạn</small></header>
+          <header><h2>${APP.esc(APP.title(cur))}${APP.specTxt(cur) ? " · " + APP.esc(APP.specTxt(cur)) : ""}</h2><small>${APP.esc(cur.customer)} · ${APP.qtyU(cur.qty, cur.unit)} · còn ${daysLeft} ngày đến hạn</small></header>
           <div class="body" style="padding-bottom:4px">
             <div class="route"><b>Quy trình ${APP.esc(DB.product(cur.line).name)}:</b> ${route}</div>
             <p class="note" style="margin:12px 0 0">${editable
@@ -81,6 +88,7 @@
               : `Kế hoạch lệnh này đã chốt${cur.lockedBy ? " bởi " + APP.esc(cur.lockedBy) : ""}. Muốn đổi, quản lý sửa ở đây sẽ được ghi vào lịch sử.`}</p>
           </div>
           <div class="tbl-wrap"><table class="stack"><thead><tr><th>Công đoạn</th><th class="n">Công đoạn ước tính (ngày)</th><th class="n">Quản lý chốt (ngày)</th><th class="n">Bắt đầu sau (ngày)</th><th class="n">Mỗi ngày cần làm</th><th>Lịch · vạch đỏ là hạn giao</th></tr></thead><tbody>${body}</tbody></table></div>
+          ${sibs.length ? `<label class="grp"><input type="checkbox" id="grpAll" ${applyAll ? "checked" : ""}><span>Dùng cùng số ngày cho <b>${sibs.length} lệnh khác</b> cùng mã ${APP.esc(cur.ma)}: ${sibs.map((o) => APP.esc(APP.specTxt(o) || o.id)).join(", ")}<small>Lệnh nào khác thì bỏ tick, mở lệnh đó sửa riêng.</small></span></label>` : ""}
           <div class="lock">
             <div>${missing ? `<span class="badge t-brass">Còn ${missing} công đoạn chưa ước tính</span>` : over ? `<span class="badge t-red">Dự kiến xong ngày thứ ${end}, trễ ${end - daysLeft} ngày so với hạn</span>` : `<span class="badge t-green">Kịp hạn · xong ngày thứ ${end}, dư ${daysLeft - end} ngày</span>`}</div>
             ${editable ? `<div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -91,6 +99,8 @@
           </div>`;
         if (!editable) return;
         document.getElementById("save").onclick = saveEst;
+        const ga = document.getElementById("grpAll");
+        if (ga) ga.onchange = () => { applyAll = ga.checked; };
         const au = document.getElementById("auto");
         if (au) au.onclick = () => {
           rows.forEach((r, i) => { r.lag = i === 0 ? 0 : rows[i - 1].lag + Math.max(1, Math.round((daysOf(rows[i - 1]) || 4) / 4)); });
@@ -110,8 +120,20 @@
         });
         const allEst = cur.plan.every((p) => p.estimate != null);
         if (cur.preState === "new" || cur.preState === "estimating") cur.preState = allEst ? "confirming" : "estimating";
-        DB.refresh(cur); DB.save();
-        APP.toast(changed ? (allEst ? "Đã lưu · đủ ước tính, chuyển quản lý chốt" : "Đã lưu ước tính") : "Không có gì thay đổi", "ok");
+        DB.refresh(cur);
+        let nSib = 0;
+        if (applyAll) sibs.forEach((o) => {
+          let ch = 0;
+          rows.forEach((r, i) => {
+            const p = o.plan[i];
+            if (canEstDept(r.dept) && r.estimate != null && p.estimate !== r.estimate) { DB.log({ who: u.name, order: o.id, dept: r.dept, field: "Ước tính số ngày", from: p.estimate ?? "—", to: r.estimate, reason: "Áp cùng mã hàng " + cur.ma }); p.estimate = r.estimate; ch++; }
+            if (isMgr) { p.days = r.days; p.lag = r.lag; }
+          });
+          if (o.preState === "new" || o.preState === "estimating") o.preState = o.plan.every((p) => p.estimate != null) ? "confirming" : "estimating";
+          DB.refresh(o); if (ch) nSib++;
+        });
+        DB.save();
+        APP.toast(changed || nSib ? (nSib ? `Đã lưu cho ${nSib + 1} lệnh cùng mã ${cur.ma}` : allEst ? "Đã lưu · đủ ước tính, chuyển quản lý chốt" : "Đã lưu ước tính") : "Không có gì thay đổi", "ok");
         setTimeout(() => location.reload(), 900);
       }
 
@@ -124,9 +146,20 @@
         cur.start = new Date(TODAY); cur.preState = null; cur.lockedBy = u.name;
         DB.refresh(cur);
         DB.log({ who: u.name, order: cur.id, dept: null, field: "Kế hoạch", from: "Chờ chốt", to: "Đã chốt, bắt đầu " + APP.date(TODAY), reason: "Chốt kế hoạch" });
+        const group = applyAll ? sibs : [];
+        group.forEach((o) => {
+          o.plan.forEach((p, i) => {
+            const r = rows[i];
+            p.estimate = p.estimate ?? r.estimate; p.days = daysOf(r); p.lag = r.lag;
+            p.perDay = Math.max(100, Math.ceil(o.qty / p.days / 100) * 100);
+          });
+          o.start = new Date(TODAY); o.preState = null; o.lockedBy = u.name;
+          DB.refresh(o);
+          DB.log({ who: u.name, order: o.id, dept: null, field: "Kế hoạch", from: "Chờ chốt", to: "Đã chốt, bắt đầu " + APP.date(TODAY), reason: "Chốt cùng mã hàng " + cur.ma });
+        });
         DB.save();
-        APP.toast(`Đã chốt ${cur.id} · công đoạn đầu bắt đầu nhập sản lượng từ hôm nay`, "ok");
-        setTimeout(() => (location.href = "order.html?id=" + cur.id), 1000);
+        APP.toast(group.length ? `Đã chốt ${group.length + 1} lệnh ${cur.ma} · công đoạn đầu bắt đầu nhập từ hôm nay` : `Đã chốt ${cur.id} · công đoạn đầu bắt đầu nhập sản lượng từ hôm nay`, "ok");
+        setTimeout(() => (location.href = group.length ? "orders.html?q=" + encodeURIComponent(cur.ma) : "order.html?id=" + cur.id), 1000);
       }
 
       sheet.addEventListener("change", (e) => {
