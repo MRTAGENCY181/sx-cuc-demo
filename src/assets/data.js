@@ -4,7 +4,7 @@
 (function () {
   const TODAY = new Date(2026, 11, 22); // 22/12/2026 — ngày cố định của bản demo
   const DAY = 86400000;
-  const KEY = "sx_db_v5";
+  const KEY = "sx_db_v6";
   const d = (off) => new Date(TODAY.getTime() + off * DAY);
   const sum = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
   const same = (a, b) => a.toDateString() === b.toDateString();
@@ -66,6 +66,11 @@
     ["Minh Anh Uniform", "P2", "MAEPS-003V", "WT 20L", "Cúc khắc tên trường 20L", 650000, 0, 28, "estimating"],
     ["Gen Z Studio", "P1", "GZEPS-001V", "CL 18L", "Cúc nhựa trong 18L", 800000, 0, 24, "confirming"],
     ["Gen Z Studio", "P4", "GZSNP-002", "BK 15mm", "Khuy bấm 15mm, đen mờ", 150000, 0, 31, "new"],
+    // lệnh cũ đã xong — để xem lịch sử đặt hàng theo khách
+    ["Sao Mai Garment", "P2", "SMLPS-040V", "WT 16L", "Cúc khắc logo 16L, trắng", 500000, -72, -50, null, 1.4],
+    ["Phương Nam", "P1", "PNEPS-011V", "BK 18L", "Cúc nhựa 4 lỗ 18L, đen", 200000, -60, -45, null, 1.4],
+    ["Hạ Long Fashion", "P3", "HLMTL-005", "AB 18L", "Cúc kim loại 18L, đồng cổ", 150000, -50, -35, null, 1.4],
+    ["Tân Bình Jeans", "P4", "TBSNP-007", "SV 17mm", "Khuy bấm jean 17mm, bạc", 300000, -45, -28, null, 1.4],
   ];
 
   const pad = (n, w) => String(n).padStart(w, "0");
@@ -146,7 +151,7 @@
   const DATE_KEYS = ["created", "due", "start", "date", "at"];
   function revive(k, v) { return DATE_KEYS.includes(k) && typeof v === "string" ? new Date(v) : v; }
   function load() {
-    try { const s = localStorage.getItem(KEY); if (s) { const x = JSON.parse(s, revive); if (x && x.v === 5) return x; } } catch (e) {}
+    try { const s = localStorage.getItem(KEY); if (s) { const x = JSON.parse(s, revive); if (x && x.v === 6) return x; } } catch (e) {}
     return null;
   }
   const state = load() || seed();
@@ -197,7 +202,7 @@
 
   DB.save = function () {
     const strip = (o) => { const { done, finished, stage, curDept, status, daysLeft, pct, planEnd, overall, eta, doneAt, ...rest } = o; return rest; };
-    localStorage.setItem(KEY, JSON.stringify({ v: 5, depts: DB.DEPTS, products: DB.PRODUCTS, orders: DB.ORDERS.map(strip), audit: DB.AUDIT, users: DB.USERS }));
+    localStorage.setItem(KEY, JSON.stringify({ v: 6, depts: DB.DEPTS, products: DB.PRODUCTS, orders: DB.ORDERS.map(strip), audit: DB.AUDIT, users: DB.USERS }));
   };
   DB.reset = function () { localStorage.removeItem(KEY); };
   DB.log = function (entry) { DB.AUDIT.unshift({ at: new Date(), ...entry }); };

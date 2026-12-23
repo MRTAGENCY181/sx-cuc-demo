@@ -236,3 +236,9 @@ a.dept-row:hover { background: var(--card-2); }
   .card > header, .card .body, .filters { padding-left: 16px; padding-right: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ===== chế độ TV: bỏ menu, chữ to, dùng để chiếu cho sếp ===== */
+body.tv #app { grid-template-columns: 1fr; }
+body.tv .side, body.tv .tabbar, body.tv .scrim, body.tv .only-m { display: none !important; }
+body.tv .page { max-width: none; zoom: 1.2; padding-bottom: 32px; }
+body.tv .top { position: static; }

@@ -63,13 +63,19 @@
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     check: '<path d="M5 12l5 5L20 7"/>',
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    tv: '<path d="M3 5h18v12H3zM8 21h8M12 17v4"/>',
+    hist: '<path d="M4 4h16v16H4zM4 9h16M9 9v11M13 13h4M13 16h4"/>',
+    link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>',
+    full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   };
   const icon = (n, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
 
   // tab: nhãn ngắn trên thanh dưới điện thoại
   const NAV = [
     { href: "orders.html", label: "Toàn cảnh đơn hàng", tab: "Toàn cảnh", ic: "orders", show: () => true, g: "sx" },
+    { href: "tv.html", label: "Bảng điều hành", tab: "Điều hành", ic: "tv", show: (u) => u.role !== "dept", g: "sx" },
     { href: "dashboard.html", label: "Hôm nay của xưởng", tab: "Hôm nay", ic: "dash", show: (u) => u.role !== "dept", g: "sx" },
+    { href: "history.html", label: "Lịch sử đặt hàng", tab: "Lịch sử ĐH", ic: "hist", show: (u) => u.role !== "dept", g: "sx" },
     { href: "input.html", label: "Nhập sản lượng", tab: "Nhập", ic: "input", show: (u) => can.input(u), first: (u) => u.role === "dept", g: "sx" },
     { href: "plan.html", label: "Lập kế hoạch", tab: "Kế hoạch", ic: "plan", show: (u) => can.estimate(u), g: "sx" },
     { href: "departments.html", label: "Theo công đoạn", tab: "Công đoạn", ic: "dept", show: () => true, g: "sx" },
@@ -111,6 +117,7 @@
       const its = items.filter((n) => n.g === g);
       return its.length ? `<div class="nav-g">${t}</div>${its.map(link).join("")}` : "";
     }).join("");
+    document.body.classList.toggle("tv", !!opts.tv);
     const root = document.getElementById("app");
     const content = root.innerHTML;
     root.innerHTML = `
