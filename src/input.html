@@ -109,14 +109,16 @@
         const recv = i === 0 ? o.qty : o.done[i - 1];
         const row = (o.daily[dep] || []).find((x) => same(x.date, dd));
         const doneBefore = o.done[i] - (row ? row.actual : 0);
-        return { o, i, recv, row, doneBefore, max: Math.min(recv, o.qty) - doneBefore, plan: o.plan[i].perDay };
+        // công đoạn sau đã nhận bao nhiêu thì số của mình không được tụt dưới mức đó
+        const min = Math.max(0, (o.done[i + 1] || 0) - doneBefore);
+        return { o, i, recv, row, doneBefore, min, max: Math.min(recv, o.qty) - doneBefore, plan: o.plan[i].perDay };
       }).sort((a, b) => (!!a.row - !!b.row) || (a.o.due - b.o.due));
     }
 
     function card(x) {
-      const { o, recv, row, doneBefore, max, plan } = x;
+      const { o, recv, row, doneBefore, min, max, plan } = x;
       const late = o.daysLeft < 0;
-      return `<article class="slip ${row ? "saved" : ""}" data-id="${o.id}" data-max="${max}" data-plan="${plan}" data-old="${row ? row.actual : ""}">
+      return `<article class="slip ${row ? "saved" : ""}" data-id="${o.id}" data-max="${max}" data-min="${min}" data-plan="${plan}" data-old="${row ? row.actual : ""}">
         <div class="hd"><div><b>${APP.esc(APP.title(o))}${o.quyCach ? " · " + APP.esc(o.quyCach) : ""}</b><span class="item">${APP.esc(o.item)}</span><small>${APP.esc(o.customer)} · hạn ${APP.date(o.due)}${late ? " (đã trễ)" : ""}</small></div>${row ? `<span class="stamp">✓ Đã nhập</span>` : APP.badge(o.status)}</div>
         <div class="facts"><div><small>Công đoạn trước đã giao</small><b>${APP.fmt(recv)}</b></div><div><small>Mình đã làm trước đó</small><b>${APP.fmt(doneBefore)}</b></div><div><small>Kế hoạch mỗi ngày</small><b>${APP.fmt(plan)}</b></div></div>
         <div class="entry">
@@ -147,11 +149,12 @@
 
     const num = (s) => { const t = String(s).replace(/[.\s,]/g, ""); return t === "" ? null : /^-?\d+$/.test(t) ? +t : NaN; };
     function check(c) {
-      const v = num(c.querySelector("input.big").value), max = +c.dataset.max;
+      const v = num(c.querySelector("input.big").value), max = +c.dataset.max, min = +c.dataset.min || 0;
       if (v === null) return { v, err: "" };
       if (Number.isNaN(v)) return { v, err: "Chỉ nhập số nguyên, không có chữ hay dấu phẩy." };
       if (v < 0) return { v, err: "Không nhập số âm. Muốn bớt số đã nhập thì sửa lại con số đúng." };
       if (v > max) return { v, err: `Vượt số công đoạn trước đã giao. Tối đa ${APP.fmt(max)}.` };
+      if (v < min) return { v, err: `Công đoạn sau đã nhận hàng rồi, số ngày này không được thấp hơn ${APP.fmt(min)}.` };
       return { v, err: "" };
     }
     function update(c) {

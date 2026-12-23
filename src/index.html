@@ -35,6 +35,10 @@
   .err { color: var(--red); font-size: 14px; min-height: 20px; margin: -4px 0 8px; }
   .btn.full { width: 100%; min-height: 48px; font-size: 15px; }
   .demo { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--rule); }
+  .demo .tour { width: 100%; text-align: left; border: 1px solid var(--thread); background: var(--thread-soft); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; cursor: pointer; color: var(--ink); font: 14px var(--sans); }
+  .demo .tour b { display: block; color: var(--thread); font-weight: 600; }
+  .demo .tour small { color: var(--ink-2); font-size: 13px; }
+  .demo .tour:hover { background: rgba(125, 156, 255, .22); }
   .demo h3 { font-size: 13px; font-weight: 500; color: var(--ink-3); margin-bottom: 10px; }
   .demo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .demo button { text-align: left; border: 1px solid var(--rule); background: var(--card); border-radius: 10px; padding: 10px 12px; cursor: pointer; font: 13px var(--sans); color: var(--ink); min-height: 48px; transition: border-color .12s; }
@@ -78,6 +82,7 @@
 
       <div class="demo">
         <h3>Xem thử theo vai · bấm một lần là vào</h3>
+        <button type="button" class="tour" id="tour"><b>Thử trọn một lệnh, từ tạo lệnh đến xuất hàng →</b><small>Có hướng dẫn từng bước, đổi vai ngay trong app</small></button>
         <div class="demo-grid" id="demo"></div>
       </div>
     </form>
@@ -88,13 +93,8 @@
 <script>
   document.getElementById("mk").innerHTML = APP.MARK;
   if (APP.user()) location.href = APP.home(APP.user());
-  const demo = [
-    ["admin", "admin123", "Quản trị viên · toàn quyền", "admin"],
-    ["quanly", "123456", "Quản lý sản xuất"],
-    ["marketing", "123456", "Marketing"],
-    ["phong1", "123456", "Phòng K1 · Tạo phôi"],
-    ["phong2", "123456", "Phòng K2 · xem được K1, K3"],
-  ];
+  // mọi tài khoản mẫu, kể cả từng công đoạn — lấy theo cài đặt hiện tại
+  const demo = DB.USERS.map((x) => [x.username, x.password, x.role === "dept" ? `${DB.dept(x.dept).code} · ${DB.dept(x.dept).name}` : x.role === "admin" ? "Quản trị viên · toàn quyền" : DB.ROLES[x.role], x.role === "admin" ? "admin" : ""]);
   document.getElementById("demo").innerHTML = demo.map(([u, p, l, c]) =>
     `<button type="button" class="${c || ""}" data-u="${u}" data-p="${p}"><b>${l}</b><small>${u} / ${p}</small></button>`).join("");
   document.getElementById("demo").onclick = (e) => {
@@ -102,6 +102,7 @@
     u.value = b.dataset.u; p.value = b.dataset.p;
     document.getElementById("f").requestSubmit();
   };
+  document.getElementById("tour").onclick = () => { APP.login("admin", "admin123"); location.href = "guide.html"; };
   document.getElementById("f").onsubmit = (e) => {
     e.preventDefault();
     if (!u.value || !p.value) { err.textContent = "Nhập đủ tên đăng nhập và mật khẩu."; return; }

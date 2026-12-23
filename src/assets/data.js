@@ -2,10 +2,15 @@
    Xưởng làm nhiều dòng hàng; mỗi dòng hàng đi qua một chuỗi khâu riêng (quy trình).
    Mọi thao tác (tạo đơn, ước tính, chốt, nhập sản lượng, cài đặt) ghi vào localStorage. */
 (function () {
-  const TODAY = new Date(2026, 11, 22); // 22/12/2026 — ngày cố định của bản demo
+  // Ngày của bản demo: bắt đầu 22/12/2026, bấm "Sang ngày mai" để cho xưởng chạy thêm một ngày
+  const DAY_KEY = "sx_day";
+  const OFF = Math.max(0, parseInt(localStorage.getItem(DAY_KEY) || "0", 10) || 0);
+  const TODAY = new Date(2026, 11, 22 + OFF);
   const DAY = 86400000;
   const KEY = "sx_db_v6";
-  const d = (off) => new Date(TODAY.getTime() + off * DAY);
+  // dữ liệu mẫu luôn dựng quanh ngày 22/12/2026, không trôi theo ngày demo
+  const BASE = new Date(2026, 11, 22);
+  const d = (off) => new Date(BASE.getTime() + off * DAY);
   const sum = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
   const same = (a, b) => a.toDateString() === b.toDateString();
 
@@ -48,7 +53,7 @@
     done: { label: "Xong", tone: "green" },
   };
 
-  const ROLES = { admin: "Quản trị viên", manager: "Quản lý sản xuất", marketing: "Marketing", dept: "Phòng sản xuất" };
+  const ROLES = { admin: "Quản trị viên", manager: "Quản lý sản xuất", marketing: "Marketing", dept: "Trưởng công đoạn" };
 
   const SEED_ORDERS = [
     // khách, dòng hàng, mã đơn, quy cách, tên hàng, số lượng, bắt đầu (ngày so với hôm nay), hạn, trạng thái chờ, tốc độ
@@ -204,7 +209,9 @@
     const strip = (o) => { const { done, finished, stage, curDept, status, daysLeft, pct, planEnd, overall, eta, doneAt, ...rest } = o; return rest; };
     localStorage.setItem(KEY, JSON.stringify({ v: 6, depts: DB.DEPTS, products: DB.PRODUCTS, orders: DB.ORDERS.map(strip), audit: DB.AUDIT, users: DB.USERS }));
   };
-  DB.reset = function () { localStorage.removeItem(KEY); };
+  DB.reset = function () { localStorage.removeItem(KEY); localStorage.removeItem(DAY_KEY); };
+  DB.dayOffset = OFF;
+  DB.nextDay = function () { DB.save(); localStorage.setItem(DAY_KEY, String(OFF + 1)); };
   DB.log = function (entry) { DB.AUDIT.unshift({ at: new Date(), ...entry }); };
   DB.nextId = function () {
     const seq = Math.max(0, ...DB.ORDERS.map((o) => o.seq || 0)) + 1;

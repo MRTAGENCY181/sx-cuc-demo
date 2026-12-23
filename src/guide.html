@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hướng dẫn thử · Sổ Tiến Độ</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .intro { color: var(--ink-2); font-size: 15px; max-width: 72ch; margin: -4px 0 16px; line-height: 1.6; }
+  .steps { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+  .steps > li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 16px; padding: 18px 22px; border-top: 1px solid var(--rule-2); }
+  .steps > li:first-child { border-top: 0; }
+  .steps > li::before { counter-increment: s; content: counter(s); width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--thread-bg); color: #fff; font-weight: 600; font-size: 14px; }
+  .steps h3 { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+  .steps p { margin: 0 0 10px; color: var(--ink-2); font-size: 14px; line-height: 1.55; }
+  .steps .go { display: flex; flex-wrap: wrap; gap: 8px; }
+  .steps .go button { border: 1px solid var(--rule); background: transparent; color: var(--ink); border-radius: 999px; padding: 0 14px; min-height: 38px; font: 500 13px var(--sans); cursor: pointer; }
+  .steps .go button:hover { border-color: var(--thread); color: var(--thread); }
+  .steps .go button.main { background: var(--thread-bg); border-color: var(--thread-bg); color: #fff; }
+  .steps .go button b { font-weight: 600; }
+  .tip { margin-top: 16px; padding: 14px 18px; border-radius: 10px; background: var(--amber-soft); color: var(--ink); font-size: 14px; line-height: 1.55; }
+  .tip b { color: var(--amber); }
+  .now { font-size: 13px; color: var(--ink-3); }
+  @media (max-width: 860px) { .steps > li { grid-template-columns: 32px minmax(0, 1fr); gap: 12px; padding: 16px; } }
+  .trial { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; justify-content: space-between; padding: 14px 20px; margin-bottom: 16px; border-color: var(--thread-bg); }
+  .trial small { display: block; color: var(--ink-3); font-size: 12px; margin-bottom: 2px; }
+  .trial a { color: var(--thread); }
+  .trial .nx { color: var(--ink-2); font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <p class="intro">Đi trọn một lệnh từ lúc Marketing tạo đến lúc xuất hàng xong. Mỗi bước có nút vào thẳng đúng vai và đúng màn, không cần đăng xuất. Ô <b>Bản demo</b> trong menu (điện thoại: bấm ☰) cũng đổi được vai bất cứ lúc nào.</p>
+  <section class="card trial" id="cur" hidden></section>
+  <section class="card"><ol class="steps" id="steps"></ol></section>
+  <div class="tip"><b>Muốn xong một lệnh ngay trong hôm nay?</b> Ở bước 4, công đoạn nào cũng bấm nút <b>Làm hết phần còn</b> rồi <b>Lưu</b>, lần lượt từ công đoạn đầu đến Xuất hàng. Muốn xem cảnh làm nhiều ngày, mỗi tối nhập số xong thì bấm <b>Sang ngày mai</b>.</div>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  const u = APP.shell({ title: "Hướng dẫn thử: một lệnh từ đầu đến cuối" });
+  if (u) {
+    const esc = APP.esc;
+    const user = (role, dept) => DB.USERS.find((x) => x.role === role && (dept == null || x.dept === dept));
+    const depts = DB.DEPTS.filter((d) => d.active !== false && DB.USERS.some((x) => x.dept === d.id));
+    // nút: đổi sang tài khoản rồi mở màn
+    // lệnh đang thử = lệnh tạo gần nhất trong bản demo
+    const trial = DB.ORDERS.filter((o) => o.createdBy).sort((a, b) => b.seq - a.seq)[0];
+    const planUrl = trial && trial.preState ? "plan.html?id=" + trial.id : "plan.html";
+    if (trial) {
+      const miss = trial.plan.filter((p) => p.estimate == null).map((p) => DB.dept(p.dept).code);
+      const next = trial.preState === "estimating" ? `Bước 2: còn ${miss.join(", ")} chưa ước tính`
+        : trial.preState === "confirming" ? "Bước 3: chờ quản lý chốt kế hoạch"
+        : trial.status === "done" ? "Đã xuất đủ, xem bước 6"
+        : `Bước 4: ${APP.where(trial)}`;
+      cur.innerHTML = `<div><small>Lệnh đang thử</small><a href="order.html?id=${trial.id}"><b>${esc(APP.title(trial))}</b></a> · ${esc(trial.customer)} · ${APP.qtyU(trial.qty, trial.unit)} ${APP.badge(trial.status)}</div><div class="nx">${next}</div>`;
+      cur.hidden = false;
+    }
+    const btn = (usr, page, label, main) => usr ? `<button type="button" class="${main ? "main" : ""}" data-u="${usr.username}" data-go="${page}">${label}</button>` : "";
+    const S = [
+      ["Marketing tạo lệnh", "Nhập khách, dòng hàng (quyết định lệnh đi qua công đoạn nào), mã hàng, quy cách, số lượng, hạn giao. Bấm <b>Tạo lệnh</b> là lệnh gửi sang các công đoạn ước tính.",
+        btn(user("marketing"), "order-new.html", "Vào vai <b>Marketing</b> · Tạo lệnh", true)],
+      ["Từng công đoạn ước tính số ngày", "Mỗi trưởng công đoạn mở lệnh đang chờ, ghi số ngày cần để làm hết, bấm <b>Lưu ước tính</b>. Đủ các công đoạn thì lệnh tự chuyển cho quản lý.",
+        depts.map((d) => btn(user("dept", d.id), planUrl, `${d.code} · ${esc(d.name)}`)).join("")],
+      ["Quản lý chốt kế hoạch", "Xem số ngày các công đoạn ghi, bấm <b>Xếp lịch gợi ý</b> để công đoạn sau gối đầu công đoạn trước, xem thanh lịch không vượt vạch đỏ hạn giao rồi bấm <b>Chốt kế hoạch</b>.",
+        btn(user("manager"), planUrl, "Vào vai <b>Quản lý sản xuất</b> · Lập kế hoạch", true)],
+      ["Cuối ngày các công đoạn nhập số làm được", "Mỗi lệnh một ô: gõ số rồi <b>Lưu</b>, hoặc bấm nhanh <b>Bằng kế hoạch</b> / <b>Làm hết phần còn</b>. Công đoạn sau chỉ nhập được tối đa bằng số công đoạn trước đã giao.",
+        depts.map((d) => btn(user("dept", d.id), "input.html", `${d.code} · ${esc(d.name)}`)).join("")],
+      ["Sang ngày hôm sau, nhập tiếp", `Bấm để xưởng chạy sang ngày mới, rồi quay lại bước 4. Lệnh không kịp sẽ tự hiện <b>Nguy cơ trễ</b> hoặc <b>Đã trễ hạn</b>. <span class="now">Hôm nay trong demo: ${APP.dateY(DB.TODAY)}</span>`,
+        `<button type="button" class="main" id="nd">Sang ngày mai →</button>`],
+      ["Sếp và Marketing theo dõi", "Toàn cảnh đơn hàng: lệnh đang ở công đoạn nào, đã xong bao nhiêu, kịp hạn không. Bảng điều hành có <b>Chế độ TV</b> để chiếu. Lịch sử đặt hàng: mỗi khách đặt bao nhiêu, đã xuất bao nhiêu.",
+        btn(user("marketing"), "orders.html", "Toàn cảnh đơn hàng", true) + btn(user("manager"), "tv.html?tv=1", "Bảng điều hành · Chế độ TV") + btn(user("marketing"), "history.html", "Lịch sử đặt hàng")],
+    ];
+    steps.innerHTML = S.map(([t, p, go]) => `<li><div><h3>${t}</h3><p>${p}</p><div class="go">${go}</div></div></li>`).join("");
+    steps.onclick = (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      if (b.id === "nd") { DB.nextDay(); APP.toast("Đã sang ngày mới, các công đoạn nhập tiếp", "ok"); setTimeout(() => location.reload(), 700); return; }
+      localStorage.setItem("sx_user", JSON.stringify({ username: b.dataset.u }));
+      location.href = b.dataset.go;
+    };
+  }
+</script>
+</body>
+</html>

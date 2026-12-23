@@ -51,7 +51,7 @@ h1, h2, h3 { font-family: var(--sans); font-weight: 500; letter-spacing: -0.015e
 .brand .mark { width: 32px; height: 32px; flex: none; }
 .brand b { font-size: 16px; font-weight: 600; display: block; line-height: 1.2; letter-spacing: -0.01em; }
 .brand small { color: var(--ink-3); font-size: 13px; }
-.nav { display: flex; flex-direction: column; gap: 2px; flex: 1; overflow-y: auto; }
+.nav { display: flex; flex-direction: column; gap: 2px; flex: 1; min-height: 0; overflow-y: auto; }
 .nav a { display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 8px; text-decoration: none; color: var(--ink-2); font-weight: 500; font-size: 15px; min-height: 42px; transition: background .12s, color .12s; position: relative; }
 .nav a .ic { color: var(--ink-3); }
 .nav a:hover { background: var(--card-2); color: var(--ink); }
@@ -242,3 +242,13 @@ body.tv #app { grid-template-columns: 1fr; }
 body.tv .side, body.tv .tabbar, body.tv .scrim, body.tv .only-m { display: none !important; }
 body.tv .page { max-width: none; zoom: 1.2; padding-bottom: 32px; }
 body.tv .top { position: static; }
+
+/* ô demo dưới menu: đổi vai, đổi ngày, làm lại dữ liệu */
+.demo-box { border: 1px solid var(--rule); border-radius: 10px; padding: 10px 10px 2px; margin: 8px 0 10px; display: flex; flex-direction: column; gap: 8px; flex: none; }
+.demo-box .db-h { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--amber); }
+.demo-box label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink-3); }
+.demo-box select { min-height: 36px; font-size: 14px; padding: 4px 8px; }
+.demo-box .db-day { display: flex; flex-direction: column; align-items: stretch; gap: 4px; font-size: 12px; color: var(--ink-3); }
+.demo-box .db-day button { background: var(--thread-soft); color: var(--thread); border: 0; border-radius: 8px; padding: 0 10px; min-height: 36px; font: 500 13px var(--sans); cursor: pointer; white-space: nowrap; }
+.demo-box .db-day button:hover { background: rgba(125, 156, 255, .24); }
+.demo-box .reset { margin: 0; padding: 0 4px; min-height: 36px; }

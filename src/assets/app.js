@@ -63,6 +63,7 @@
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     check: '<path d="M5 12l5 5L20 7"/>',
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 015 .5c0 1.5-2.5 2-2.5 3.5M12 17h.01"/>',
     tv: '<path d="M3 5h18v12H3zM8 21h8M12 17v4"/>',
     hist: '<path d="M4 4h16v16H4zM4 9h16M9 9v11M13 13h4M13 16h4"/>',
     link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>',
@@ -79,6 +80,7 @@
     { href: "input.html", label: "Nhập sản lượng", tab: "Nhập", ic: "input", show: (u) => can.input(u), first: (u) => u.role === "dept", g: "sx" },
     { href: "plan.html", label: "Lập kế hoạch", tab: "Kế hoạch", ic: "plan", show: (u) => can.estimate(u), g: "sx" },
     { href: "departments.html", label: "Theo công đoạn", tab: "Công đoạn", ic: "dept", show: () => true, g: "sx" },
+    { href: "guide.html", label: "Hướng dẫn thử", tab: "Hướng dẫn", ic: "help", show: () => true, g: "ht" },
     { href: "settings.html", label: "Cài đặt", tab: "Cài đặt", ic: "cog", show: (u) => can.settings(u), g: "ht" },
     { href: "users.html", label: "Tài khoản", tab: "Tài khoản", ic: "users", show: (u) => can.users(u), g: "ht" },
     { href: "audit.html", label: "Lịch sử sửa", tab: "Lịch sử", ic: "audit", show: (u) => can.audit(u), g: "ht" },
@@ -102,6 +104,9 @@
   function shell(opts) {
     const u = user();
     if (!u) { location.href = "index.html"; return null; }
+    const switched = sessionStorage.getItem("sx_sw"); sessionStorage.removeItem("sx_sw");
+    const navHere = NAV.find((n) => n.href.replace(/^#|\.html$/g, "") === (location.hash.slice(1).split("?")[0] || "index"));
+    if (switched && ((opts.allow && !opts.allow(u)) || (navHere && !navHere.show(u)))) { location.href = home(u); return null; }
     if (opts.allow && !opts.allow(u)) {
       document.body.innerHTML = `<div class="denied">${MARK}<h1>Không có quyền truy cập</h1><p>Vai trò <b>${DB.ROLES[u.role]}</b> không mở được trang này.</p><a class="btn" href="${home(u)}">Về trang chính</a></div>`;
       return null;
@@ -124,7 +129,12 @@
       <aside class="side" id="side">
         <a class="brand" href="${home(u)}">${MARK}<span><b>${BRAND}</b><small>Tiến độ sản xuất</small></span></a>
         <nav class="nav">${navHtml}</nav>
-        <button class="reset" id="reset" type="button">${icon("reset")}<span>Làm lại dữ liệu mẫu</span></button>
+        <div class="demo-box">
+          <div class="db-h">Bản demo</div>
+          <label>Xem với vai<select id="asRole">${DB.USERS.map((x) => `<option value="${x.username}" ${x.username === u.username ? "selected" : ""}>${x.role === "dept" ? DB.dept(x.dept).code + " · " + esc(DB.dept(x.dept).name) : esc(DB.ROLES[x.role])}</option>`).join("")}</select></label>
+          <div class="db-day"><span>Hôm nay trong demo: <b style="color:var(--ink)">${dateY(DB.TODAY)}</b></span><button type="button" id="nextDay" title="Cho xưởng chạy sang ngày hôm sau để nhập tiếp">Sang ngày mai →</button></div>
+          <button class="reset" id="reset" type="button">${icon("reset")}<span>Làm lại dữ liệu mẫu</span></button>
+        </div>
         <div class="me">
           <div class="avatar">${esc(u.name.split(" ").pop()[0].toUpperCase())}</div>
           <div><b>${esc(u.name)}</b><small>${DB.ROLES[u.role]}${esc(deptLabel)}</small></div>
@@ -142,8 +152,18 @@
       </main>
       <nav class="tabbar">${items.slice(0, 5).map((n) => `<a href="${n.href}" class="${page === n.href ? "on" : ""}">${icon(n.ic)}<span>${n.tab}</span>${dot(n.href)}</a>`).join("")}</nav>`;
     document.getElementById("logout").onclick = logout;
+    document.getElementById("asRole").onchange = (e) => {
+      localStorage.setItem(KEY, JSON.stringify({ username: e.target.value }));
+      // trang đang xem vai mới không được mở thì shell tự đưa về trang chính của vai đó
+      sessionStorage.setItem("sx_sw", "1");
+      location.reload();
+    };
+    document.getElementById("nextDay").onclick = () => {
+      if (!confirm(`Chuyển sang ngày ${dateY(new Date(DB.TODAY.getTime() + DB.DAY))}? Các công đoạn sẽ nhập sản lượng cho ngày mới.`)) return;
+      DB.nextDay(); location.reload();
+    };
     document.getElementById("reset").onclick = () => {
-      if (!confirm("Xoá mọi thứ đã nhập thử và đưa về dữ liệu mẫu ban đầu?")) return;
+      if (!confirm("Xoá mọi thứ đã nhập thử, đưa về dữ liệu mẫu và ngày 22/12/2026?")) return;
       DB.reset(); location.href = home(u); location.reload();
     };
     const side = document.getElementById("side"), scrim = document.getElementById("scrim");

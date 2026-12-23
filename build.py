@@ -17,6 +17,7 @@ out = f"""<!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sổ Tiến Độ</title>
 <style>{css}</style>

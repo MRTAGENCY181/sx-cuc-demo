@@ -188,6 +188,7 @@
       if (bad) return APP.toast(bad, "bad");
       depts.forEach((d) => { d.name = d.name.trim(); d.lead = d.lead.trim() || "—"; });
       prods.forEach((p) => { p.name = p.name.trim(); p.unit = p.unit.trim(); p.route = p.route.filter((id) => dep(id)); });
+      depts.forEach((d) => { const acc = DB.USERS.find((x) => x.dept === d.id); if (acc && d.lead !== "—") acc.name = d.lead; });
       depts.forEach((d) => { if (!DB.USERS.some((x) => x.dept === d.id)) DB.USERS.push({ username: "phong" + d.id, password: "123456", name: d.lead, role: "dept", dept: d.id, canView: [] }); });
       DB.DEPTS.splice(0, DB.DEPTS.length, ...depts);
       DB.PRODUCTS.splice(0, DB.PRODUCTS.length, ...prods);

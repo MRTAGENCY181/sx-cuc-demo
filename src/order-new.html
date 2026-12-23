@@ -58,6 +58,7 @@
     const f = document.getElementById("f"), line = document.getElementById("line");
     line.innerHTML = `<option value="">Chọn dòng hàng</option>` + DB.PRODUCTS.map((p) => `<option value="${p.id}">${APP.esc(p.name)} (${APP.esc(p.unit)})</option>`).join("");
     document.getElementById("custs").innerHTML = [...new Set(DB.ORDERS.map((o) => o.customer))].map((c) => `<option value="${APP.esc(c)}">`).join("");
+    const localDate = (v) => { const [y, m, d] = v.split("-").map(Number); return new Date(y, m - 1, d); };
     const num = (s) => { const t = String(s).replace(/[.\s,]/g, ""); return /^\d+$/.test(t) ? +t : NaN; };
 
     function preview() {
@@ -75,7 +76,7 @@
     f.ma.addEventListener("change", () => { const same = DB.ORDERS.find((o) => (o.ma || "").toUpperCase() === f.ma.value.trim().toUpperCase()); if (same) { f.chiThi.value = same.chiThi; f.customer.value ||= same.customer; } });
     f.qty.addEventListener("blur", () => { const v = num(f.qty.value); if (!Number.isNaN(v)) f.qty.value = APP.fmt(v); });
     f.due.addEventListener("change", () => {
-      const n = Math.round((new Date(f.due.value) - DB.TODAY) / DB.DAY);
+      const n = f.due.value ? Math.round((localDate(f.due.value) - DB.TODAY) / DB.DAY) : 0;
       dueHint.textContent = n > 0 ? `Còn ${n} ngày kể từ hôm nay` : "";
     });
 
@@ -87,7 +88,7 @@
         let m = "";
         if (!el.value.trim()) m = "Chưa nhập ô này.";
         else if (el.name === "qty" && (Number.isNaN(num(el.value)) || num(el.value) < 1)) m = "Số lượng phải là số nguyên lớn hơn 0.";
-        else if (el.name === "due" && new Date(el.value) <= DB.TODAY) m = "Hạn giao phải sau hôm nay.";
+        else if (el.name === "due" && localDate(el.value) <= DB.TODAY) m = "Hạn giao phải sau hôm nay.";
         lab.classList.toggle("bad", !!m); msg.textContent = m; if (m && ok) { el.focus(); ok = false; }
       });
       if (!ok) return;
