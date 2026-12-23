@@ -133,7 +133,7 @@
         || ORDERS.flatMap((x) => x.daily[dep] || []).filter((r) => r.people != null).sort((a, b) => b.date - a.date)[0];
       const vb = row ? row.bad ?? "" : "", vp = row ? row.people ?? "" : prev ? prev.people : "", vh = row ? row.hours ?? "" : prev ? prev.hours : "";
       return `<article class="slip ${row ? "saved" : ""} ${locked ? "locked" : ""}" data-id="${o.id}" data-max="${max}" data-min="${min}" data-plan="${plan}" data-old="${row ? row.actual : ""}" data-ox="${row ? [row.bad ?? "", row.people ?? "", row.hours ?? ""].join("|") : ""}">
-        <div class="hd"><div><b>${APP.esc(APP.title(o))}${APP.specTxt(o) ? " · " + APP.esc(APP.specTxt(o)) : ""}</b><span class="item">${APP.esc(o.item)}</span><small>${APP.esc(o.customer)} · hạn ${APP.date(o.due)}${late ? " (đã trễ)" : ""}</small></div>${row ? `<span class="stamp">✓ Đã nhập</span>` : APP.badge(o.status)}</div>
+        <div class="hd"><div><b>${APP.esc(APP.title(o))}${APP.specTxt(o) ? " · " + APP.esc(APP.specTxt(o)) : ""}</b><span class="item">${APP.esc(DB.product(o.line).name)}</span><small>${APP.esc(o.customer)} · hạn ${APP.date(o.due)}${late ? " (đã trễ)" : ""}</small></div>${row ? `<span class="stamp">✓ Đã nhập</span>` : APP.badge(o.status)}</div>
         <div class="facts"><div><small>Công đoạn trước đã giao</small><b>${APP.fmt(recv)}</b></div><div><small>Mình đã làm trước đó</small><b>${APP.fmt(doneBefore)}</b></div><div><small>Kế hoạch mỗi ngày</small><b>${APP.fmt(plan)}</b></div></div>
         <div class="entry">
           <label>Làm xong trong ngày

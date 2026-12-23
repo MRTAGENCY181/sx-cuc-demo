@@ -59,7 +59,7 @@
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${APP.badge(o.status)} <span style="color:var(--ink-3);font-size:13px">${APP.specTxt(o) ? APP.esc(APP.specTxt(o)) + " · " : ""}Số chỉ thị ${APP.esc(o.chiThi || "—")}</span></div>
         <h2 style="margin-top:8px">${APP.esc(o.customer)}</h2>
         <div class="meta">
-          <span>Hàng<b>${APP.esc(o.item)}</b></span><span>Dòng hàng<b>${APP.esc(DB.product(o.line).name)}</b></span>
+          <span>Dòng hàng<b>${APP.esc(DB.product(o.line).name)}</b></span>
           <span>Số lượng<b class="mono">${APP.qtyU(o.qty, o.unit)}</b></span>
           <span>Hạn giao<b class="mono">${APP.dateY(o.due)}</b></span>
           <span>Còn lại<b class="${o.daysLeft < 0 && o.status !== "done" ? "days neg" : ""}" style="text-align:left">${o.status === "done" ? "Đã xong" : o.daysLeft < 0 ? "Trễ " + -o.daysLeft + " ngày" : o.daysLeft + " ngày"}</b></span>

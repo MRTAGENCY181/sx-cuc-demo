@@ -170,7 +170,7 @@
         <div class="ctop"><b>${p >= 100 ? "✓" : APP.short(v)}</b><span>${p}%</span></div><div class="bar"><b style="width:${p}%"></b></div></td>`;
     }
     const pill = (st) => `<span class="st-pill t-${STATUS[st].tone}">${STATUS[st].label}</span>`;
-    const code = (o) => `CT${o.chiThi || "—"}${o.quyCach ? "-" + o.quyCach.split(/\s+/)[0] : ""} · ${o.id}`;
+    const code = (o) => `CT: ${o.chiThi || "—"}`;
 
     function row(o) {
       const done = o.status === "done";
@@ -180,7 +180,7 @@
       const over = o.eta && !done && o.eta > o.due;
       const atCls = o.preState ? "wait" : o.status === "late" ? "late" : o.status === "risk" ? "risk" : "";
       return `<tr class="row" data-id="${o.id}">
-        <td class="c-don"><a class="ma" href="order.html?id=${o.id}" title="${esc(o.item)}">${esc(APP.title(o))}</a>${APP.spec(o)}
+        <td class="c-don"><a class="ma" href="order.html?id=${o.id}">${esc(APP.title(o))}</a>${APP.spec(o)}
           <span class="ct">${esc(code(o))}</span>
           <span class="at ${atCls}">${APP.where(o)}</span><span class="m-st">${pill(o.status)}</span></td>
         <td class="sl">${APP.short(o.qty)}<small>${esc(o.unit)}</small></td>
@@ -212,8 +212,8 @@
     [q, cu, grp, cl].forEach((el) => el.addEventListener("input", render));
     clear.onclick = () => { q.value = ""; cu.value = ""; extra = null; card = "open"; cl.checked = false; kpis(); render(); };
     exp.onclick = () => {
-      const csv = [["Khách hàng", "Mã hàng", "Line", "Màu", "Số chỉ thị", "Mã lệnh", "Sản phẩm", "Số lượng", "Đơn vị", "Hạn giao", "Dự kiến xong", ...cols.map((d) => d.name + " (đã làm)"), ...cols.map((d) => d.name + " (%)"), "Đang ở", "Cả lệnh (%)", "Tình trạng"].join(","),
-        ...list().map((o) => [o.customer, APP.title(o), o.size || "", o.mau || o.quyCach || "", o.chiThi, o.id, o.item, o.qty, o.unit, APP.dateY(o.due), o.eta ? APP.dateY(o.eta) : "",
+      const csv = [["Khách hàng", "Mã hàng", "Line", "Màu", "Số chỉ thị", "Mã lệnh", "Số lượng", "Đơn vị", "Hạn giao", "Dự kiến xong", ...cols.map((d) => d.name + " (đã làm)"), ...cols.map((d) => d.name + " (%)"), "Đang ở", "Cả lệnh (%)", "Tình trạng"].join(","),
+        ...list().map((o) => [o.customer, APP.title(o), o.size || "", o.mau || o.quyCach || "", o.chiThi, o.id, o.qty, o.unit, APP.dateY(o.due), o.eta ? APP.dateY(o.eta) : "",
           ...cols.map((d) => { const i = o.route.indexOf(d.id); return i < 0 ? "" : o.done[i]; }),
           ...cols.map((d) => { const i = o.route.indexOf(d.id); return i < 0 ? "" : Math.min(100, Math.round(o.done[i] / o.qty * 100)); }),
           o.preState ? "" : DB.dept(o.curDept).name, o.preState ? "" : o.overall, STATUS[o.status].label].map((x) => `"${String(x ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");

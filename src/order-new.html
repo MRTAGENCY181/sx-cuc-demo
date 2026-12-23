@@ -15,6 +15,13 @@
   .inunit { position: relative; display: flex; }
   .inunit input { flex: 1; width: 100%; padding-right: 54px; }
   .inunit span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); font-size: 13px; }
+  .rchips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  #f .rchip { flex-direction: row; display: inline-flex; width: auto; margin: 0; font-weight: 400; color: var(--ink); align-items: center; gap: 8px; min-height: 40px; padding: 6px 12px 6px 8px; border: 1px solid var(--rule); border-radius: 999px; cursor: pointer; font-size: 14px; user-select: none; }
+  #f .rchip input { width: 18px; height: 18px; min-height: 0; accent-color: var(--thread-bg); margin: 0; }
+  .rchip .code { font: 600 12px var(--mono); padding: 2px 6px; border-radius: 6px; color: #fff; }
+  .rchip.off { opacity: .55; }
+  .rchip.add { border-style: dashed; }
+  .rchip.lock { cursor: default; }
   .steps { list-style: none; padding: 0; margin: 0; }
   .steps li { display: grid; grid-template-columns: 40px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule-2); font-size: 14px; align-items: center; }
   .steps .code { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; color: #fff; font: 600 12px var(--mono); }
@@ -58,11 +65,15 @@
       <header><h2>Thông tin lệnh</h2><small>Ô có dấu * là bắt buộc</small></header>
       <div class="body form">
         <label class="wide">Khách hàng *<input name="customer" required placeholder="Tên công ty / xưởng" list="custs"><datalist id="custs"></datalist><span class="msg"></span></label>
-        <label>Dòng hàng *<select name="line" required id="line"></select><span class="hint">Quyết định lệnh đi qua những công đoạn nào</span><span class="msg"></span></label>
+        <label>Dòng hàng *<select name="line" required id="line"></select><span class="hint" id="lineHint"></span><span class="msg"></span></label>
         <label>Mã hàng *<input name="ma" required placeholder="VD: SMLPS-052V" autocomplete="off" style="text-transform:uppercase"><span class="msg"></span></label>
         <label>Số chỉ thị<input name="chiThi" id="chiThi" inputmode="numeric"><span class="hint">Tự đề xuất, sửa được</span></label>
-        <label>Tên hàng *<input name="item" required placeholder="VD: Cúc nhựa khắc logo"><span class="msg"></span></label>
         <label>Hạn giao khách *<input name="due" type="date" required><span class="hint" id="dueHint"></span><span class="msg"></span></label>
+        <div class="wide" id="routeBox" hidden>
+          <div class="rows-h"><b>Công đoạn lệnh này đi qua</b><small>Điền sẵn theo dòng hàng. Tick thêm hoặc bỏ cho riêng lệnh này.</small></div>
+          <div class="rchips" id="rchips"></div>
+          <div class="rowsmsg" id="routeMsg" role="alert"></div>
+        </div>
         <div class="wide">
           <div class="rows-h"><b>Line · Màu · Số lượng *</b><small>Mỗi dòng được tick thành một lệnh. Các ô ở trên dùng chung.</small></div>
           <div class="lhead"><span></span><span>Line (cỡ)</span><span>Màu</span><span>Số lượng</span><span></span></div>
@@ -148,15 +159,40 @@
     });
     addRow.onclick = () => { const last = rows[rows.length - 1]; rows.push({ on: true, size: last ? last.size : "", mau: "", qty: "" }); drawRows([rows.length - 1, last && last.size ? "mau" : "size"]); };
 
-    function preview() {
+    // công đoạn của lệnh: điền sẵn theo dòng hàng, tick thêm/bỏ cho riêng lệnh này
+    let route = [], routeLock = false;
+    const activeDepts = () => DB.DEPTS.filter((d) => d.active !== false);
+    // thứ tự: giữ thứ tự của dòng hàng, công đoạn thêm vào chen theo thứ tự trong xưởng
+    function refOrder(base) {
+      const ref = base.slice();
+      activeDepts().forEach((d) => { if (ref.includes(d.id)) return; const k = ref.findIndex((x) => x > d.id); k < 0 ? ref.push(d.id) : ref.splice(k, 0, d.id); });
+      return ref;
+    }
+    let ref = [];
+    function drawRoute() {
+      routeBox.hidden = !line.value;
+      const base = DB.product(line.value).route;
+      rchips.innerHTML = ref.map((id) => { const d = DB.dept(id), on = route.includes(id), extra = on && !base.includes(id);
+        return `<label class="rchip ${on ? "" : "off"} ${extra ? "add" : ""} ${routeLock ? "lock" : ""}" title="${extra ? "Thêm riêng cho lệnh này" : on ? "Có trong dòng hàng" : "Lệnh này không qua"}"><input type="checkbox" data-r="${id}" ${on ? "checked" : ""} ${routeLock ? "disabled" : ""}><span class="code" style="background:${d.color}">${d.code}</span>${esc(d.name)}</label>`; }).join("");
+    }
+    rchips.addEventListener("change", (e) => {
+      const id = +e.target.dataset.r; if (!id) return;
+      const set = new Set(route); e.target.checked ? set.add(id) : set.delete(id);
+      route = ref.filter((x) => set.has(x)); routeMsg.textContent = "";
+      drawRoute(); preview(true);
+    });
+    function preview(keep) {
       const p = DB.product(line.value);
-      document.getElementById("nsteps").textContent = line.value ? p.route.length + " công đoạn" : "";
-      steps.innerHTML = line.value ? p.route.map((id) => { const d = DB.dept(id); return `<li><span class="code" style="background:${d.color}">${d.code}</span><span><b>${esc(d.name)}</b><br><small>Trưởng công đoạn: ${esc(d.lead)}</small></span></li>`; }).join("")
+      if (!keep) { ref = refOrder(p.route); route = p.route.slice(); drawRoute(); }
+      const cu = APP.user(), canSet = cu && (cu.role === "admin" || cu.role === "manager");
+      lineHint.innerHTML = canSet ? `Danh sách dòng hàng sửa ở <a href="settings.html">Cài đặt → Dòng hàng và quy trình</a>` : "Danh sách dòng hàng do quản trị sửa trong Cài đặt";
+      document.getElementById("nsteps").textContent = line.value ? route.length + " công đoạn" : "";
+      steps.innerHTML = line.value ? route.map((id) => { const d = DB.dept(id); return `<li><span class="code" style="background:${d.color}">${d.code}</span><span><b>${esc(d.name)}</b><br><small>Trưởng công đoạn: ${esc(d.lead)}</small></span></li>`; }).join("")
         : `<li style="grid-template-columns:1fr;color:var(--ink-3)">Chọn dòng hàng để xem các công đoạn.</li>`;
       lrows.querySelectorAll(".inunit span").forEach((s) => (s.textContent = unit()));
       summary();
     }
-    line.onchange = preview; drawRows(); preview();
+    line.onchange = () => preview(); drawRows(); preview();
     // số chỉ thị đề xuất: năm tháng ngày + số thứ tự trong ngày; trùng mã hàng thì dùng lại số cũ
     const today = APP.iso(DB.TODAY).replace(/-/g, "");
     const nextCt = () => today + String(DB.ORDERS.filter((o) => (o.chiThi || "").startsWith(today)).map((o) => o.chiThi).filter((v, i, a) => a.indexOf(v) === i).length + 1).padStart(2, "0");
@@ -171,11 +207,13 @@
     const started = ED && ED.route.some((d) => (ED.daily[d] || []).some((x) => x.actual > 0));
     if (ED) {
       f.classList.add("editing");
-      f.customer.value = ED.customer; line.value = ED.line; f.ma.value = ED.ma; f.chiThi.value = ED.chiThi || ""; f.item.value = ED.item; f.note.value = ED.note || "";
+      f.customer.value = ED.customer; line.value = ED.line; f.ma.value = ED.ma; f.chiThi.value = ED.chiThi || ""; f.note.value = ED.note || "";
       f.due.value = APP.iso(ED.due); f.due.dispatchEvent(new Event("change"));
       rows = [{ on: true, size: ED.size || "", mau: ED.mau || ED.quyCach || "", qty: APP.fmt(ED.qty) }];
       if (!ED.preState) line.disabled = true;
       drawRows(); preview();
+      route = ED.route.slice(); ref = refOrder(DB.product(ED.line).route); ED.route.forEach((x) => { if (!ref.includes(x)) ref.push(x); });
+      routeLock = !ED.preState; drawRoute(); preview(true);
       if (started) { const q = lrows.querySelector("[data-k=qty]"); q.disabled = true; q.title = "Xưởng đã bắt đầu làm, không sửa số lượng được nữa"; }
       document.querySelector("#f header h2").textContent = "Sửa lệnh " + APP.title(ED);
       go.textContent = "Lưu thay đổi";
@@ -185,7 +223,7 @@
     }
     function saveEdit(r) {
       const [y, m, d] = f.due.value.split("-").map(Number);
-      const nv = { customer: f.customer.value.trim(), ma: f.ma.value.trim().toUpperCase(), chiThi: f.chiThi.value.trim(), item: f.item.value.trim(), note: f.note.value.trim(), size: r.size, mau: r.mau, due: new Date(y, m - 1, d) };
+      const nv = { customer: f.customer.value.trim(), ma: f.ma.value.trim().toUpperCase(), chiThi: f.chiThi.value.trim(), note: f.note.value.trim(), size: r.size, mau: r.mau, due: new Date(y, m - 1, d) };
       if (!started) nv.qty = num(r.qty);
       const label = { customer: "Khách hàng", ma: "Mã hàng", chiThi: "Số chỉ thị", item: "Tên hàng", note: "Ghi chú", size: "Line", mau: "Màu", due: "Hạn giao", qty: "Số lượng", line: "Dòng hàng" };
       const show = (k, v) => (k === "due" ? APP.dateY(v) : k === "qty" ? APP.fmt(v) : k === "line" ? DB.product(v).name : v || "—");
@@ -195,10 +233,12 @@
         if ((k === "due" ? old.getTime() === v.getTime() : old === v)) return;
         DB.log({ who: u.name, order: ED.id, dept: null, field: label[k], from: show(k, old), to: show(k, v), reason: "Sửa lệnh" }); ED[k] = v; n++;
       });
-      if (ED.preState && line.value !== ED.line) {
+      const rTxt = (r) => r.map((id) => DB.dept(id).code).join(" → ");
+      if (ED.preState && (line.value !== ED.line || route.join() !== ED.route.join())) {
         const p = DB.product(line.value);
-        DB.log({ who: u.name, order: ED.id, dept: null, field: "Dòng hàng", from: show("line", ED.line), to: p.name, reason: "Sửa lệnh · các công đoạn ước tính lại" });
-        Object.assign(ED, { line: p.id, unit: p.unit, route: p.route.slice(), plan: p.route.map((dep, i) => ({ dept: dep, estimate: null, days: null, lag: i * 2, perDay: 0 })), preState: "estimating" }); n++;
+        if (line.value !== ED.line) DB.log({ who: u.name, order: ED.id, dept: null, field: "Dòng hàng", from: show("line", ED.line), to: p.name, reason: "Sửa lệnh · các công đoạn ước tính lại" });
+        if (route.join() !== ED.route.join()) DB.log({ who: u.name, order: ED.id, dept: null, field: "Công đoạn", from: rTxt(ED.route), to: rTxt(route), reason: "Sửa lệnh · các công đoạn ước tính lại" });
+        Object.assign(ED, { line: p.id, unit: p.unit, route: route.slice(), plan: route.map((dep, i) => ({ dept: dep, estimate: null, days: null, lag: i * 2, perDay: 0 })), preState: "estimating" }); n++;
       }
       ED.quyCach = `${ED.mau} ${ED.size}`.trim(); ED.color = ED.mau;
       if (!ED.preState && nv.qty) ED.plan.forEach((p) => { p.perDay = Math.max(100, Math.ceil(ED.qty / p.days / 100) * 100); });
@@ -233,6 +273,7 @@
         mark(q, Number.isNaN(num(r.qty)) || num(r.qty) < 1 ? "Số lượng phải là số lớn hơn 0." : "");
       });
       const on = rows.filter((r) => r.on);
+      if (line.value && !route.length) { routeMsg.textContent = "Lệnh phải đi qua ít nhất một công đoạn."; if (!first) first = rchips.querySelector("input"); }
       if (!on.length) { rowsMsg.textContent = "Tick ít nhất một dòng để tạo lệnh."; if (!first) first = lrows.querySelector("input"); }
       if (first) { first.focus(); return; }
       const ma0 = f.ma.value.trim().toUpperCase();
@@ -246,14 +287,14 @@
       const ma = f.ma.value.trim().toUpperCase(), made = [];
       on.forEach((r) => {
         const { id, seq } = DB.nextId(), size = r.size.trim(), mau = r.mau.trim();
-        const o = { id, seq, customer: f.customer.value.trim(), line: p.id, ma, size, mau, quyCach: `${mau} ${size}`.trim(), chiThi: f.chiThi.value.trim(), item: f.item.value.trim(), color: mau, qty: num(r.qty), unit: p.unit,
-          route: p.route.slice(), created: new Date(DB.TODAY), due: new Date(y, m - 1, d), start: new Date(DB.TODAY),
-          plan: p.route.map((dep, i) => ({ dept: dep, estimate: null, days: null, lag: i * 2, perDay: 0 })), daily: {}, note: f.note.value.trim(), preState: "estimating", createdBy: u.name };
+        const o = { id, seq, customer: f.customer.value.trim(), line: p.id, ma, size, mau, quyCach: `${mau} ${size}`.trim(), chiThi: f.chiThi.value.trim(), item: "", color: mau, qty: num(r.qty), unit: p.unit,
+          route: route.slice(), created: new Date(DB.TODAY), due: new Date(y, m - 1, d), start: new Date(DB.TODAY),
+          plan: route.map((dep, i) => ({ dept: dep, estimate: null, days: null, lag: i * 2, perDay: 0 })), daily: {}, note: f.note.value.trim(), preState: "estimating", createdBy: u.name };
         DB.ORDERS.push(o); DB.refresh(o); made.push(o);
-        DB.log({ who: u.name, order: id, dept: null, field: "Tạo lệnh", from: "—", to: `${size} · ${mau} · ${APP.qtyU(o.qty, o.unit)}`, reason: o.customer });
+        DB.log({ who: u.name, order: id, dept: null, field: "Tạo lệnh", from: "—", to: `${size} · ${mau} · ${APP.qtyU(o.qty, o.unit)}`, reason: o.customer + (route.join() !== p.route.join() ? " · công đoạn riêng: " + route.map((x) => DB.dept(x).code).join(" → ") : "") });
       });
       DB.save();
-      APP.toast(made.length > 1 ? `Đã tạo ${made.length} lệnh ${ma} · đã gửi các công đoạn ước tính` : `Đã tạo lệnh ${ma} · đã gửi ${p.route.length} công đoạn ước tính`, "ok");
+      APP.toast(made.length > 1 ? `Đã tạo ${made.length} lệnh ${ma} · đã gửi các công đoạn ước tính` : `Đã tạo lệnh ${ma} · đã gửi ${route.length} công đoạn ước tính`, "ok");
       setTimeout(() => (location.href = made.length > 1 ? "orders.html?q=" + encodeURIComponent(ma) : "order.html?id=" + made[0].id), 900);
     };
   }

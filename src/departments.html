@@ -100,7 +100,7 @@
             const i = o.route.indexOf(cur);
             const recv = i === 0 ? o.qty : o.done[i - 1];
             const t = (o.daily[cur] || []).find((x) => same(x.date, TODAY));
-            return `<tr class="link" data-id="${o.id}"><td class="head" data-l="Lệnh"><a class="id" href="order.html?id=${o.id}">${APP.esc(APP.title(o))}</a><span class="sub">${APP.esc(o.customer)} · ${APP.esc(o.item)}</span></td>
+            return `<tr class="link" data-id="${o.id}"><td class="head" data-l="Lệnh"><a class="id" href="order.html?id=${o.id}">${APP.esc(APP.title(o))}</a><span class="sub">${APP.esc(o.customer)} · ${APP.esc(DB.product(o.line).name)}</span></td>
               <td class="n" data-l="Công đoạn trước giao">${APP.fmt(recv)}</td><td class="n" data-l="Đã làm">${APP.fmt(o.done[i])}</td>
               <td class="n" data-l="Hôm nay">${t ? APP.fmt(t.actual) : `<span class="badge t-brass">Chưa nhập</span>`}</td>
               <td class="n" data-l="Còn lại">${APP.qtyU(o.qty - o.done[i], o.unit)}</td>

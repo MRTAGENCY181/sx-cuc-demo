@@ -106,6 +106,45 @@
     return pend;
   }
 
+
+  // Ô ngày kiểu Việt Nam: gõ ngày/tháng/năm, ô gốc (yyyy-mm-dd) vẫn giữ giá trị cho code dùng
+  const VD = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+  function vnDate(root) {
+    (root || document).querySelectorAll('input[type="date"]:not([data-vn])').forEach((el) => {
+      el.dataset.vn = "1";
+      const w = document.createElement("span"); w.className = "dvn";
+      el.parentNode.insertBefore(w, el);
+      const t = document.createElement("input");
+      t.type = "text"; t.inputMode = "numeric"; t.placeholder = "dd/mm/yyyy"; t.autocomplete = "off"; t.maxLength = 10; t.className = "dvn-t";
+      t.setAttribute("aria-label", ((el.closest("label") && el.closest("label").firstChild.textContent) || "Ngày").replace("*", "").trim() + " (ngày/tháng/năm)");
+      const b = document.createElement("button"); b.type = "button"; b.className = "dvn-cal"; b.title = "Chọn trên lịch"; b.setAttribute("aria-label", "Chọn ngày trên lịch");
+      b.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+      w.append(t, el, b);
+      const show = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ""); return m ? `${m[3]}/${m[2]}/${m[1]}` : ""; };
+      Object.defineProperty(el, "value", { configurable: true, get() { return VD.get.call(el); }, set(v) { VD.set.call(el, v); t.value = show(v); t.classList.remove("dvn-bad"); } });
+      t.value = show(VD.get.call(el));
+      let own = false;
+      const fire = () => { own = true; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); own = false; };
+      const sync = () => { if (!own) { t.value = show(VD.get.call(el)); t.classList.remove("dvn-bad"); } };
+      el.addEventListener("input", sync); el.addEventListener("change", sync);
+      el.addEventListener("focus", () => t.focus());
+      t.addEventListener("input", () => {
+        const d = t.value.replace(/\D/g, "").slice(0, 8);
+        t.value = d.length > 4 ? `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}` : d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
+        let iso = "";
+        if (d.length === 8) {
+          const dd = +d.slice(0, 2), mm = +d.slice(2, 4), yy = +d.slice(4), x = new Date(yy, mm - 1, dd);
+          if (yy > 1900 && x.getFullYear() === yy && x.getMonth() === mm - 1 && x.getDate() === dd) iso = `${yy}-${d.slice(2, 4)}-${d.slice(0, 2)}`;
+        }
+        t.classList.toggle("dvn-bad", d.length === 8 && !iso);
+        if (iso !== VD.get.call(el)) { VD.set.call(el, iso); fire(); }
+      });
+      b.onclick = () => { try { el.showPicker(); } catch (e) { t.focus(); } };
+      const dis = () => { t.disabled = b.disabled = el.disabled; };
+      new MutationObserver(dis).observe(el, { attributes: true, attributeFilter: ["disabled"] }); dis();
+    });
+  }
+
   function shell(opts) {
     const u = user();
     if (!u) { location.href = "index.html"; return null; }
@@ -175,6 +214,7 @@
     document.getElementById("menu").onclick = () => { side.classList.add("open"); scrim.classList.add("on"); };
     scrim.onclick = () => { side.classList.remove("open"); scrim.classList.remove("on"); };
     document.title = opts.title + " · " + BRAND;
+    vnDate(root);
     return u;
   }
 
@@ -216,5 +256,5 @@
     clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2800);
   }
 
-  window.APP = { spec, specTxt, fmt, qtyU, short, title, date, dateY, time, esc, qs, iso, user, login, logout, home, can, icon, shell, badge, holes, where, needsEntry, pctCls, toast, MARK, BRAND };
+  window.APP = { vnDate, spec, specTxt, fmt, qtyU, short, title, date, dateY, time, esc, qs, iso, user, login, logout, home, can, icon, shell, badge, holes, where, needsEntry, pctCls, toast, MARK, BRAND };
 })();

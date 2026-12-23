@@ -260,3 +260,12 @@ body.tv .top { position: static; }
 
 .btn.danger { color: var(--red); border-color: rgba(242,107,94,.45); }
 .btn.danger:hover { background: var(--red-soft); }
+
+/* ô ngày kiểu ngày/tháng/năm */
+.dvn { position: relative; display: flex; align-items: stretch; width: 100%; min-width: 0; }
+.dvn > .dvn-t { flex: 1; width: 100%; min-width: 0; padding-right: 40px; font-variant-numeric: tabular-nums; }
+.dvn > input[type="date"] { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.dvn-cal { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; min-height: 0; padding: 0; display: grid; place-items: center; background: none; border: 0; border-radius: 6px; color: var(--ink-3); cursor: pointer; }
+.dvn-cal:hover { color: var(--ink); background: rgba(255,255,255,.06); }
+.dvn-cal:disabled { opacity: .4; cursor: default; }
+.dvn > .dvn-bad { border-color: var(--red); }
